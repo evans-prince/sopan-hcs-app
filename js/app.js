@@ -1,0 +1,151 @@
+import { S, load, emit, prompts, change, search, IDX, crumbs, timeDay, fmt, fmtClock, papers, displayStatus, topicsUnder, coverage } from './state.js';
+import { h, $, icon, esc, toast } from './ui.js';
+import { startTimer, setContext, timer, resumeTimer } from './timer.js';
+import { startNotifier } from './notify.js';
+
+const NAV = [
+  ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['revision', 'Revision', 'repeat'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],
+  ['EXPLORE', [['timeline', 'Timelines', 'clock'], ['earth', 'Earth lab', 'globe'], ['maps', 'Maps', 'map'], ['news', 'News', 'news'], ['tools', 'Tool library', 'tools']]],
+  ['SETUP', [['settings', 'Settings', 'gear']]],
+];
+const VIEWS = {
+  today: () => import('./views/today.js'), syllabus: () => import('./views/syllabus.js'), graph: () => import('./views/graph.js'),
+  topic: () => import('./views/topic.js'), timer: () => import('./views/timer.js'), revision: () => import('./views/revision.js'),
+  quiz: () => import('./views/quiz.js'), notes: () => import('./views/notes.js'), books: () => import('./views/books.js'),
+  progress: () => import('./views/progress.js'), timeline: () => import('./views/timeline.js'), earth: () => import('./views/earth.js'),
+  maps: () => import('./views/maps.js'), news: () => import('./views/news.js'), tools: () => import('./views/tools.js'), settings: () => import('./views/settings.js'),
+};
+
+let current = { name: null, cleanup: null, topic: null };
+
+function sidebar() {
+  return h('nav', { class: 'side', 'aria-label': 'Main' },
+    h('a', { class: 'brand', href: '#/today' },
+      h('span', { class: 'brand-mark', html: '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#7FB0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 24h6v-6h6v-6h6V4"/><path d="M18 4h4v4"/></svg>' }),
+      h('span', { class: 'brand-text' }, h('b', {}, 'Sopan'), h('small', {}, 'HCS study app'))),
+    NAV.map(([g, items]) => h('div', { class: 'nav-group' }, h('div', { class: 'nav-h' }, g),
+      items.map(([id, label, ic]) => h('a', { href: '#/' + id, 'data-nav': id, title: label }, icon(ic), h('span', {}, label))))),
+    h('a', { class: 'side-timer', href: '#/timer', id: 'side-timer' }, h('small', {}, 'In the app today'), h('b', { id: 'side-timer-val' }, '0 m'), h('small', { id: 'side-timer-state' }, 'Timer runs on its own')));
+}
+function bottomBar() {
+  const items = [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['revision', 'Revise', 'repeat'], ['notes', 'Notes', 'note']];
+  return h('nav', { class: 'bottom', 'aria-label': 'Quick' },
+    items.map(([id, l, ic]) => h('a', { href: '#/' + id, 'data-nav': id }, icon(ic, 22), h('span', {}, l))),
+    h('button', { onclick: () => document.body.classList.toggle('menu-open') }, icon('menu', 22), h('span', {}, 'More')));
+}
+function topbar() {
+  const box = h('input', { type: 'search', placeholder: 'Search syllabus, notes, books, cards', 'aria-label': 'Search', id: 'q' });
+  const results = h('div', { class: 'search-results', id: 'qres' });
+  box.addEventListener('input', () => {
+    const r = search(box.value);
+    results.replaceChildren(...r.map(x => h('a', { href: x.href, onclick: () => { box.value = ''; results.replaceChildren(); } }, h('span', { class: 'chip' }, x.type), ' ', x.title)));
+    if (box.value && !r.length) results.append(h('div', { class: 'muted pad' }, 'Nothing found.'));
+  });
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') { box.value = ''; results.replaceChildren(); } });
+  return h('header', { class: 'top' },
+    h('button', { class: 'btn2 syl-btn', onclick: openDrawer, 'aria-label': 'Open syllabus navigator' }, icon('tree'), h('span', {}, 'Syllabus')),
+    h('div', { class: 'crumbs', id: 'crumbs' }),
+    h('div', { class: 'search' }, icon('search', 18), box, results),
+    h('a', { class: 'timer-pill', href: '#/timer', id: 'timer-pill', title: 'Automatic timer' }, h('span', { class: 'dot' }), h('span', { id: 'timer-pill-val' }, '0:00:00')));
+}
+
+// The one way to move through the syllabus: Paper > Subject > Topic, from any screen.
+function openDrawer() {
+  const close = () => wrap.remove();
+  const tree = h('div', { class: 'drawer-tree' });
+  const render = filter => {
+    tree.replaceChildren();
+    for (const p of papers()) {
+      const secs = IDX.children[p.id];
+      const pc = coverage(topicsUnder(p.id));
+      const det = h('details', { open: true }, h('summary', {}, h('b', {}, p.title), h('span', { class: 'muted' }, ' ' + Math.round(pc * 100) + '%')));
+      for (const sid of secs) {
+        const s = IDX.nodes[sid];
+        const tops = IDX.children[sid].filter(t => !filter || IDX.nodes[t].title.toLowerCase().includes(filter) || s.title.toLowerCase().includes(filter));
+        if (!tops.length) continue;
+        det.append(h('div', { class: 'dr-sec' }, h('a', { href: '#/syllabus/' + sid, onclick: close }, s.title)),
+          h('div', { class: 'dr-topics' }, tops.map(t => h('a', { href: '#/topic/' + t, onclick: close, class: 'dr-t st-' + displayStatus(t) + (t === current.topic ? ' here' : '') }, h('i', {}), IDX.nodes[t].title))));
+      }
+      tree.append(det);
+    }
+  };
+  const f = h('input', { type: 'search', placeholder: 'Filter topics', 'aria-label': 'Filter topics', oninput: e => render(e.target.value.trim().toLowerCase()) });
+  const wrap = h('div', { class: 'drawer-wrap', onclick: e => { if (e.target === wrap) close(); } },
+    h('aside', { class: 'drawer', 'aria-label': 'Syllabus navigator' },
+      h('div', { class: 'modal-head' }, h('h2', {}, 'Syllabus'), h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: close }, icon('x'))),
+      h('p', { class: 'muted small' }, 'Paper, subject, topic. Green is done, blue in progress, grey locked until its prerequisites are done.'),
+      f, h('div', { class: 'row gap' }, h('a', { class: 'btn2 sm', href: '#/syllabus', onclick: close }, 'Full tracker'), h('a', { class: 'btn2 sm', href: '#/graph', onclick: close }, 'Dependency map')), tree));
+  render('');
+  document.body.append(wrap);
+  setTimeout(() => wrap.querySelector('.here')?.scrollIntoView({ block: 'center' }), 50);
+}
+
+export function setCrumbs(topicOrNodeId, extra) {
+  const c = $('#crumbs'); if (!c) return;
+  c.replaceChildren();
+  if (topicOrNodeId && IDX.nodes[topicOrNodeId]) {
+    crumbs(topicOrNodeId).forEach((n, i, a) => { c.append(h('a', { href: n.kind === 'topic' ? '#/topic/' + n.id : '#/syllabus/' + n.id }, n.title)); if (i < a.length - 1 || extra) c.append(h('span', { class: 'sep' }, '›')); });
+  }
+  if (extra) c.append(h('span', {}, extra));
+}
+
+function promptBar() {
+  const el = $('#prompts'); if (!el) return;
+  const ps = prompts().slice(0, 2);
+  el.replaceChildren(...ps.map(p => h('div', { class: 'prompt ' + p.kind }, icon(p.kind === 'quiz' ? 'quiz' : p.kind === 'news' ? 'news' : 'repeat'), h('span', {}, p.text),
+    h('a', { class: 'btn sm', href: p.href }, p.cta), h('button', { class: 'icon-btn', 'aria-label': 'Dismiss', onclick: () => change(d => { d.prompts.dismissed[p.key] = Date.now(); }) }, icon('x', 16)))));
+}
+
+function updateTimerUI() {
+  const d = timeDay();
+  const v = $('#timer-pill-val'), sv = $('#side-timer-val'), ss = $('#side-timer-state'), pill = $('#timer-pill');
+  if (v) v.textContent = fmtClock(d.app);
+  if (sv) sv.textContent = fmt(d.app);
+  const stateTxt = S.data.timerPaused ? 'Stopped by you. Tap to start' : timer.idle ? 'Paused: no activity' : 'Running on its own';
+  if (ss) ss.textContent = stateTxt;
+  if (pill) { pill.classList.toggle('paused', !!S.data.timerPaused || timer.idle); pill.title = stateTxt; }
+}
+
+let rerenderT;
+function rerender() { clearTimeout(rerenderT); rerenderT = setTimeout(() => { const y = window.scrollY; route(true).then(() => window.scrollTo(0, y)); }, 50); }
+async function route(soft = false) {
+  const hash = location.hash.replace(/^#\/?/, '') || 'today';
+  const [name, ...rest] = hash.split('/');
+  const params = rest.map(decodeURIComponent);
+  const viewName = VIEWS[name] ? name : 'today';
+  document.body.classList.remove('menu-open');
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === viewName || (viewName === 'topic' && a.dataset.nav === 'syllabus')));
+  current.cleanup?.();
+  const main = $('#main');
+  try {
+    const mod = await VIEWS[viewName]();
+    setCrumbs(null);
+    const out = await mod.render(params);
+    main.replaceChildren(out.el || out);
+    current = { name: viewName, cleanup: out.cleanup || null, topic: out.topic || null, live: !!out.live };
+    setContext(out.ctx || (viewName === 'revision' ? 'revision' : viewName === 'quiz' ? 'quiz' : 'app'));
+    if (out.crumb !== undefined || out.topic) setCrumbs(out.topic || out.node, out.crumb);
+    document.title = (out.title ? out.title + ' · ' : '') + 'Sopan';
+    if (!soft) window.scrollTo(0, 0);
+  } catch (e) {
+    console.error(e);
+    main.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Something went wrong on this screen'), h('pre', { class: 'small' }, String(e.stack || e))));
+  }
+  promptBar();
+}
+
+async function boot() {
+  await load();
+  const app = $('#app');
+  app.replaceChildren(sidebar(), h('div', { class: 'shell' }, topbar(), h('div', { id: 'prompts', class: 'prompts' }), h('main', { id: 'main', tabindex: -1 })), bottomBar(),
+    h('div', { class: 'menu-scrim', onclick: () => document.body.classList.remove('menu-open') }));
+  window.addEventListener('hashchange', () => route());
+  document.addEventListener('timer-tick', updateTimerUI);
+  S.listeners.add(() => { updateTimerUI(); promptBar(); if (current.live && !document.querySelector('.modal-wrap,.drawer-wrap,.reader') && !document.activeElement?.matches?.('input,textarea,select')) rerender(); });
+  startTimer(); startNotifier(); updateTimerUI();
+  if (S.data.timerPaused) toast('The timer is stopped. Open Timer to start it again.');
+  await route();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+boot();
+export { route, openDrawer };

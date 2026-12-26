@@ -1,0 +1,86 @@
+import { S, IDX, change, accuracy, questionsFor, st, uid, papers, topicsUnder, today } from '../state.js';
+import { h, icon, chip, srcLink, toast, bars } from '../ui.js';
+import { questionForm, addNote } from './topic.js';
+
+const ORIGIN = { starter: ['Starter fact', 'Written by the app builder; check the source'], user: ['Your question', ''], pyq: ['Past paper', 'Real exam question you added'], gemini: ['Gemini', 'AI-made; check before trusting'] };
+
+export function render([id]) {
+  if (id === 'mixed' || id === 'weak') return run(id);
+  if (id && IDX.nodes[id]) return run(id);
+  return overview();
+}
+
+function overview() {
+  const el = h('div', { class: 'page' });
+  const rows = IDX.topics.filter(t => questionsFor(t).length).map(t => ({ t, n: questionsFor(t).length, a: accuracy(t) }));
+  const total = accuracy();
+  const weak = rows.filter(r => r.a.n >= 3 && r.a.pct < 0.6);
+  el.append(
+    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Quiz and practice'), h('h1', {}, 'Test yourself'),
+      h('p', { class: 'muted' }, 'Every question belongs to a syllabus topic and shows where it came from. Quizzes follow the dependency order: the mixed quiz only uses topics you have started or finished.'))),
+    h('div', { class: 'grid-3' },
+      h('a', { class: 'card action', href: '#/quiz/mixed' }, icon('quiz', 28), h('b', {}, 'Mixed quiz'), h('span', { class: 'small muted' }, '10 questions from topics you have started or finished')),
+      h('a', { class: 'card action', href: '#/quiz/weak' }, icon('repeat', 28), h('b', {}, 'Weak spots'), h('span', { class: 'small muted' }, weak.length ? `${weak.length} topics under 60%` : 'Questions you got wrong before')),
+      h('div', { class: 'card' }, h('div', { class: 'k' }, 'Overall'), h('div', { class: 'stat' }, total.n ? Math.round(total.pct * 100) + '%' : '–'), h('div', { class: 'small muted' }, `${total.n} answers · ${S.data.questions.length} questions in the bank`))),
+    h('section', { class: 'card' }, h('h2', {}, 'By topic'),
+      h('p', { class: 'small muted' }, 'Add your own or past-paper questions from any topic page. Real HPSC papers are at hpsc.gov.in.'),
+      rows.length ? h('div', { class: 'list' }, rows.map(r => h('div', { class: 'list-row' }, h('a', { href: '#/topic/' + r.t }, IDX.nodes[r.t].title), h('span', { class: 'small muted' }, r.n + ' q'),
+        chip(r.a.n ? Math.round(r.a.pct * 100) + '%' : 'new', r.a.n && r.a.pct < 0.6 ? 'warn' : r.a.n ? 'ok' : ''), h('a', { class: 'btn2 sm', href: '#/quiz/' + r.t }, 'Start')))) : h('p', { class: 'muted' }, 'No questions yet.')),
+    h('section', { class: 'card' }, h('h2', {}, 'Where the questions come from'), bars(Object.entries(S.data.questions.reduce((a, q) => (a[q.origin] = (a[q.origin] || 0) + 1, a), {})).map(([k, v]) => ({ label: ORIGIN[k]?.[0] || k, value: v, display: String(v) })))));
+  return { el, title: 'Quiz', crumb: 'Quiz and practice', ctx: 'quiz' };
+}
+
+function pick(mode) {
+  if (mode === 'mixed') {
+    const tops = IDX.order.filter(t => st(t) !== 'todo');
+    return shuffle(S.data.questions.filter(q => tops.includes(q.topicId))).slice(0, 10);
+  }
+  if (mode === 'weak') {
+    const wrong = new Set(S.data.attempts.filter(a => !a.correct).map(a => a.qid));
+    const rightLater = new Set(S.data.attempts.filter(a => a.correct).map(a => a.qid));
+    return shuffle(S.data.questions.filter(q => wrong.has(q.id) && !rightLater.has(q.id))).slice(0, 10);
+  }
+  return shuffle(questionsFor(mode));
+}
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+
+function run(mode) {
+  const el = h('div', { class: 'page' });
+  const qs = pick(mode);
+  const topic = IDX.nodes[mode];
+  let i = 0, chosen = null, score = 0, t0 = Date.now();
+  const title = topic ? topic.title : mode === 'mixed' ? 'Mixed quiz' : 'Weak spots';
+  const draw = () => {
+    if (!qs.length) {
+      el.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'No questions here yet'), h('p', { class: 'muted' }, mode === 'mixed' ? 'Start or finish some topics first.' : mode === 'weak' ? 'You have no unfixed wrong answers. Good.' : 'Add a question, or ask Gemini to make some on the topic page.'),
+        h('div', { class: 'row gap' }, topic ? h('button', { class: 'btn', onclick: () => questionForm(mode) }, 'Add a question') : null, topic ? h('a', { class: 'btn2', href: '#/topic/' + mode }, 'Back to topic') : h('a', { class: 'btn2', href: '#/quiz' }, 'Back'))));
+      return;
+    }
+    if (i >= qs.length) {
+      const pct = score / qs.length;
+      el.replaceChildren(h('div', { class: 'card center' }, h('div', { class: 'k' }, title), h('div', { class: 'stat' }, `${score} / ${qs.length}`),
+        h('p', {}, pct >= 0.8 ? 'Strong. This topic will come back for review on schedule.' : pct >= 0.6 ? 'Decent. Revise the ones you missed.' : 'Weak spot. Re-read your notes, then try the weak-spots quiz tomorrow.'),
+        h('div', { class: 'row gap center' }, h('button', { class: 'btn', onclick: () => { i = 0; score = 0; chosen = null; draw(); } }, 'Try again'),
+          topic ? h('a', { class: 'btn2', href: '#/topic/' + mode }, 'Back to topic') : null, h('a', { class: 'btn2', href: '#/revision' }, 'Revise now'))));
+      return;
+    }
+    const q = qs[i];
+    const [olabel, onote] = ORIGIN[q.origin] || [q.origin, ''];
+    el.replaceChildren(
+      h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, title + ` · question ${i + 1} of ${qs.length}`), h('div', { class: 'progress' }, h('i', { style: { width: (100 * i / qs.length) + '%' } })))),
+      h('section', { class: 'card quiz-card' },
+        h('div', { class: 'row gap wrap small' }, chip(olabel, q.origin === 'pyq' ? 'ok' : q.origin === 'gemini' ? 'warn' : ''), h('a', { href: '#/topic/' + q.topicId }, IDX.nodes[q.topicId]?.title || ''), onote ? h('span', { class: 'muted' }, onote) : null),
+        h('h2', { class: 'q' }, q.q),
+        h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (chosen != null ? (k === q.answer ? ' right' : k === chosen ? ' wrong' : '') : ''), disabled: chosen != null, onclick: () => {
+          chosen = k; const ok = k === q.answer; if (ok) score++;
+          change(d => d.attempts.push({ qid: q.id, topicId: q.topicId, correct: ok, at: Date.now(), ms: Date.now() - t0 }));
+          draw();
+        } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
+        chosen != null ? h('div', { class: 'explain' }, h('b', {}, chosen === q.answer ? 'Correct. ' : 'Not quite. '), q.explain || '', h('div', { class: 'small' }, 'Source: ', srcLink(q.src || { label: 'not given' })),
+          h('div', { class: 'row gap' }, h('button', { class: 'btn', onclick: () => { i++; chosen = null; t0 = Date.now(); draw(); } }, i + 1 < qs.length ? 'Next' : 'See score'),
+            h('button', { class: 'btn2 sm', onclick: () => { change(d => d.cards.push({ id: uid(), topicId: q.topicId, front: q.q, back: q.options[q.answer] + (q.explain ? '. ' + q.explain : ''), src: q.src, due: today() })); toast('Saved as a flashcard.'); } }, 'Make flashcard'),
+            h('button', { class: 'btn2 sm', onclick: () => addNote(q.topicId, { title: q.q.slice(0, 80), body: `${q.q}\n\nAnswer: ${q.options[q.answer]}\n${q.explain || ''}`, src: { type: 'quiz', label: q.src?.label || 'Quiz', url: q.src?.url } }) }, 'Add to notes'))) : null));
+  };
+  draw();
+  return { el, title, topic: topic ? mode : null, crumb: topic ? 'Quiz' : title, ctx: topic ? 'quiz:' + mode : 'quiz' };
+}
