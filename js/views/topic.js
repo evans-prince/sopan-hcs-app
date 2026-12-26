@@ -1,8 +1,13 @@
 import { S, IDX, node, crumbs, st, displayStatus, setStatus, sourcesFor, unlocks, change, uid, topicSeconds, fmt, accuracy, questionsFor, topicReviewsDue, markTopicReviewed, wouldCycle, rebuildIndex, emit, save, today } from '../state.js';
 import { TOOLS } from '../data/tools.js';
 import { TIMELINES } from '../data/content.js';
+import { MATERIALS, NEEDS_MATERIAL, ytId } from '../data/materials.js';
+import { MAINS_SECTIONS, MAINS_Q, MAINS_SRC } from '../data/mains.js';
+const mainsTopic = id => { for (const s of MAINS_SECTIONS) for (const t of s.topics) if (t.id === id) return t; return null; };
 import { h, icon, chip, statusChip, md, toast, modal, mindMap, timeline, srcLink, esc } from '../ui.js';
 import * as G from '../gemini.js';
+import { openReader } from '../reader.js';
+import { setContext } from '../timer.js';
 
 export function render([id]) {
   const n = node(id);
@@ -44,7 +49,8 @@ function build(id) {
   if (review?.overdue) nudges.push(h('div', { class: 'prompt revise' }, icon('repeat'), h('span', {}, `Review ${review.step} of 5 is due. Skim your notes and mind map, then mark it reviewed.`), h('button', { class: 'btn sm', onclick: () => { markTopicReviewed(id); toast('Reviewed. Next review is scheduled.'); } }, 'Mark reviewed')));
 
   // ---- Visual first ----
-  const autoMap = {
+  const mt = n.mains ? mainsTopic(id) : null;
+  const autoMap = mt ? { center: n.title, branches: (mt.subs.length > 6 ? chunk(mt.subs, 6) : mt.subs.map(s => [s])).map(g => g.length === 1 ? { label: g[0].title, children: (g[0].desc || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).slice(0, 4) } : { label: g.map(x => x.title).slice(0, 2).join(' / ') + (g.length > 2 ? ' …' : ''), children: g.map(x => x.title) }) } : {
     center: n.title,
     branches: [
       { label: 'Needs first', children: n.prereq.length ? n.prereq.map(p => IDX.nodes[p].title) : ['Nothing: start any time'] },
@@ -90,10 +96,15 @@ function build(id) {
           h('div', { class: 'row gap' }, h('button', { class: 'btn sm', onclick: () => addNote(id, { title: kind === 'ask' ? freeText.slice(0, 80) : 'Gemini: ' + n.title, body: text, src: { type: 'gemini', label: 'Gemini (' + S.data.settings.geminiModel + '), ' + today() } }) }, icon('plus', 16), ' Add to notes')));
       }
       if (kind === 'quiz') {
-        const j = await G.ask(ctx + '\n\nWrite 5 multiple-choice questions at HCS Prelims level on this topic. Return JSON: {"questions":[{"q":"","options":["","","",""],"answer":0,"explain":"","source":"a reliable source to verify"}]}', { json: true, system: G.SYSTEM });
-        const qs2 = (j.questions || []).filter(q => q.q && q.options?.length >= 2);
-        out.replaceChildren(h('div', { class: 'ai-label' }, 'Gemini questions · not checked'), h('ol', {}, qs2.map(q => h('li', {}, q.q, h('div', { class: 'small muted' }, 'Answer: ' + q.options[q.answer] + (q.source ? ' · Check: ' + q.source : ''))))),
-          h('button', { class: 'btn sm', onclick: () => { change(d => { qs2.forEach(q => d.questions.push({ id: uid(), topicId: id, q: q.q, options: q.options, answer: +q.answer || 0, explain: q.explain || '', src: { label: 'Gemini, ' + today() + (q.source ? '; check: ' + q.source : '') }, origin: 'gemini' })); }); toast('Saved to this topic\'s quiz.'); } }, 'Save to quiz'));
+        const subs = mt ? '\nSub-topics (study aid): ' + mt.subs.map(s => s.title).join('; ') : '';
+        let qs2 = [];
+        for (let attempt = 0; attempt < 2 && qs2.length < 3; attempt++) {
+          try { qs2 = G.cleanQuiz(await G.ask(ctx + subs + '\n\nWrite 5 multiple-choice questions at HCS Prelims level on this topic, each with exactly 4 options and one correct answer (answer = index 0-3). Vary difficulty. Give a one-line explanation and, in "verify", a reliable source to check it (NCERT book and chapter, Constitution article, official site).', { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 })); }
+          catch (e) { if (attempt) throw e; }
+        }
+        if (!qs2.length) throw new Error('Gemini did not return usable questions. Try again.');
+        out.replaceChildren(inlineQuiz(id, qs2));
+        out.scrollIntoView({ block: 'nearest' });
       }
       if (kind === 'cards') {
         const j = await G.ask(ctx + '\n\nMake 8 short flashcards (one fact each) for revision. Return JSON: {"cards":[{"front":"","back":""}]}', { json: true, system: G.SYSTEM });
@@ -148,7 +159,44 @@ function build(id) {
     h('div', { class: 'k' }, 'Syllabus source'),
     h('ul', { class: 'src-list' }, sourcesFor(id).map(s => h('li', {}, srcLink({ label: s.name, url: s.url }))), h('li', {}, srcLink({ label: 'Official text: HPSC notification (hpsc.gov.in)', url: 'https://hpsc.gov.in' }))),
     books.length ? [h('div', { class: 'k' }, 'Your books on this topic'), h('ul', { class: 'src-list' }, books.map(b => h('li', {}, h('a', { href: '#/books/' + b.id }, b.title), b.chapters?.[id] ? ' · ' + b.chapters[id] : '')))] : h('p', { class: 'small muted' }, 'No books linked yet. Link one from Books.'),
-    tools.length ? [h('div', { class: 'k' }, 'Tools for this topic (from your checked list)'), h('div', { class: 'tool-chips' }, tools.map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener' }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, t.cost + (t.status !== 'Works' ? ' · ' + t.status : '')), icon('ext', 14))))] : null);
+    tools.length ? [h('div', { class: 'k' }, 'Tools for this topic (from your checked list)'), h('div', { class: 'tool-chips' }, tools.map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(t.url, { title: '#' + t.n + ' ' + t.name, topicId: id }); } }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, t.cost + (t.status !== 'Works' ? ' · ' + t.status : '')), icon('ext', 14))))] : null);
+
+  // ---- Study materials: checked reading, videos, own books, all in one place ----
+  const own = MATERIALS[id] || [];
+  const fromPre = own.length ? [] : n.prereq.flatMap(p => (MATERIALS[p] || []).map(m => ({ ...m, note: 'Foundation: ' + IDX.nodes[p].title + (m.note ? ' · ' + m.note : '') })));
+  const mine = (S.data.userMaterials || []).filter(m => m.topicId === id);
+  const found = h('div', { class: 'found' });
+  const mats = [...own, ...fromPre.filter((m, i, a) => a.findIndex(x => x.url === m.url) === i).slice(0, 6)];
+  const vids = (S.data.videos || []).filter(v => v.topicId === id);
+  const q = encodeURIComponent(n.title.replace(/\(.*?\)/g, '').trim());
+  const player = h('div', { class: 'player' });
+  const play = v => { player.replaceChildren(h('div', { class: 'yt-wrap' }, h('iframe', { src: `https://www.youtube-nocookie.com/embed/${v.yt}?rel=0`, title: v.title || 'Video', allow: 'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' })),
+    h('div', { class: 'row gap wrap small' }, h('b', {}, v.title || 'Saved video'), h('span', { class: 'muted' }, 'Watching here counts in the timer for this topic.'), h('button', { class: 'link-btn', onclick: () => addNote(id, { title: 'Video notes: ' + (v.title || ''), body: '', src: { type: 'video', label: 'YouTube: ' + (v.title || v.yt), url: 'https://www.youtube.com/watch?v=' + v.yt } }) }, 'Start a note on this video'), h('button', { class: 'link-btn', onclick: () => player.replaceChildren() }, 'Close'))); player.scrollIntoView({ block: 'nearest' }); };
+  const label = { ncert: 'NCERT', official: 'Official / reference', course: 'Course' };
+  const materialsCard = h('section', { class: 'card' }, h('h2', {}, 'Study materials'),
+    h('div', { class: 'k' }, 'Read'),
+    mats.length ? h('div', { class: 'mat-list' }, mats.map(m => h('div', { class: 'mat' }, h('span', { class: 'chip ' + (m.type === 'ncert' ? 'ok' : m.type === 'official' ? 'info' : '') }, label[m.type]),
+      h('div', { class: 'mat-main' }, h('a', { href: m.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(m.url, { title: m.title, topicId: id }); } }, m.title), ' ', h('a', { class: 'small', href: m.url, target: '_blank', rel: 'noopener', title: 'Open outside the app' }, icon('ext', 12)), h('div', { class: 'small muted' }, (m.note ? m.note + ' · ' : '') + 'link checked ' + m.checked)),
+      m.type === 'ncert' ? h('button', { class: 'link-btn', title: 'Keep it in Books, linked to this topic', onclick: () => { if (S.data.books.some(b => b.url === m.url)) { toast('Already in your books.'); return; } change(d => d.books.unshift({ id: uid(), kind: 'link', title: m.title.replace(/^NCERT /, 'NCERT '), url: m.url, topicIds: [id], chapters: {}, added: Date.now() })); toast('Added to Books.'); } }, 'Add to books') : null))) : null,
+    fromPre.length ? h('p', { class: 'small muted' }, 'No reading picked for this Mains topic itself yet, so these come from the topics it builds on.') : null,
+    NEEDS_MATERIAL.includes(id) || !mats.length ? h('p', { class: 'small warn-text' }, 'No checked NCERT chapter or strong official source for this topic yet. Use your own books, the video search below, or Gemini, and add what you find here as a book or note.') : null,
+    mine.length ? [h('div', { class: 'k' }, 'Your sources'), h('div', { class: 'mat-list' }, mine.map(m => h('div', { class: 'mat' }, h('span', { class: 'chip ' + (m.origin === 'gemini' ? 'warn' : '') }, m.origin === 'gemini' ? 'Gemini, not checked' : 'Added by you'),
+      h('div', { class: 'mat-main' }, h('a', { href: m.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(m.url, { title: m.title, topicId: id }); } }, m.title), h('div', { class: 'small muted' }, [m.note, 'added ' + new Date(m.added).toLocaleDateString()].filter(Boolean).join(' · '))),
+      h('button', { class: 'link-btn', onclick: () => change(d => { d.userMaterials = d.userMaterials.filter(x => x.id !== m.id); }) }, 'remove'))))] : null,
+    h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2 sm', onclick: () => addSource(id) }, icon('plus', 16), ' Add a source'), h('button', { class: 'btn2 sm', onclick: () => findSources(id, found) }, icon('spark', 16), ' Find study sources with Gemini')),
+    found,
+    books.length ? h('div', { class: 'small' }, 'Your books: ', books.map((b, i) => [i ? ', ' : '', h('a', { href: '#/books/' + b.id }, b.title), b.chapters?.[id] ? ' (' + b.chapters[id] + ')' : ''])) : null,
+    h('div', { class: 'k' }, 'Watch'),
+    vids.length ? h('div', { class: 'vid-list' }, vids.map(v => h('div', { class: 'vid' },
+      h('button', { class: 'vid-thumb', onclick: () => play(v), 'aria-label': 'Play ' + (v.title || 'video') }, h('img', { src: `https://i.ytimg.com/vi/${v.yt}/mqdefault.jpg`, alt: '', loading: 'lazy' }), icon('play', 26)),
+      h('div', { class: 'small' }, h('b', {}, v.title || 'Saved video'), v.note ? h('div', { class: 'muted' }, v.note) : null,
+        h('button', { class: 'link-btn', onclick: () => change(d => { d.videos = d.videos.filter(x => x.id !== v.id); }) }, 'remove'))))) : h('p', { class: 'small muted' }, 'No saved videos yet. Search, pick a lecture you trust, and save it here so it plays inside the app.'),
+    player,
+    h('div', { class: 'row gap wrap' },
+      h('a', { class: 'btn2 sm', href: `https://www.youtube.com/results?search_query=${q}+lecture+HCS+UPSC`, target: '_blank', rel: 'noopener' }, icon('search', 16), ' Lectures on YouTube'),
+      h('a', { class: 'btn2 sm', href: `https://www.youtube.com/results?search_query=${q}+NCERT`, target: '_blank', rel: 'noopener' }, icon('search', 16), ' NCERT explainers'),
+      h('button', { class: 'btn sm', onclick: () => saveVideo(id) }, icon('plus', 16), ' Save a video')),
+    h('p', { class: 'small muted' }, 'Videos play through YouTube\'s privacy-enhanced player. Search results are YouTube\'s, not checked by the app.'));
 
   // ---- Order editor ----
   const order = h('section', { class: 'card' }, h('h2', {}, 'Place in the order'),
@@ -156,12 +204,113 @@ function build(id) {
     h('p', { class: 'small' }, 'Opens next: ', unlocks(id).length ? unlocks(id).map((p, i) => [i ? ', ' : '', h('a', { href: '#/topic/' + p }, IDX.nodes[p].title)]) : 'nothing'),
     h('button', { class: 'btn2 sm', onclick: () => editPrereq(id) }, 'Edit prerequisites'), h('a', { class: 'btn2 sm', href: '#/graph' }, 'See on the map'));
 
-  return [head, ...nudges, h('div', { class: 'grid-topic' }, h('div', { class: 'stack' }, visualCard, gemCard, notesCard), h('div', { class: 'stack' }, practice, sources, order))];
+  const mainsCards = mt ? mainsBlock(id, mt) : [];
+  return [head, ...nudges, h('div', { class: 'grid-topic' }, h('div', { class: 'stack' }, ...mainsCards.slice(0, 1), visualCard, ...mainsCards.slice(1), gemCard, notesCard), h('div', { class: 'stack' }, materialsCard, practice, sources, order))];
+}
+
+const chunk = (a, k) => { const n = Math.ceil(a.length / k), out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
+// Mains topic: official wording, sub-topic checklist (study aid) and past questions from the student's file.
+function mainsBlock(id, mt) {
+  const done = S.data.subDone || {};
+  const tickN = mt.subs.filter(s => done[s.id]).length;
+  const official = h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', {}, 'Official syllabus'), h('span', { class: 'chip ok' }, 'HPSC notification, 7 Jan 2026')),
+    h('blockquote', { class: 'official' }, mt.officialText || '(see your file)'),
+    h('div', { class: 'small muted' }, `Source: your file "${MAINS_SRC.title}", page ${mt.page}. ${MAINS_SRC.notification}.`),
+    h('div', { class: 'k' }, `Sub-topics (study aid, not official wording) · ${tickN} of ${mt.subs.length} done`),
+    h('div', { class: 'subs' }, mt.subs.map(s => h('label', { class: 'sub-row' }, h('input', { type: 'checkbox', checked: !!done[s.id], onchange: e => { change(d => { d.subDone = { ...(d.subDone || {}) }; if (e.target.checked) d.subDone[s.id] = Date.now(); else delete d.subDone[s.id]; }); if (e.target.checked && mt.subs.every(x => S.data.subDone[x.id]) && st(id) !== 'done') toast('Every sub-topic is ticked. Mark the topic done when you are ready.', 3500); } }),
+      h('span', {}, h('b', {}, s.title), s.desc ? h('span', { class: 'muted' }, ' · ' + s.desc) : null), h('span', { class: 'chip ' + (s.q.length >= 5 ? 'warn' : s.q.length ? '' : 'mute') }, s.q.length ? s.q.length + ' PYQ' : 'none found')))));
+  // past questions
+  const qids = [...new Set(mt.subs.flatMap(s => s.q))];
+  const exams = [...new Set(qids.map(i => MAINS_Q[i].exam))].sort();
+  let filt = sessionStorage.pyqFilter || 'all', sub = 'all';
+  const list = h('div', { class: 'pyq-list' });
+  const draw = () => {
+    sessionStorage.pyqFilter = filt;
+    const shown = qids.map(i => [i, MAINS_Q[i]]).filter(([, q]) => (filt === 'all' || q.exam === filt) && (sub === 'all' || q.sub === sub || q.alsoIn.includes(sub))).sort((a, b) => b[1].year - a[1].year);
+    const attempted = S.data.pyqDone || {};
+    list.replaceChildren(h('div', { class: 'small muted' }, `${shown.length} question${shown.length === 1 ? '' : 's'}, newest first`), ...shown.slice(0, 60).map(([i, q]) => h('div', { class: 'pyq' + (attempted[i] ? ' done' : '') },
+      q.hindi ? h('div', { class: 'muted' }, `Hindi question: the text could not be read cleanly from your file. See page ${q.page} of your PDF.`) : h('div', { class: 'pyq-q' }, q.q),
+      h('div', { class: 'row gap wrap small' }, h('span', { class: 'chip ' + (q.exam.startsWith('HCS') ? 'ok' : 'info') }, q.tag), h('span', { class: 'muted' }, 'page ' + q.page), q.also.length ? h('span', { class: 'muted' }, 'also under ' + q.also.join(', ')) : null,
+        h('button', { class: 'link-btn', onclick: () => { change(d => { d.pyqDone = { ...(d.pyqDone || {}), [i]: Date.now() }; }); addNote(id, { title: 'Answer: ' + (q.q || 'Hindi question').slice(0, 70), body: (q.q ? q.q + '\n\n' : '') + 'My answer:\n', src: { type: 'pyq', label: q.tag + ' (from your syllabus file, p. ' + q.page + ')' } }); } }, attempted[i] ? 'Write again' : 'Write an answer'),
+        attempted[i] ? h('span', { class: 'chip ok' }, 'attempted') : null))), shown.length > 60 ? h('p', { class: 'small muted' }, 'Showing 60. Filter by sub-topic to see the rest.') : null);
+  };
+  draw();
+  const pyq = h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', {}, `Past year questions (${qids.length})`), h('span', { class: 'small muted' }, `${qids.filter(i => (S.data.pyqDone || {})[i]).length} attempted`)),
+    h('div', { class: 'row gap wrap' }, h('select', { 'aria-label': 'Exam', onchange: e => { filt = e.target.value; draw(); } }, h('option', { value: 'all' }, 'All exams'), exams.map(x => h('option', { value: x, selected: filt === x }, x))),
+      h('select', { 'aria-label': 'Sub-topic', onchange: e => { sub = e.target.value; draw(); } }, h('option', { value: 'all' }, 'All sub-topics'), mt.subs.filter(s => s.q.length).map(s => h('option', { value: s.id }, s.title + ' (' + s.q.length + ')')))),
+    h('p', { class: 'small muted' }, 'Tags are exactly as your file gives them. Most are UPSC questions reproduced by InsightsIAS, StudyIQ and others, not official copies. No answers are given because the official keys could not be checked.'),
+    list);
+  return [official, pyq];
 }
 
 export function addNote(topicId, { title = '', body, src }) {
   change(d => d.notes.unshift({ id: uid(), topicIds: topicId ? [topicId] : [], title, body, src, created: Date.now() }));
   toast('Added to notes.');
+}
+// Clickable quiz from Gemini's structured questions: instant feedback, score, save the good ones.
+function inlineQuiz(id, qs) {
+  const box = h('div', { class: 'inline-quiz' });
+  const answers = qs.map(() => null), saved = new Set();
+  setContext('quiz:' + id);
+  const draw = () => {
+    const done = answers.filter(a => a != null).length, right = answers.filter((a, i) => a === qs[i].answer).length;
+    box.replaceChildren(h('div', { class: 'row between wrap' }, h('div', { class: 'ai-label' }, 'Gemini quiz · made just now, not checked'), h('b', {}, `Score: ${right} / ${done}` + (done < qs.length ? ` (of ${qs.length})` : ''))),
+      ...qs.map((q, i) => h('div', { class: 'iq' },
+        h('div', { class: 'iq-q' }, h('b', {}, (i + 1) + '. '), q.q),
+        h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (answers[i] != null ? (k === q.answer ? ' right' : k === answers[i] ? ' wrong' : '') : ''), disabled: answers[i] != null, onclick: () => {
+          answers[i] = k; S.data.attempts.push({ qid: 'g_' + i + '_' + Date.now(), topicId: id, correct: k === q.answer, at: Date.now(), gemini: true }); save(); if (answers.every(a => a != null)) setContext('topic:' + id); draw();
+        } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
+        answers[i] != null ? h('div', { class: 'explain' }, h('b', {}, answers[i] === q.answer ? 'Correct. ' : 'Not quite. '), q.explain, q.verify ? h('div', { class: 'small muted' }, 'Check against: ' + q.verify) : null,
+          h('div', { class: 'row gap' }, saved.has(i) ? h('span', { class: 'chip ok' }, 'Saved to this topic') : h('button', { class: 'btn2 sm', onclick: () => { saveQ(q); saved.add(i); draw(); } }, 'Save to question bank'))) : null)),
+      done === qs.length ? h('div', { class: 'row gap wrap' }, h('b', {}, right / qs.length >= 0.8 ? 'Strong result.' : right / qs.length >= 0.6 ? 'Decent. Revise what you missed.' : 'Weak spot: revise, then try again.'),
+        h('button', { class: 'btn2 sm', onclick: () => { qs.forEach((q, i) => { if (!saved.has(i)) { saveQ(q); saved.add(i); } }); draw(); } }, 'Save all to question bank'), h('a', { class: 'btn2 sm', href: '#/revision' }, 'Revise now')) : null);
+  };
+  // saved without a full page redraw, so the quiz stays on screen
+  const saveQ = q => { S.data.questions.push({ id: uid(), topicId: id, q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'Gemini-made, unchecked (' + today() + ')' + (q.verify ? '; check: ' + q.verify : '') }, origin: 'gemini' }); save(); };
+  draw();
+  return box;
+}
+function addSource(id) {
+  const t = h('input', { placeholder: 'Title' }), u = h('input', { type: 'url', placeholder: 'https://…' }), n = h('input', { placeholder: 'Why it is good (optional)' });
+  modal('Add a study source', h('div', { class: 'form' }, t, u, n), [{ label: 'Cancel' }, { label: 'Save', primary: true, on: () => {
+    if (!/^https?:\/\//.test(u.value.trim())) { toast('Add a full web address.'); return false; }
+    change(d => { d.userMaterials = [...(d.userMaterials || []), { id: uid(), topicId: id, title: t.value.trim() || u.value.trim(), url: u.value.trim(), note: n.value.trim(), origin: 'mine', added: Date.now() }]; });
+  } }]);
+}
+// Sources found with Google Search grounding. Only links that come back in the grounding metadata are shown,
+// never addresses written in Gemini's text.
+async function findSources(id, box) {
+  if (!G.hasKey()) { box.replaceChildren(h('p', { class: 'small' }, 'Add your Gemini key in Settings first.')); return; }
+  const n = node(id);
+  box.replaceChildren(h('p', { class: 'small muted' }, 'Searching with Gemini and Google…'));
+  const prompt = G.topicContext(id) + '\n\nSearch the web for the best free study sources for this topic for the HCS exam: NCERT chapters, government pages and reports, well-known free lecture series and explainers. Briefly say what each source is good for.';
+  try {
+    const r = await G.ask(prompt, { search: true, raw: true, system: G.SYSTEM });
+    const chunks = (r.grounding?.groundingChunks || []).map(c => c.web).filter(w => w?.uri);
+    const uniq = chunks.filter((w, i, a) => a.findIndex(x => (x.title || x.uri) === (w.title || w.uri)) === i);
+    if (!uniq.length) { box.replaceChildren(h('p', { class: 'small' }, 'Gemini answered without search results, so there are no checked links to show. Try again, or use the YouTube search buttons.')); return; }
+    const supports = r.grounding?.groundingSupports || [];
+    const why = idx => supports.filter(s => (s.groundingChunkIndices || []).includes(idx)).map(s => s.segment?.text).filter(Boolean)[0] || '';
+    box.replaceChildren(h('div', { class: 'ai-label' }, 'Suggested by Gemini with Google Search, not checked'),
+      h('div', { class: 'mat-list' }, uniq.map(w => { const idx = chunks.indexOf(w); const site = w.title || new URL(w.uri).hostname; return h('div', { class: 'mat' }, h('span', { class: 'chip warn' }, site),
+        h('div', { class: 'mat-main' }, h('a', { href: w.uri, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(w.uri, { title: site, topicId: id }); } }, why(idx).slice(0, 140) || site), h('div', { class: 'small muted' }, 'Link from Google Search results')),
+        h('button', { class: 'link-btn', onclick: e => { S.data.userMaterials = [...(S.data.userMaterials || []), { id: uid(), topicId: id, title: (why(idx).slice(0, 90) || site) + ' (' + site + ')', url: w.uri, note: 'Suggested by Gemini, not checked', origin: 'gemini', added: Date.now() }]; save(); e.target.replaceWith(h('span', { class: 'chip ok' }, 'Saved')); } }, 'Save')); })),
+      h('p', { class: 'small muted' }, 'Links go through Google\'s redirect to the site. Open each and judge it before saving.'));
+  } catch (e) {
+    // Grounding needs a billing-enabled key. Fall back to search ideas without any addresses from Gemini.
+    let ideas = [];
+    try { const j = await G.ask(G.topicContext(id) + '\n\nSuggest 5 specific searches the student can run to find the best free study sources for this topic (for example an NCERT book and chapter name, a government report title, a lecture series name). Return JSON {"ideas":[{"what":"short label","query":"search words"}]}. Do not include any web addresses.', { json: true, system: G.SYSTEM }); ideas = (j.ideas || []).filter(x => x.query); } catch {}
+    box.replaceChildren(h('p', { class: 'small warn-text' }, e.message),
+      ...(ideas.length ? [h('div', { class: 'ai-label' }, 'Instead: what to search for (Gemini, not checked)'), h('div', { class: 'mat-list' }, ideas.map(x => h('div', { class: 'mat' }, h('div', { class: 'mat-main' }, h('b', {}, x.what || x.query), h('div', { class: 'row gap wrap small' },
+        h('a', { href: 'https://www.google.com/search?q=' + encodeURIComponent(x.query), target: '_blank', rel: 'noopener' }, 'Search Google'), h('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(x.query), target: '_blank', rel: 'noopener' }, 'Search YouTube'))))))] : []));
+  }
+}
+function saveVideo(id) {
+  const u = h('input', { type: 'url', placeholder: 'Paste a YouTube link' }), t = h('input', { placeholder: 'Title (e.g. lecturer and topic)' }), n = h('input', { placeholder: 'Why it is good (optional)' });
+  modal('Save a video to this topic', h('div', { class: 'form' }, u, t, n, h('p', { class: 'small muted' }, 'Share > Copy link in the YouTube app gives a link that works here.')), [{ label: 'Cancel' }, { label: 'Save', primary: true, on: () => {
+    const yt = ytId(u.value.trim()); if (!yt) { toast('That does not look like a YouTube video link.'); return false; }
+    change(d => { d.videos = [...(d.videos || []), { id: uid(), topicId: id, yt, title: t.value.trim(), note: n.value.trim(), added: Date.now() }]; }); toast('Video saved to this topic.');
+  } }]);
 }
 function cardForm(id) {
   const f = h('input', { placeholder: 'Front: question or cue' }), b = h('textarea', { rows: 3, placeholder: 'Back: answer' }), s = h('input', { placeholder: 'Source (book, page, link)' });

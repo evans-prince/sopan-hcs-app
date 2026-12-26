@@ -263,3 +263,24 @@ details.note { border-bottom: 1px solid #F0F0EC; padding: 6px 0; } details.note 
   .side, .top, .bottom, .prompts, button, .btn, .btn2 { display: none !important; }
   .shell { margin: 0; } .card { break-inside: avoid; }
 }
+/* study materials */
+.mat-list { display: flex; flex-direction: column; gap: 8px; } .mat { display: flex; gap: 10px; align-items: flex-start; } .mat > .chip { flex: none; margin-top: 2px; } .mat-main { flex: 1; min-width: 0; }
+.vid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .vid { display: flex; flex-direction: column; gap: 6px; }
+.vid-thumb { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: pointer; aspect-ratio: 16 / 9; background: #000; } .vid-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
+.vid-thumb svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+.yt-wrap { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; } .yt-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.player:not(:empty) { display: flex; flex-direction: column; gap: 6px; }
+/* mains syllabus and past questions */
+blockquote.official { margin: 0; padding: 10px 14px; border-left: 4px solid var(--green); background: #F4FAF6; border-radius: 0 10px 10px 0; color: #24402F; }
+.subs { display: flex; flex-direction: column; } .sub-row { flex-direction: row; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid #F0F0EC; font-weight: 400; } .sub-row > span:nth-child(2) { flex: 1; } .sub-row input { margin-top: 2px; }
+.pyq-list { display: flex; flex-direction: column; gap: 10px; } .pyq { padding: 12px; border: 1px solid #ECECE7; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; } .pyq.done { background: #F7FBF8; } .pyq-q { font-size: 14.5px; line-height: 1.5; }
+.pyq .chip { white-space: normal; }
+/* reader panel, gemini quiz, found sources */
+.reader-panel-wrap { position: fixed; inset: 0; z-index: 55; background: rgba(15,17,21,.35); display: flex; justify-content: flex-end; }
+.reader-panel { width: min(760px, 100%); height: 100%; background: #fff; display: flex; flex-direction: column; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 12px; box-shadow: -8px 0 30px rgba(0,0,0,.2); }
+.reader-panel-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.reader-frame { flex: 1; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.reader-note { padding: 4px 2px; }
+.inline-quiz { display: flex; flex-direction: column; gap: 14px; } .iq { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #F0F0EC; } .iq-q { font-size: 15.5px; }
+.found:not(:empty) { border-top: 1px dashed #E3E3DE; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 699px) { .reader-panel { width: 100%; } }

@@ -27,6 +27,34 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Live re-render of Today/Syllabus/Graph on changes; plan weighting by paper focus (Settings > Plan focus)
 - Tests: /home/user/test/smoke.mjs and inter.mjs (jsdom + fake-indexeddb; may be gone in a new session). Real browsers cannot be downloaded in this build environment, so layout has NOT been checked visually.
 
+## Hosting (decided by Prince, 26 Dec)
+- Prince published it himself on GitHub Pages: https://princeevans.dev/sopan-hcs-app/ (repo evans-prince/sopan-hcs-app). He pulls changes into the repo himself; give him changed files + git commands. Do not publish anywhere.
+
+## Changes after first test (26 Dec, 17:30 UTC)
+- Weekly backup reminder: settings.lastExport recorded on export; banner "Back up now" (one tap exports) when no export for 7+ days and there is work to lose (state.js prompts(), app.js promptBar, settings.js exportAll exported).
+- Gemini default model is now gemini-3.8-flash (Google's models page, updated 28 Oct 2026: 2.5 is limited to projects that used it before). Settings lists 3.8 Flash, 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, 3.1 Pro preview, 2.5 Flash (legacy) + "Use another model name". Old saved default 2.5-flash migrates automatically unless he chose it. Clear error messages when a model or key is refused (gemini.js).
+- sw.js cache version bumped to sopan-v2.
+
+## Study materials panel (26 Dec, 17:45 UTC) - DONE, not yet given to Prince
+- js/data/materials.js: hand-picked per topic; 30 NCERT chapter PDFs each opened on 26 Dec to confirm book+chapter; official sources from his checked list. No specific YouTube videos (none could be checked) -> per-topic YouTube search buttons + "Save a video" (stored in data.videos, plays via youtube-nocookie inside the topic page, timer counts it). NEEDS_MATERIAL lists topics with nothing good found (shown on the page).
+- topic.js: new "Study materials" card (Read / Watch, add NCERT chapter to Books). css: .mat, .vid, .yt-wrap. sw.js -> sopan-v3 (adds materials.js).
+- Files changed for his repo: js/data/materials.js (new), js/views/topic.js, js/state.js, css/app.css, sw.js
+
+## Prince's Mains syllabus + PYQ PDF - DONE (26 Dec, 18:00 UTC)
+- /mnt/user-data/uploads/1586cc94-file_1_syllabus_with_pyq.pdf (94 pages; also under /mnt/project-files/uploads/hearth/a51422d5-...). Official Mains wording (HPSC notification 7 Jan 2026) + 1,296 PYQs mapped to 572 sub-topics.
+- tools/parse_pyq.py (PDF text -> JSON) and tools/build_mains.py (JSON -> js/data/mains.js). Parsed exactly the file's counts: 6 papers, 19 subjects, 87 topics, 572 sub-topics, 1,296 unique questions (UPSC Mains 1337 / UPSC Prelims 148 / HCS Prelims 136 / HCS Mains 49 placements incl. repeats).
+- Mains paper in js/data/syllabus.js now = 19 subject sections, 87 official topics (ids mn-<paper>-<n>), official wording shown on each topic page with file page number. Old m-* Mains topics removed.
+- Topic page (Mains): Official syllabus card + sub-topic checklist (study aid; data.subDone) + Past year questions card (filters by exam and sub-topic, exact tags, "Write an answer" makes a note citing the tag; data.pyqDone). Auto mind map uses sub-topics. Study materials fall back to the foundation (prerequisite) topics' reading.
+- Syllabus > Mains tab: real weightage table from the questions (per year, aggregate, avg/year, share; Mains-only or all; per paper). Plan weights Mains topics by their question counts. Progress uses it.
+- Hindi text in the PDF did not extract cleanly (font encoding): 20 Hindi questions show tag + PDF page instead of text; Hindi topic titles use the English names in brackets.
+- Mains topics' prerequisites link to Prelims foundation topics (app's suggestion).
+
+## Update 3 (26 Dec, 18:20 UTC) - DONE; zip covers updates 2 + 3
+- Gemini questions are now a clickable quiz: gemini.js QUIZ_SCHEMA (responseSchema) + cleanQuiz (drops malformed items, retries once); topic.js inlineQuiz (instant feedback, score, "Save to question bank" tagged "Gemini-made, unchecked"; timer context quiz:<topic>). Saves without page redraw so the quiz stays visible.
+- In-app reader panel: js/reader.js openReader(url) - iframe side panel with Open outside, Start a note, and for PDFs "Save to Books" (fetch -> IndexedDB -> PDF.js; falls back to download instructions when the site blocks it). Study materials, saved sources, Gemini finds and tool chips open in it. Could NOT test which sites allow framing (build machine can't reach them); panel tells the user what a blank frame means.
+- "Find study sources with Gemini": google_search grounding; shows ONLY groundingChunks URIs (Google redirect links), labelled "Suggested by Gemini, not checked"; Save -> data.userMaterials. Google pricing page (26 Dec 2026): grounding NOT available on free tier (paid: 5,000/month free then $14/1,000) -> on refusal shows the reason and Gemini search ideas (no URLs) with Google/YouTube search links. "Add a source" for his own links. Settings explains.
+- Files in update zip: js/data/materials.js, js/data/mains.js, js/data/syllabus.js, js/state.js, js/gemini.js, js/reader.js, js/views/topic.js, js/views/syllabus.js, js/views/progress.js, js/views/settings.js, css/app.css, sw.js (sopan-v5), tools/parse_pyq.py, tools/build_mains.py, PROGRESS.md
+
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
 2. Ask Prince where to host. Then check on iPad/Mac/phone and fix layout issues.

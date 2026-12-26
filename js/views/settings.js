@@ -34,6 +34,7 @@ export function render() {
           h('button', { class: 'link-btn small', onclick: () => { const m = prompt('Model name exactly as Google lists it', s.geminiModel); if (m) { change(d => { d.settings.geminiModel = m.trim(); d.settings.modelChosen = true; }); draw(); } } }, 'Use another model name'),
           h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: s.geminiSendNotes, onchange: e => set('geminiSendNotes', e.target.checked) }), ' Send my notes on a topic to Gemini for better answers'),
           h('div', { class: 'warn-text small' }, 'Privacy: on Gemini\'s free tier, Google says it may use what you send to improve its products, and people may review it. Do not send anything private. Check Google\'s current Gemini API terms.'),
+          h('p', { class: 'small muted' }, '"Find study sources with Gemini" uses Google Search grounding. Google\'s pricing page (checked 26 Dec 2026) says grounding is not available on the free tier; with billing on, the first 5,000 searches a month are free, then $14 per 1,000. On a free key the app suggests searches to run instead.'),
           h('p', { class: 'small muted' }, 'Gemini can explain, quiz, draw and suggest. It cannot change the syllabus or its order; its news suggestions wait for your approval.'))),
       h('div', { class: 'grid-2' },
         h('section', { class: 'card' }, h('h2', {}, 'Reminders'),

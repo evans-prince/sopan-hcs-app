@@ -1,4 +1,4 @@
-import { S, IDX, papers, topicsUnder, coverage, weightTable, accuracy, topicSeconds, fmt, today, addDays, st } from '../state.js';
+import { S, IDX, papers, topicsUnder, coverage, weightTable, mainsWeightTable, accuracy, topicSeconds, fmt, today, addDays, st } from '../state.js';
 import { h, ring, bars, chip } from '../ui.js';
 
 export function render() {
@@ -11,7 +11,7 @@ export function render() {
     const secAcc = secs.map(s => { const a = S.data.attempts.filter(x => IDX.nodes[x.topicId]?.path[1] === s); return { s, n: a.length, pct: a.length ? a.filter(x => x.correct).length / a.length : null }; });
     const studied = Object.entries(S.data.time).filter(([d, v]) => Object.values(v.ctx || {}).reduce((a, b) => a + b, 0) > 600).map(([d]) => d);
     let streak = 0; for (let i = 0; ; i++) { if (studied.includes(addDays(today(), -i))) streak++; else if (i > 0) break; else continue; if (i > 400) break; }
-    const weighted = papers().map(p => { const t = weightTable(p.id); if (!t.total) return null; return t.rows.reduce((a, r) => a + r.share * coverage(topicsUnder(r.id)), 0); });
+    const weighted = papers().map(p => { const t = p.id === 'mains' ? mainsWeightTable('mains') : weightTable(p.id); if (!t.total) return null; return t.rows.reduce((a, r) => a + r.share * coverage(topicsUnder(r.id)), 0); });
     const total = (days ? days : Object.keys(S.data.time)).reduce((a, d) => a + (S.data.time[d]?.app || 0), 0);
     const totalStudy = (days ? days : Object.keys(S.data.time)).reduce((a, d) => a + Object.values(S.data.time[d]?.ctx || {}).reduce((x, y) => x + y, 0), 0);
     const quizT = Object.entries(S.data.time).filter(([d]) => !days || days.includes(d)).reduce((a, [, v]) => a + Object.entries(v.ctx || {}).filter(([k]) => k.startsWith('quiz')).reduce((x, [, y]) => x + y, 0), 0);
@@ -34,7 +34,7 @@ export function render() {
         h('section', { class: 'card' }, h('h2', {}, 'Time by subject'), secTime.some(x => x.v) ? bars(secTime.filter(x => x.v).sort((a, b) => b.v - a.v).map(x => ({ label: IDX.nodes[x.s].title, value: x.v, display: fmt(x.v) }))) : h('p', { class: 'muted' }, 'No topic time recorded in this period.'))),
       h('section', { class: 'card' }, h('h2', {}, 'Quiz accuracy by subject'), secAcc.some(x => x.n) ? bars(secAcc.filter(x => x.n).map(x => ({ label: IDX.nodes[x.s].title + ` (${x.n})`, value: x.pct, display: Math.round(x.pct * 100) + '%', color: x.pct < 0.6 ? '#C23B5A' : x.pct < 0.8 ? '#B5651D' : '#0F8A6A' })), { max: 1 }) : h('p', { class: 'muted' }, 'Take a quiz to see accuracy here.')),
       h('section', { class: 'card' }, h('h2', {}, 'Weightage vs coverage'), h('p', { class: 'small muted' }, 'Where the exam asks most, and how much of it you have covered.'),
-        papers().map(p => { const t = weightTable(p.id); return t.total ? h('div', {}, h('div', { class: 'k' }, p.title), bars(t.rows.map(r => ({ label: r.title, value: r.share, display: `${(r.share * 100).toFixed(0)}% of questions · ${Math.round(coverage(topicsUnder(r.id)) * 100)}% covered` })))) : null; }),
+        papers().map(p => { const t = p.id === 'mains' ? mainsWeightTable('mains') : weightTable(p.id); return t.total ? h('div', {}, h('div', { class: 'k' }, p.title), bars(t.rows.map(r => ({ label: r.title, value: r.share, display: `${(r.share * 100).toFixed(0)}% of questions · ${Math.round(coverage(topicsUnder(r.id)) * 100)}% covered` })))) : null; }),
         S.data.papers.length ? null : h('p', { class: 'muted' }, 'Add past papers in the Syllabus tracker to fill this.')));
   };
   draw();

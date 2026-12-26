@@ -1,8 +1,8 @@
 // Service worker: caches the app's own files so it opens offline. Map tiles and outside tools still need the internet.
-const VERSION = 'sopan-v2';
+const VERSION = 'sopan-v5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'js/app.js', 'js/db.js', 'js/state.js', 'js/ui.js', 'js/timer.js', 'js/srs.js', 'js/gemini.js', 'js/notify.js', 'js/pdfview.js',
-  'js/data/syllabus.js', 'js/data/tools.js', 'js/data/content.js',
+  'js/app.js', 'js/db.js', 'js/state.js', 'js/ui.js', 'js/timer.js', 'js/srs.js', 'js/gemini.js', 'js/notify.js', 'js/pdfview.js', 'js/reader.js',
+  'js/data/syllabus.js', 'js/data/tools.js', 'js/data/content.js', 'js/data/materials.js', 'js/data/mains.js',
   ...['today', 'syllabus', 'graph', 'topic', 'timer', 'revision', 'quiz', 'notes', 'books', 'progress', 'timeline', 'earth', 'maps', 'news', 'tools', 'settings'].map(v => `js/views/${v}.js`),
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

@@ -1,6 +1,7 @@
 import { kvGet, kvSet } from './db.js';
 import { SYLLABUS, SOURCES } from './data/syllabus.js';
 import { STARTER_QUESTIONS } from './data/content.js';
+import { MAINS_Q, MAINS_SECTIONS } from './data/mains.js';
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 export const today = (d = new Date()) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
@@ -18,7 +19,7 @@ function defaults() {
     timerPaused: false,
     notes: [], cards: [], mnemonics: [],
     questions: STARTER_QUESTIONS.map(q => ({ ...q, origin: 'starter' })),
-    attempts: [], papers: [], books: [], suggestions: [], news: [],
+    attempts: [], papers: [], books: [], videos: [], userMaterials: [], suggestions: [], news: [],
     visuals: {}, plan: null, prompts: { dismissed: {} }, lastNewsReview: null,
   };
 }
@@ -130,12 +131,37 @@ export function weightTable(stage) {
 }
 // Weight of a topic for planning: its section's share of past questions, split across the section's topics.
 // With no papers entered, every section counts the same.
+// ---------- Mains weightage from the PYQ file ----------
+// mode 'mains' counts only Mains questions (UPSC Mains and HCS Mains); 'all' counts every question in the file.
+export function mainsQs(mode = 'mains') { return MAINS_Q.filter(q => mode === 'all' || /Mains/.test(q.exam)); }
+export function mainsWeightTable(mode = 'mains', paper = null) {
+  const qs = mainsQs(mode).filter(q => !paper || q.topic.split('-')[1] === paper);
+  const years = [...new Set(qs.map(q => q.year))].sort();
+  const secs = MAINS_SECTIONS.filter(s => !paper || s.paper === paper);
+  const topicSec = {}; secs.forEach(s => s.topics.forEach(t => { topicSec[t.id] = s.id; }));
+  const rows = secs.map(s => {
+    const mine = qs.filter(q => topicSec[q.topic] === s.id);
+    const vals = years.map(y => mine.filter(q => q.year === y).length);
+    const agg = mine.length;
+    return { id: s.id, title: IDX.nodes[s.id]?.title || s.title, vals, agg, avg: years.length ? agg / years.length : 0 };
+  });
+  const total = rows.reduce((a, r) => a + r.agg, 0);
+  rows.forEach(r => { r.share = total ? r.agg / total : 0; });
+  return { years, rows, total };
+}
+let _mainsCount;
+export function mainsTopicCount(id) {
+  if (!_mainsCount) { _mainsCount = {}; for (const q of mainsQs('mains')) _mainsCount[q.topic] = (_mainsCount[q.topic] || 0) + 1; }
+  return _mainsCount[id] || 0;
+}
+
 // Paper focus: before Prelims, GS Paper I matters most; after it, Mains. Changeable in Settings.
 const FOCUS = { prelims: { pre: 0.6, csat: 0.2, mains: 0.2 }, mains: { pre: 0.25, csat: 0.05, mains: 0.7 } };
 export function topicWeight(id) {
   const sec = sectionOf(id), paper = paperOf(id);
   if (!sec || !paper) return 0;
   const prior = (FOCUS[S.data.settings.focus] || FOCUS.prelims)[paper.id] ?? 0.2;
+  if (paper.id === 'mains' && IDX.nodes[id].mains) { const tot = mainsQs('mains').length || 1; return prior * (mainsTopicCount(id) + 0.5) / (tot + 0.5 * topicsUnder('mains').length); }
   const tbl = weightTable(paper.id);
   if (!tbl.total) return prior / (topicsUnder(paper.id).length || 1);
   const share = tbl.rows.find(r => r.id === sec.id)?.share || 0;

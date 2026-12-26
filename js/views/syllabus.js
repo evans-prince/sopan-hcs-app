@@ -1,4 +1,5 @@
-import { S, IDX, papers, topicsUnder, coverage, displayStatus, setStatus, sourcesFor, weightTable, change, uid, st, fmt, topicSeconds, accuracy } from '../state.js';
+import { S, IDX, papers, topicsUnder, coverage, displayStatus, setStatus, sourcesFor, weightTable, mainsWeightTable, mainsTopicCount, change, uid, st, fmt, topicSeconds, accuracy } from '../state.js';
+import { MAINS_SRC } from '../data/mains.js';
 import { SOURCES } from '../data/syllabus.js';
 import { h, icon, chip, statusChip, modal, toast, srcLink, confirmBox } from '../ui.js';
 
@@ -47,11 +48,32 @@ function topicRow(tid, focus) {
       setStatus(tid, next[ds]);
     } }, h('i', {})),
     h('a', { class: 'trow-main', href: '#/topic/' + tid }, h('span', {}, n.title, n.official ? '' : h('span', { class: 'tag-app', title: 'Study breakdown made by the app' }, 'app')),
-      h('span', { class: 'small muted' }, [n.prereq.length ? 'After: ' + n.prereq.map(p => IDX.nodes[p].title).join(', ') : 'No prerequisites', topicSeconds(tid) ? ' · ' + fmt(topicSeconds(tid)) : '', acc.n ? ` · quiz ${Math.round(acc.pct * 100)}%` : ''].join(''))),
+      h('span', { class: 'small muted' }, [n.prereq.length ? 'After: ' + n.prereq.map(p => IDX.nodes[p].title).join(', ') : 'No prerequisites', n.mains ? ' · ' + mainsTopicCount(tid) + ' Mains PYQs' : '', topicSeconds(tid) ? ' · ' + fmt(topicSeconds(tid)) : '', acc.n ? ` · quiz ${Math.round(acc.pct * 100)}%` : ''].join(''))),
     statusChip(ds));
 }
 
+function mainsWeightCard() {
+  let mode = sessionStorage.mwMode || 'mains', paper = sessionStorage.mwPaper || '';
+  const card = h('section', { class: 'card' });
+  const draw = () => {
+    sessionStorage.mwMode = mode; sessionStorage.mwPaper = paper;
+    const tbl = mainsWeightTable(mode, paper || null);
+    card.replaceChildren(h('div', { class: 'row between wrap' }, h('h2', {}, 'Mains weightage from past questions'),
+      h('div', { class: 'row gap wrap' }, h('select', { 'aria-label': 'Paper', onchange: e => { paper = e.target.value; draw(); } }, [['', 'All papers'], ['eng', 'English'], ['hin', 'Hindi'], ['gs1', 'GS I'], ['gs2', 'GS II'], ['gs3', 'GS III'], ['gs4', 'GS IV']].map(([v, l]) => h('option', { value: v, selected: paper === v }, l))),
+        h('select', { 'aria-label': 'Which questions', onchange: e => { mode = e.target.value; draw(); } }, h('option', { value: 'mains', selected: mode === 'mains' }, 'Mains questions only'), h('option', { value: 'all', selected: mode === 'all' }, 'All questions in the file (with Prelims)')))),
+      h('p', { class: 'small muted' }, `Real counts from your file "${MAINS_SRC.title}": each question counted once, under its main sub-topic. Aggregate adds all years; average is per year that appears in the data. Mostly UPSC Mains GS papers (2013-2026, InsightsIAS reproductions) plus HCS Mains 2022 GS and 2023 English, so it shows what this syllabus gets asked, not HPSC's own pattern alone.`),
+      h('div', { class: 'table-wrap' }, h('table', { class: 't' },
+        h('thead', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Subject'), tbl.years.map(y => h('th', {}, String(y).slice(2).padStart(3, "'"))), h('th', {}, 'Aggregate'), h('th', {}, 'Avg / year'), h('th', {}, 'Share'))),
+        h('tbody', {}, tbl.rows.filter(r => r.agg || !paper).map(r => h('tr', {}, h('th', { style: { textAlign: 'left' } }, h('a', { href: '#/syllabus/' + r.id }, r.title.replace(/^Paper [IVX]+: /, ''))), r.vals.map(v => h('td', { class: v ? '' : 'muted' }, v || '·')), h('td', {}, r.agg), h('td', {}, r.avg.toFixed(1)), h('td', {}, (r.share * 100).toFixed(1) + '%')))),
+        h('tfoot', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Total'), tbl.years.map((y, i) => h('td', {}, tbl.rows.reduce((a, r) => a + r.vals[i], 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, '100%'))))),
+      h('p', { class: 'small muted' }, 'The plan ranks Mains topics by these counts. Years with few questions usually mean fewer papers were available, not fewer questions asked.'));
+  };
+  draw();
+  return card;
+}
+
 function weightCard(stage) {
+  if (stage === 'mains') return mainsWeightCard();
   const tbl = weightTable(stage);
   const card = h('section', { class: 'card' },
     h('div', { class: 'row between wrap' }, h('h2', {}, 'Weightage from past papers'), h('div', { class: 'row gap' },

@@ -1,3 +1,4 @@
+import { MAINS_SECTIONS } from './mains.js';
 // HCS (Executive Branch) syllabus tree used by the app.
 //
 // What is official and what is not:
@@ -15,6 +16,7 @@ export const SOURCES = {
   lotus: { name: 'LotusArise: HPSC HCS exam pattern for the 2026 cycle', url: 'https://lotusarise.com/hpsc-hcs-exam/' },
   iashub: { name: 'The IAS Hub: HPSC HCS exam guide (Mains papers)', url: 'https://theiashub.com/upsc/hpsc-hcs-exam-guide/' },
   app: { name: 'App study breakdown (not official wording)', url: '' },
+  pyqfile: { name: 'Your file "HCS Mains: Complete Syllabus with Past Year Questions" (follows HPSC notification of 7 Jan 2026)', url: '' },
 };
 
 // t(id, title, prereq, extra)
@@ -111,32 +113,7 @@ export const SYLLABUS = [
         T('csat-di', 'Data interpretation (Class X level)', ['csat-num'], { official: true, tools: [88, 89] }),
       ]},
     ]},
-  { id: 'mains', title: 'Mains (written, 6 papers)', kind: 'paper', official: true, src: ['lotus', 'iashub'],
-    note: 'Paper names follow the 2026-cycle pattern reported by LotusArise and The IAS Hub. The detailed official topic list for each paper is not loaded yet: add it from the HPSC notification in Settings > Syllabus.',
-    children: [
-      { id: 'm-eng', title: 'Paper I: English (including essay)', kind: 'section', official: true, src: ['lotus'], children: [
-        T('m-eng-1', 'Essay writing', ['csat-comp'], { tools: [98] }),
-        T('m-eng-2', 'Precis, comprehension, grammar and usage', ['csat-comp'], { tools: [98] }),
-      ]},
-      { id: 'm-hin', title: 'Paper II: Hindi (including essay)', kind: 'section', official: true, src: ['lotus'], children: [
-        T('m-hin-1', 'Hindi essay', [], { tools: [97, 96] }),
-        T('m-hin-2', 'Translation, letter and precis in Hindi', [], { tools: [97, 96] }),
-      ]},
-      { id: 'm-gs1', title: 'Paper III: General Studies I (history, culture, geography)', kind: 'section', official: true, src: ['iashub'], children: [
-        T('m-gs1-1', 'Answer writing: history and culture', ['his-mod6', 'cul-1', 'cul-2', 'har-his'], { est: 180 }),
-        T('m-gs1-2', 'Answer writing: geography with maps', ['geo-ind5', 'geo-world', 'geo-har'], { est: 180, visual: 'maps' }),
-      ]},
-      { id: 'm-gs2', title: 'Paper IV: General Studies II (polity, economy, governance)', kind: 'section', official: true, src: ['iashub'], children: [
-        T('m-gs2-1', 'Answer writing: polity and governance', ['pol-4', 'pol-6', 'pol-7', 'pol-8'], { est: 180 }),
-        T('m-gs2-2', 'Answer writing: economy (India and Haryana)', ['eco-4', 'eco-6', 'har-eco'], { est: 180 }),
-      ]},
-      { id: 'm-gs3', title: 'Paper V: General Studies III (science and technology, environment)', kind: 'section', official: true, src: ['iashub'], children: [
-        T('m-gs3-1', 'Science and technology developments', ['sci-space', 'sci-body'], { est: 180 }),
-        T('m-gs3-2', 'Environment, ecology and disaster management', ['geo-ind4'], { tools: [49, 50, 51], est: 180 }),
-      ]},
-      { id: 'm-gs4', title: 'Paper VI: General Studies IV (ethics, integrity and aptitude)', kind: 'section', official: true, src: ['iashub'], children: [
-        T('m-gs4-1', 'Ethics concepts and thinkers', [], { tools: [64, 65], est: 180 }),
-        T('m-gs4-2', 'Case studies', ['m-gs4-1'], { tools: [64], est: 180 }),
-      ]},
-    ]},
+  { id: 'mains', title: 'Mains (written, 6 papers)', kind: 'paper', official: true, src: ['pyqfile'],
+    note: 'Official topics and wording from your syllabus file, which follows HPSC notification No. 42/1/2018-5SII of 7 January 2026. Sub-topics on each topic page are a study aid. 100 marks and 3 hours per paper are as reported by Testbook and Careers360.',
+    children: MAINS_SECTIONS.map(sec => ({ id: sec.id, title: sec.title, kind: 'section', official: true, src: ['pyqfile'], children: sec.topics.map(t => T(t.id, t.title, t.prereq, { official: true, mains: true, officialText: t.officialText, page: t.page, est: 180 })) })) },
 ];
