@@ -1,10 +1,10 @@
-import { S, IDX, node, crumbs, st, displayStatus, setStatus, sourcesFor, unlocks, change, uid, topicSeconds, fmt, accuracy, questionsFor, topicReviewsDue, markTopicReviewed, wouldCycle, rebuildIndex, emit, save, today } from '../state.js';
+import { S, IDX, node, crumbs, st, displayStatus, setStatus, sourcesFor, unlocks, change, uid, topicSeconds, fmt, accuracy, questionsFor, topicReviewsDue, markTopicReviewed, wouldCycle, rebuildIndex, emit, save, today, isDone } from '../state.js';
 import { TOOLS } from '../data/tools.js';
 import { TIMELINES } from '../data/content.js';
 import { MATERIALS, NEEDS_MATERIAL, ytId } from '../data/materials.js';
 import { MAINS_SECTIONS, MAINS_Q, MAINS_SRC } from '../data/mains.js';
 const mainsTopic = id => { for (const s of MAINS_SECTIONS) for (const t of s.topics) if (t.id === id) return t; return null; };
-import { h, icon, chip, statusChip, md, toast, modal, mindMap, timeline, srcLink, esc } from '../ui.js';
+import { h, icon, chip, statusChip, md, toast, modal, mindMap, timeline, srcLink, esc, pc } from '../ui.js';
 import * as G from '../gemini.js';
 import { openReader } from '../reader.js';
 import { setContext } from '../timer.js';
@@ -34,19 +34,26 @@ function build(id) {
   const review = topicReviewsDue().find(r => r.id === id);
   const justDone = st(id) === 'done' && !S.data.attempts.some(a => a.topicId === id && a.at > (S.data.status[id]?.doneAt || 0));
 
-  const statusBtns = h('div', { class: 'seg', role: 'group', 'aria-label': 'Status' }, [['todo', 'Not started'], ['prog', 'In progress'], ['done', 'Done']].map(([k, l]) =>
-    h('button', { class: st(id) === k ? 'on' : '', onclick: () => { setStatus(id, k); if (k === 'done') toast(qs.length ? 'Marked done. Take the quiz now while it is fresh.' : 'Marked done. Make a few flashcards or questions to test yourself.', 3500); } }, l)));
+  const statusBtns = h('div', { class: 'seg', role: 'group', 'aria-label': 'Status' }, [['todo', 'Not started'], ['prog', 'In progress'], ['done', 'Done'], ['known', 'Known already']].map(([k, l]) =>
+    h('button', { class: st(id) === k ? 'on' : '', onclick: () => { setStatus(id, k); if (k === 'known') toast('Marked as known already. It counts towards your progress. Try the check-yourself quiz to be sure.', 4000); if (k === 'done') toast(qs.length ? 'Marked done. Take the quiz now while it is fresh.' : 'Marked done. Make a few flashcards or questions to test yourself.', 3500); } }, l)));
 
   const head = h('div', { class: 'page-head' },
     h('div', {}, h('div', { class: 'k' }, crumbs(id).slice(0, -1).map(x => x.title).join(' › ')),
       h('h1', {}, n.title, ' ', statusChip(ds)),
-      h('div', { class: 'row gap wrap small muted' }, n.official ? chip('Wording from the syllabus', 'ok') : chip('Study breakdown made by the app', ''), `Time here: ${fmt(topicSeconds(id, [today()]))} today, ${fmt(topicSeconds(id))} in all`, acc.n ? ` · Quiz: ${Math.round(acc.pct * 100)}% of ${acc.n}` : ' · Not quizzed yet')),
+      h('div', { class: 'row gap wrap small muted' }, n.official ? chip('Wording from the syllabus', 'ok') : chip('Study breakdown made by the app', ''), `Time here: ${fmt(topicSeconds(id, [today()]))} today, ${fmt(topicSeconds(id))} in all`, acc.n ? ` · Quiz: ${pc(acc.pct)} of ${acc.n}` : ' · Not quizzed yet')),
     statusBtns);
 
   const nudges = [];
-  if (ds === 'lock') nudges.push(h('div', { class: 'prompt' }, icon('graph'), h('span', {}, 'Locked until you finish: ', n.prereq.filter(p => st(p) !== 'done').map((p, i) => [i ? ', ' : '', h('a', { href: '#/topic/' + p }, IDX.nodes[p].title)])), h('span', {}, ' You can still study it.')));
+  if (ds === 'lock') nudges.push(h('div', { class: 'prompt' }, icon('graph'), h('span', {}, 'Locked until you finish: ', n.prereq.filter(p => !isDone(p)).map((p, i) => [i ? ', ' : '', h('a', { href: '#/topic/' + p }, IDX.nodes[p].title)])), h('span', {}, ' You can still study it.')));
+  if (st(id) === 'known') {
+    const knownAt = S.data.status[id]?.knownAt || 0;
+    const checked = S.data.attempts.filter(a => a.topicId === id && a.at > knownAt);
+    const right = checked.filter(a => a.correct).length;
+    if (checked.length >= 3 && right / checked.length < 0.6) nudges.push(h('div', { class: 'prompt quiz' }, icon('quiz'), h('span', {}, `You marked this as known, but got ${right} of ${checked.length} right since then. Study it again?`), h('button', { class: 'btn sm', onclick: () => { setStatus(id, 'prog'); toast('Moved back to In progress.'); } }, 'Move to In progress'), h('button', { class: 'btn2 sm', onclick: e => e.currentTarget.closest('.prompt').remove() }, 'Keep as known')));
+    else if (!checked.length) nudges.push(h('div', { class: 'prompt quiz' }, icon('quiz'), h('span', {}, 'You marked this as known already. A short check-yourself quiz confirms it.'), qs.length ? h('a', { class: 'btn sm', href: '#/quiz/' + id }, 'Check yourself') : G.hasKey() ? h('button', { class: 'btn sm', onclick: () => gem('quiz') }, 'Check yourself with AI') : h('span', { class: 'small muted' }, ' Add questions or an AI key to check.')));
+  }
   if (justDone && qs.length) nudges.push(h('div', { class: 'prompt quiz' }, icon('quiz'), h('span', {}, 'You finished this topic. Take the quiz now to lock it in.'), h('a', { class: 'btn sm', href: '#/quiz/' + id }, 'Take quiz now')));
-  if (review?.overdue) nudges.push(h('div', { class: 'prompt revise' }, icon('repeat'), h('span', {}, `Review ${review.step} of 5 is due. Skim your notes and mind map, then mark it reviewed.`), h('button', { class: 'btn sm', onclick: () => { markTopicReviewed(id); toast('Reviewed. Next review is scheduled.'); } }, 'Mark reviewed')));
+  if (review?.overdue) nudges.push(h('div', { class: 'prompt revise' }, icon('repeat'), h('span', {}, `Review ${review.step} of ${review.known ? 3 : 5} is due. Skim your notes and mind map, then mark it reviewed.`), h('button', { class: 'btn sm', onclick: () => { markTopicReviewed(id); toast('Reviewed. Next review is scheduled.'); } }, 'Mark reviewed')));
 
   // ---- Visual first ----
   const mt = n.mains ? mainsTopic(id) : null;
@@ -61,7 +68,7 @@ function build(id) {
     ],
   };
   const vis = S.data.visuals[id] || {};
-  const visKinds = [['auto', 'Topic map'], ...(vis.mindmap ? [['mind', 'Mind map (Gemini)']] : []), ...(vis.timeline ? [['tl', 'Timeline (Gemini)']] : []), ...(n.visual?.startsWith('timeline:') ? [['builtin-tl', 'Timeline (checked dates)']] : [])];
+  const visKinds = [['auto', 'Topic map'], ...(vis.mindmap ? [['mind', 'Mind map (AI)']] : []), ...(vis.timeline ? [['tl', 'Timeline (AI)']] : []), ...(n.visual?.startsWith('timeline:') ? [['builtin-tl', 'Timeline (checked dates)']] : [])];
   let visKind = sessionStorage['vis_' + id] || (vis.mindmap ? 'mind' : 'auto');
   if (!visKinds.find(k => k[0] === visKind)) visKind = 'auto';
   const visBox = h('div', { class: 'vis-box' });
@@ -69,8 +76,8 @@ function build(id) {
     sessionStorage['vis_' + id] = visKind;
     visBox.replaceChildren();
     if (visKind === 'auto') visBox.append(mindMap(autoMap, { onNode: b => { if (b.label === 'Your notes') location.hash = '#/notes'; if (b.label === 'Practice') location.hash = '#/quiz/' + id; } }));
-    if (visKind === 'mind') visBox.append(mindMap(vis.mindmap), h('p', { class: 'small muted' }, 'Made by Gemini on ' + (vis.mindmapAt || '') + '. Check facts against your sources.'));
-    if (visKind === 'tl') visBox.append(h('div', { class: 'h-scroll' }, timeline(vis.timeline)), h('p', { class: 'small muted' }, 'Made by Gemini. Dates are not checked: verify before learning them.'));
+    if (visKind === 'mind') visBox.append(mindMap(vis.mindmap), h('p', { class: 'small muted' }, 'Made by the AI on ' + (vis.mindmapAt || '') + '. Check facts against your sources.'));
+    if (visKind === 'tl') visBox.append(h('div', { class: 'h-scroll' }, timeline(vis.timeline)), h('p', { class: 'small muted' }, 'Made by the AI. Dates are not checked: verify before learning them.'));
     if (visKind === 'builtin-tl') { const T = TIMELINES[n.visual.split(':')[1]]; visBox.append(h('div', { class: 'h-scroll' }, timeline(T.events, { onEvent: e => e.topic && (location.hash = '#/topic/' + e.topic) })), h('a', { class: 'small', href: '#/timeline/' + n.visual.split(':')[1] }, 'Open the full timeline with sources')); }
   };
   const visTabs = h('div', { class: 'tabs small' }, visKinds.map(([k, l]) => h('button', { class: k === visKind ? 'on' : '', onclick: e => { visKind = k; [...e.target.parentNode.children].forEach(b => b.classList.toggle('on', b === e.target)); drawVis(); } }, l)));
@@ -78,22 +85,22 @@ function build(id) {
   const builtin = n.visual === 'earth' ? h('a', { class: 'btn2 sm', href: '#/earth' }, icon('globe', 16), ' Open the Earth lab') : n.visual === 'maps' ? h('a', { class: 'btn2 sm', href: '#/maps' }, icon('map', 16), ' Practise on the map') : null;
 
   const visualCard = h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', {}, 'See it'), h('div', { class: 'row gap' }, builtin,
-    h('button', { class: 'btn2 sm', onclick: () => gem('mindmap') }, icon('spark', 16), ' Mind map with Gemini'),
-    h('button', { class: 'btn2 sm', onclick: () => gem('timeline') }, icon('spark', 16), ' Timeline with Gemini'))), visTabs, visBox);
+    h('button', { class: 'btn2 sm', onclick: () => gem('mindmap') }, icon('spark', 16), ' Mind map with AI'),
+    h('button', { class: 'btn2 sm', onclick: () => gem('timeline') }, icon('spark', 16), ' Timeline with AI'))), visTabs, visBox);
 
   // ---- Gemini ----
   const out = h('div', { class: 'gem-out', 'aria-live': 'polite' });
   async function gem(kind, freeText) {
-    if (!G.hasKey()) { out.replaceChildren(h('div', { class: 'hint' }, 'Add your own Gemini API key in ', h('a', { href: '#/settings' }, 'Settings'), ' to use this. It stays on this device.')); out.scrollIntoView({ block: 'nearest' }); return; }
-    out.replaceChildren(h('div', { class: 'muted' }, 'Asking Gemini…'));
+    if (!G.hasKey()) { out.replaceChildren(h('div', { class: 'hint' }, 'Add your own AI key in ', h('a', { href: '#/settings' }, 'Settings'), ' to use this. It stays on this device.')); out.scrollIntoView({ block: 'nearest' }); return; }
+    out.replaceChildren(h('div', { class: 'muted' }, 'Asking the AI assistant…'));
     const ctx = G.topicContext(id);
     try {
       if (kind === 'explain' || kind === 'ask' || kind === 'pyq') {
         const prompt = ctx + '\n\n' + (kind === 'explain' ? 'Teach this topic for the HCS exam in about 350 words: key ideas first, then important facts, then 3 likely exam angles. Use short headings and bullet points. End with "Sources to check:" listing 2-4 reliable sources.' :
           kind === 'pyq' ? 'List the kinds of questions HPSC/UPSC have asked on this topic and how to approach them. Do not invent specific past questions or years; describe patterns only.' : 'Question from the student: ' + freeText);
         const text = await G.ask(prompt, { system: G.SYSTEM });
-        out.replaceChildren(h('div', { class: 'ai-label' }, 'Gemini · check against your sources'), h('div', { class: 'md', html: md(text) }),
-          h('div', { class: 'row gap' }, h('button', { class: 'btn sm', onclick: () => addNote(id, { title: kind === 'ask' ? freeText.slice(0, 80) : 'Gemini: ' + n.title, body: text, src: { type: 'gemini', label: 'Gemini (' + S.data.settings.geminiModel + '), ' + today() } }) }, icon('plus', 16), ' Add to notes')));
+        out.replaceChildren(h('div', { class: 'ai-label' }, G.usedLabel() + ' · check against your sources'), h('div', { class: 'md', html: md(text) }),
+          h('div', { class: 'row gap' }, h('button', { class: 'btn sm', onclick: () => addNote(id, { title: kind === 'ask' ? freeText.slice(0, 80) : 'AI: ' + n.title, body: text, src: { type: 'gemini', label: G.usedLabel() + ', ' + today() } }) }, icon('plus', 16), ' Add to notes')));
       }
       if (kind === 'quiz') {
         const subs = mt ? '\nSub-topics (study aid): ' + mt.subs.map(s => s.title).join('; ') : '';
@@ -102,39 +109,39 @@ function build(id) {
           try { qs2 = G.cleanQuiz(await G.ask(ctx + subs + '\n\nWrite 5 multiple-choice questions at HCS Prelims level on this topic, each with exactly 4 options and one correct answer (answer = index 0-3). Vary difficulty. Give a one-line explanation and, in "verify", a reliable source to check it (NCERT book and chapter, Constitution article, official site).', { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 })); }
           catch (e) { if (attempt) throw e; }
         }
-        if (!qs2.length) throw new Error('Gemini did not return usable questions. Try again.');
+        if (!qs2.length) throw new Error('The AI did not return usable questions. Try again.');
         out.replaceChildren(inlineQuiz(id, qs2));
         out.scrollIntoView({ block: 'nearest' });
       }
       if (kind === 'cards') {
         const j = await G.ask(ctx + '\n\nMake 8 short flashcards (one fact each) for revision. Return JSON: {"cards":[{"front":"","back":""}]}', { json: true, system: G.SYSTEM });
         const cs = (j.cards || []).filter(c => c.front && c.back);
-        out.replaceChildren(h('div', { class: 'ai-label' }, 'Gemini flashcards · check them'), h('ul', {}, cs.map(c => h('li', {}, h('b', {}, c.front), ' — ', c.back))),
-          h('button', { class: 'btn sm', onclick: () => { change(d => cs.forEach(c => d.cards.push({ id: uid(), topicId: id, front: c.front, back: c.back, src: { label: 'Gemini, ' + today() }, due: today() }))); toast('Saved. They are due for revision today.'); } }, 'Save as flashcards'));
+        out.replaceChildren(h('div', { class: 'ai-label' }, G.usedLabel() + ' flashcards · check them'), h('ul', {}, cs.map(c => h('li', {}, h('b', {}, c.front), ' — ', c.back))),
+          h('button', { class: 'btn sm', onclick: () => { change(d => cs.forEach(c => d.cards.push({ id: uid(), topicId: id, front: c.front, back: c.back, src: { label: G.usedLabel() + ', ' + today() }, due: today() }))); toast('Saved. They are due for revision today.'); } }, 'Save as flashcards'));
       }
       if (kind === 'mnemonic') {
         const j = await G.ask(ctx + '\n\nSuggest 2 memorable mnemonics for lists or sequences that matter in this topic (for example an order of events or a list of articles). Return JSON: {"mnemonics":[{"text":"the mnemonic","items":["what each letter or word stands for"]}]}', { json: true, system: G.SYSTEM, temperature: 0.8 });
         const ms = j.mnemonics || [];
-        out.replaceChildren(h('div', { class: 'ai-label' }, 'Gemini mnemonics'), ms.map(m => h('div', { class: 'mnem' }, h('b', {}, m.text), h('div', { class: 'small' }, (m.items || []).join(' · ')), h('button', { class: 'btn2 sm', onclick: () => { change(d => d.mnemonics.push({ id: uid(), topicId: id, text: m.text, items: m.items || [], src: { label: 'Gemini' } })); toast('Mnemonic saved.'); } }, 'Save'))));
+        out.replaceChildren(h('div', { class: 'ai-label' }, G.usedLabel() + ' mnemonics'), ms.map(m => h('div', { class: 'mnem' }, h('b', {}, m.text), h('div', { class: 'small' }, (m.items || []).join(' · ')), h('button', { class: 'btn2 sm', onclick: () => { change(d => d.mnemonics.push({ id: uid(), topicId: id, text: m.text, items: m.items || [], src: { label: G.usedLabel() } })); toast('Mnemonic saved.'); } }, 'Save'))));
       }
       if (kind === 'mindmap') {
         const j = await G.ask(ctx + '\n\nMake a mind map that teaches this topic visually. 4 to 6 branches, each with 2 to 5 short leaves (under 6 words each). Return JSON: {"center":"","branches":[{"label":"","children":[""]}]}', { json: true, system: G.SYSTEM });
-        if (!j.branches?.length) throw new Error('Gemini returned an empty mind map.');
+        if (!j.branches?.length) throw new Error('The AI returned an empty mind map.');
         change(d => { d.visuals[id] = { ...(d.visuals[id] || {}), mindmap: { center: j.center || n.title, branches: j.branches }, mindmapAt: today() }; });
         sessionStorage['vis_' + id] = 'mind'; out.replaceChildren(h('div', { class: 'muted' }, 'Mind map saved above.'));
       }
       if (kind === 'timeline') {
         const j = await G.ask(ctx + '\n\nIf this topic has a chronology, list 5 to 10 key dated events. Use a negative year for BCE. Return JSON: {"events":[{"y":1857,"label":"short label"}]}. If there is no chronology, return {"events":[]}.', { json: true, system: G.SYSTEM });
         const ev = (j.events || []).filter(e => typeof e.y === 'number' && e.label);
-        if (!ev.length) { out.replaceChildren(h('div', { class: 'muted' }, 'Gemini found no chronology for this topic. Try the mind map.')); return; }
+        if (!ev.length) { out.replaceChildren(h('div', { class: 'muted' }, 'The AI found no chronology for this topic. Try the mind map.')); return; }
         change(d => { d.visuals[id] = { ...(d.visuals[id] || {}), timeline: ev }; });
         sessionStorage['vis_' + id] = 'tl'; out.replaceChildren(h('div', { class: 'muted' }, 'Timeline saved above.'));
       }
     } catch (e) { out.replaceChildren(h('div', { class: 'warn-text' }, e.message)); }
   }
-  const askBox = h('input', { placeholder: 'Ask anything about this topic', 'aria-label': 'Ask Gemini', onkeydown: e => { if (e.key === 'Enter' && askBox.value.trim()) gem('ask', askBox.value.trim()); } });
-  const gemCard = h('section', { class: 'card' }, h('h2', {}, 'Study with Gemini'),
-    h('p', { class: 'small muted' }, 'Gemini sees where this topic sits in the syllabus' + (S.data.settings.geminiSendNotes ? ' and your notes on it' : '') + '. It can teach and suggest, but cannot change the syllabus or its order.'),
+  const askBox = h('input', { placeholder: 'Ask anything about this topic', 'aria-label': 'Ask the AI assistant', onkeydown: e => { if (e.key === 'Enter' && askBox.value.trim()) gem('ask', askBox.value.trim()); } });
+  const gemCard = h('section', { class: 'card' }, h('h2', {}, 'Study with the AI assistant'),
+    h('p', { class: 'small muted' }, 'The AI sees where this topic sits in the syllabus' + (S.data.settings.geminiSendNotes ? ' and your notes on it' : '') + '. It can teach and suggest, but cannot change the syllabus or its order.'),
     h('div', { class: 'row gap wrap' }, [['explain', 'Explain it'], ['quiz', 'Make questions'], ['cards', 'Make flashcards'], ['mnemonic', 'Mnemonics'], ['pyq', 'How it is asked']].map(([k, l]) => h('button', { class: 'btn2 sm', onclick: () => gem(k) }, l))),
     h('div', { class: 'row gap' }, askBox, h('button', { class: 'btn sm', onclick: () => askBox.value.trim() && gem('ask', askBox.value.trim()) }, 'Ask')), out);
 
@@ -179,8 +186,8 @@ function build(id) {
       h('div', { class: 'mat-main' }, h('a', { href: m.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(m.url, { title: m.title, topicId: id }); } }, m.title), ' ', h('a', { class: 'small', href: m.url, target: '_blank', rel: 'noopener', title: 'Open outside the app' }, icon('ext', 12)), h('div', { class: 'small muted' }, (m.note ? m.note + ' · ' : '') + 'link checked ' + m.checked)),
       m.type === 'ncert' ? h('button', { class: 'link-btn', title: 'Keep it in Books, linked to this topic', onclick: () => { if (S.data.books.some(b => b.url === m.url)) { toast('Already in your books.'); return; } change(d => d.books.unshift({ id: uid(), kind: 'link', title: m.title.replace(/^NCERT /, 'NCERT '), url: m.url, topicIds: [id], chapters: {}, added: Date.now() })); toast('Added to Books.'); } }, 'Add to books') : null))) : null,
     fromPre.length ? h('p', { class: 'small muted' }, 'No reading picked for this Mains topic itself yet, so these come from the topics it builds on.') : null,
-    NEEDS_MATERIAL.includes(id) || !mats.length ? h('p', { class: 'small warn-text' }, 'No checked NCERT chapter or strong official source for this topic yet. Use your own books, the video search below, or Gemini, and add what you find here as a book or note.') : null,
-    mine.length ? [h('div', { class: 'k' }, 'Your sources'), h('div', { class: 'mat-list' }, mine.map(m => h('div', { class: 'mat' }, h('span', { class: 'chip ' + (m.origin === 'gemini' ? 'warn' : '') }, m.origin === 'gemini' ? 'Gemini, not checked' : 'Added by you'),
+    NEEDS_MATERIAL.includes(id) || !mats.length ? h('p', { class: 'small warn-text' }, 'No checked NCERT chapter or strong official source for this topic yet. Use your own books, the video search below, or the AI assistant, and add what you find here as a book or note.') : null,
+    mine.length ? [h('div', { class: 'k' }, 'Your sources'), h('div', { class: 'mat-list' }, mine.map(m => h('div', { class: 'mat' }, h('span', { class: 'chip ' + (m.origin === 'gemini' ? 'warn' : '') }, m.origin === 'gemini' ? 'AI, not checked' : 'Added by you'),
       h('div', { class: 'mat-main' }, h('a', { href: m.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(m.url, { title: m.title, topicId: id }); } }, m.title), h('div', { class: 'small muted' }, [m.note, 'added ' + new Date(m.added).toLocaleDateString()].filter(Boolean).join(' · '))),
       h('button', { class: 'link-btn', onclick: () => change(d => { d.userMaterials = d.userMaterials.filter(x => x.id !== m.id); }) }, 'remove'))))] : null,
     h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2 sm', onclick: () => addSource(id) }, icon('plus', 16), ' Add a source'), h('button', { class: 'btn2 sm', onclick: () => findSources(id, found) }, icon('spark', 16), ' Find study sources with Gemini')),
@@ -254,7 +261,7 @@ function inlineQuiz(id, qs) {
   setContext('quiz:' + id);
   const draw = () => {
     const done = answers.filter(a => a != null).length, right = answers.filter((a, i) => a === qs[i].answer).length;
-    box.replaceChildren(h('div', { class: 'row between wrap' }, h('div', { class: 'ai-label' }, 'Gemini quiz · made just now, not checked'), h('b', {}, `Score: ${right} / ${done}` + (done < qs.length ? ` (of ${qs.length})` : ''))),
+    box.replaceChildren(h('div', { class: 'row between wrap' }, h('div', { class: 'ai-label' }, G.usedLabel() + ' quiz · made just now, not checked'), h('b', {}, `Score: ${right} / ${done}` + (done < qs.length ? ` (of ${qs.length})` : ''))),
       ...qs.map((q, i) => h('div', { class: 'iq' },
         h('div', { class: 'iq-q' }, h('b', {}, (i + 1) + '. '), q.q),
         h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (answers[i] != null ? (k === q.answer ? ' right' : k === answers[i] ? ' wrong' : '') : ''), disabled: answers[i] != null, onclick: () => {
@@ -266,7 +273,7 @@ function inlineQuiz(id, qs) {
         h('button', { class: 'btn2 sm', onclick: () => { qs.forEach((q, i) => { if (!saved.has(i)) { saveQ(q); saved.add(i); } }); draw(); } }, 'Save all to question bank'), h('a', { class: 'btn2 sm', href: '#/revision' }, 'Revise now')) : null);
   };
   // saved without a full page redraw, so the quiz stays on screen
-  const saveQ = q => { S.data.questions.push({ id: uid(), topicId: id, q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'Gemini-made, unchecked (' + today() + ')' + (q.verify ? '; check: ' + q.verify : '') }, origin: 'gemini' }); save(); };
+  const saveQ = q => { S.data.questions.push({ id: uid(), topicId: id, q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'AI-made by ' + G.usedLabel() + ', unchecked (' + today() + ')' + (q.verify ? '; check: ' + q.verify : '') }, origin: 'gemini' }); save(); };
   draw();
   return box;
 }
@@ -280,7 +287,7 @@ function addSource(id) {
 // Sources found with Google Search grounding. Only links that come back in the grounding metadata are shown,
 // never addresses written in Gemini's text.
 async function findSources(id, box) {
-  if (!G.hasKey()) { box.replaceChildren(h('p', { class: 'small' }, 'Add your Gemini key in Settings first.')); return; }
+  if (!G.hasKey()) { box.replaceChildren(h('p', { class: 'small' }, 'Add an AI key in Settings first.')); return; }
   const n = node(id);
   box.replaceChildren(h('p', { class: 'small muted' }, 'Searching with Gemini and Google…'));
   const prompt = G.topicContext(id) + '\n\nSearch the web for the best free study sources for this topic for the HCS exam: NCERT chapters, government pages and reports, well-known free lecture series and explainers. Briefly say what each source is good for.';
@@ -301,7 +308,7 @@ async function findSources(id, box) {
     let ideas = [];
     try { const j = await G.ask(G.topicContext(id) + '\n\nSuggest 5 specific searches the student can run to find the best free study sources for this topic (for example an NCERT book and chapter name, a government report title, a lecture series name). Return JSON {"ideas":[{"what":"short label","query":"search words"}]}. Do not include any web addresses.', { json: true, system: G.SYSTEM }); ideas = (j.ideas || []).filter(x => x.query); } catch {}
     box.replaceChildren(h('p', { class: 'small warn-text' }, e.message),
-      ...(ideas.length ? [h('div', { class: 'ai-label' }, 'Instead: what to search for (Gemini, not checked)'), h('div', { class: 'mat-list' }, ideas.map(x => h('div', { class: 'mat' }, h('div', { class: 'mat-main' }, h('b', {}, x.what || x.query), h('div', { class: 'row gap wrap small' },
+      ...(ideas.length ? [h('div', { class: 'ai-label' }, 'Instead: what to search for (' + G.usedLabel() + ', not checked)'), h('div', { class: 'mat-list' }, ideas.map(x => h('div', { class: 'mat' }, h('div', { class: 'mat-main' }, h('b', {}, x.what || x.query), h('div', { class: 'row gap wrap small' },
         h('a', { href: 'https://www.google.com/search?q=' + encodeURIComponent(x.query), target: '_blank', rel: 'noopener' }, 'Search Google'), h('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(x.query), target: '_blank', rel: 'noopener' }, 'Search YouTube'))))))] : []));
   }
 }

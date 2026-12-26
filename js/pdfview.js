@@ -52,19 +52,19 @@ export async function openPdf(blobOrUrl, { title = 'PDF', bookId = null, topicId
       [{ label: 'Cancel' }, { label: 'Save', primary: true, on: () => { if (!b.value.trim()) return false; change(d => d.notes.unshift({ id: uid(), title: t.value, body: b.value.trim(), topicIds: tp.get(), src: cite(), created: Date.now() })); toast('Saved to notes with the page cited.'); } }]);
   };
   const askGemini = async kind => {
-    if (!G.hasKey()) { textOut.replaceChildren(h('p', {}, 'Add your Gemini key in Settings first.')); return; }
+    if (!G.hasKey()) { textOut.replaceChildren(h('p', {}, 'Add an AI key in Settings first.')); return; }
     const txt = await pageText().catch(() => '');
-    if (!txt) { textOut.replaceChildren(h('p', {}, 'This page has no readable text (probably a scanned image), so Gemini cannot read it.')); return; }
-    textOut.replaceChildren(h('p', { class: 'muted' }, 'Asking Gemini…'));
+    if (!txt) { textOut.replaceChildren(h('p', {}, 'This page has no readable text (probably a scanned image), so the AI cannot read it.')); return; }
+    textOut.replaceChildren(h('p', { class: 'muted' }, 'Asking the AI assistant…'));
     const topic = topicIds[0] ? G.topicContext(topicIds[0]) : 'The student is preparing for the HCS exam.';
     try {
       if (kind === 'explain') {
         const r = await G.ask(`${topic}\n\nHere is page ${page} of "${title}":\n"""${txt.slice(0, 12000)}"""\n\nExplain the key points of this page for the HCS exam in short bullets, then give 3 quick self-test questions with answers.`, { system: G.SYSTEM });
-        textOut.replaceChildren(h('div', { class: 'ai-label' }, 'Gemini on page ' + page), h('div', { class: 'md', html: md(r) }), h('button', { class: 'btn sm', onclick: () => { change(d => d.notes.unshift({ id: uid(), title: `Gemini: ${title} p. ${page}`, body: r, topicIds, src: { ...cite(), type: 'gemini', label: 'Gemini on ' + title }, created: Date.now() })); toast('Added to notes.'); } }, 'Add to notes'));
+        textOut.replaceChildren(h('div', { class: 'ai-label' }, G.usedLabel() + ' on page ' + page), h('div', { class: 'md', html: md(r) }), h('button', { class: 'btn sm', onclick: () => { change(d => d.notes.unshift({ id: uid(), title: `AI: ${title} p. ${page}`, body: r, topicIds, src: { ...cite(), type: 'gemini', label: G.usedLabel() + ' on ' + title }, created: Date.now() })); toast('Added to notes.'); } }, 'Add to notes'));
       } else {
         const j = await G.ask(`${topic}\n\nFrom page ${page} of "${title}":\n"""${txt.slice(0, 12000)}"""\n\nMake 6 flashcards of the most exam-relevant facts on this page. Return JSON {"cards":[{"front":"","back":""}]}`, { json: true, system: G.SYSTEM });
         const cs = (j.cards || []).filter(c => c.front && c.back);
-        textOut.replaceChildren(h('div', { class: 'ai-label' }, 'Gemini flashcards from page ' + page), h('ul', { class: 'small' }, cs.map(c => h('li', {}, h('b', {}, c.front), ' — ', c.back))),
+        textOut.replaceChildren(h('div', { class: 'ai-label' }, G.usedLabel() + ' flashcards from page ' + page), h('ul', { class: 'small' }, cs.map(c => h('li', {}, h('b', {}, c.front), ' — ', c.back))),
           h('button', { class: 'btn sm', onclick: () => { if (!topicIds[0]) { toast('Link this book to a topic first.'); return; } change(d => cs.forEach(c => d.cards.push({ id: uid(), topicId: topicIds[0], front: c.front, back: c.back, src: { label: `${title}, p. ${page}` }, due: today() }))); toast('Saved as flashcards.'); } }, 'Save flashcards'));
       }
     } catch (e) { textOut.replaceChildren(h('p', { class: 'warn-text' }, e.message)); }

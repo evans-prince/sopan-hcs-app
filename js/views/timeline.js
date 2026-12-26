@@ -14,11 +14,11 @@ export function render([key]) {
     let T, note;
     if (TIMELINES[k]) { T = TIMELINES[k]; note = 'Each date links to the page it was checked against.'; }
     else if (k === 'mine') { T = { title: 'My timeline', events: S.data.customEvents }; note = 'Events you added.'; }
-    else { const t = k.slice(2); T = { title: IDX.nodes[t]?.title + ' (Gemini)', events: S.data.visuals[t].timeline, topic: t }; note = 'Made by Gemini on the topic page. Dates are not checked.'; }
+    else { const t = k.slice(2); T = { title: IDX.nodes[t]?.title + ' (AI)', events: S.data.visuals[t].timeline, topic: t }; note = 'Made by the AI on the topic page. Dates are not checked.'; }
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Timelines'), h('h1', {}, T.title), h('p', { class: 'muted' }, 'Tap an event to see its source and jump to its syllabus topic. The coloured strip at the bottom shows the real gaps between dates.')),
         h('button', { class: 'btn2', onclick: addEvent }, icon('plus', 16), ' Add my own event')),
-      h('div', { class: 'tabs wrap' }, keys.map(x => h('a', { class: x === k ? 'on' : '', href: '#/timeline/' + x }, TIMELINES[x]?.title || (x === 'mine' ? 'My timeline' : 'Gemini: ' + (IDX.nodes[x.slice(2)]?.title || ''))))),
+      h('div', { class: 'tabs wrap' }, keys.map(x => h('a', { class: x === k ? 'on' : '', href: '#/timeline/' + x }, TIMELINES[x]?.title || (x === 'mine' ? 'My timeline' : 'AI: ' + (IDX.nodes[x.slice(2)]?.title || ''))))),
       h('section', { class: 'card' }, h('div', { class: 'h-scroll' }, timeline(T.events, { onEvent: e => showEvent(e) })), h('p', { class: 'small muted' }, note), detail),
       h('section', { class: 'card' }, h('h2', {}, 'Other timeline tools'), h('p', { class: 'small muted' }, 'From your checked list. These open on their own sites.'),
         h('div', { class: 'tool-chips' }, [24, 25, 26].map(n => TOOLS.find(t => t.n === n)).map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener' }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, t.note.slice(0, 80)), icon('ext', 14))))));

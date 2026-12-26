@@ -1,5 +1,9 @@
 // Small DOM helpers and the app's own visual components (mind map, timeline, charts).
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// One way to show a share as a percentage everywhere: two decimals, so 0.0042 shows as 0.42%, not 0%.
+export const pc = (frac, digits = 2) => (Number.isFinite(frac) ? (frac * 100).toFixed(digits) : '0.00') + '%';
+// Width for a bar: anything above zero stays at least a sliver wide, so tiny shares are still visible.
+export const barW = frac => frac > 0 ? `max(3px, ${(Math.min(1, frac) * 100).toFixed(2)}%)` : '0%';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -52,10 +56,11 @@ export function md(src) {
 }
 
 export const chip = (text, tone = '') => h('span', { class: 'chip ' + tone }, text);
-export const statusChip = s => ({ done: chip('Done', 'ok'), prog: chip('In progress', 'info'), todo: chip('Ready', ''), lock: chip('Locked', 'mute') }[s]);
+export const statusChip = s => ({ done: chip('Done', 'ok'), known: chip('Known already', 'known'), prog: chip('In progress', 'info'), todo: chip('Ready', ''), lock: chip('Locked', 'mute') }[s]);
 export const srcLink = (s, label) => s?.url ? h('a', { class: 'src-link', href: s.url, target: '_blank', rel: 'noopener' }, label || s.label || s.name) : h('span', { class: 'src-link' }, label || s?.label || s?.name || '');
 
 const ICONS = {
+  folder: 'M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z',
   home: 'M3 11l9-8 9 8M5 10v10h14V10', book: 'M4 4h11a3 3 0 013 3v13H7a3 3 0 01-3-3zM4 17a3 3 0 013-3h11', tree: 'M6 3v18M6 7h8M6 13h8M6 19h8M14 5h6v4h-6zM14 11h6v4h-6zM14 17h6v4h-6z',
   graph: 'M5 5h4v4H5zM15 5h4v4h-4zM10 15h4v4h-4zM7 9l5 6M17 9l-5 6', timer: 'M12 8v5l3 2M9 2h6M12 4a9 9 0 110 18 9 9 0 010-18z', repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3',
   quiz: 'M9 9a3 3 0 115 2c-1 1-2 1.5-2 3M12 18h.01M12 2a10 10 0 110 20 10 10 0 010-20z', note: 'M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h6', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
@@ -165,14 +170,14 @@ export function bars(rows, { max } = {}) {
   const m = max ?? Math.max(1, ...rows.map(r => r.value));
   return h('div', { class: 'bars' }, rows.map((r, i) => h('div', { class: 'bar-row' },
     h('div', { class: 'bar-label' }, r.href ? h('a', { href: r.href }, r.label) : r.label),
-    h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: { width: (100 * r.value / m).toFixed(1) + '%', background: r.color || PALETTE[i % PALETTE.length] } })),
+    h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: { width: barW(r.value / m), background: r.color || PALETTE[i % PALETTE.length] } })),
     h('div', { class: 'bar-val' }, r.display ?? String(r.value)))));
 }
 export function ring(pct, label, size = 120) {
   const r = size / 2 - 10, c = 2 * Math.PI * r;
-  return svg('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, role: 'img', 'aria-label': `${label}: ${Math.round(pct * 100)}%` },
+  return svg('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, role: 'img', 'aria-label': `${label}: ${pc(pct)}` },
     svg('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#ECECE7', 'stroke-width': 12 }),
-    svg('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#1F5FBF', 'stroke-width': 12, 'stroke-dasharray': `${c * pct} ${c}`, transform: `rotate(-90 ${size / 2} ${size / 2})`, 'stroke-linecap': 'round' }),
-    svg('text', { x: size / 2, y: size / 2 + 7, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: '#16181D' }, Math.round(pct * 100) + '%'));
+    svg('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#1F5FBF', 'stroke-width': 12, 'stroke-dasharray': `${pct > 0 ? Math.max(c * pct, 3) : 0} ${c}`, transform: `rotate(-90 ${size / 2} ${size / 2})`, 'stroke-linecap': 'round' }),
+    svg('text', { x: size / 2, y: size / 2 + 7, 'text-anchor': 'middle', 'font-size': size < 120 ? 17 : 20, 'font-weight': 700, fill: '#16181D' }, pc(pct)));
 }
 export { PALETTE };

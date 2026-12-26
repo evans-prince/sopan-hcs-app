@@ -1,5 +1,5 @@
 import { S, buildPlan, change, today, timeDay, fmt, coverage, IDX, topicsUnder, papers, cardsDue, daysBetween, weightTable, st, prompts, sectionOf, secondsFor } from '../state.js';
-import { h, icon, chip, ring, bars } from '../ui.js';
+import { h, icon, chip, ring, bars, pc } from '../ui.js';
 
 export function render() {
   const s = S.data.settings;
@@ -52,10 +52,10 @@ export function render() {
           h('p', { class: 'small muted' }, 'Spaced repetition picks each card\'s next date from how well you remembered it.'),
           h('a', { class: 'btn sm', href: '#/revision' }, 'Revise now')),
         S.data.suggestions.filter(x => x.status === 'pending').length ? h('section', { class: 'card warn' }, h('div', { class: 'k' }, 'Waiting for your OK'),
-          h('p', {}, `Gemini suggested ${S.data.suggestions.filter(x => x.status === 'pending').length} change(s) to the syllabus. Nothing changes until you approve.`), h('a', { class: 'btn2 sm', href: '#/news' }, 'Review suggestions')) : null,
+          h('p', {}, `The AI suggested ${S.data.suggestions.filter(x => x.status === 'pending').length} change(s) to the syllabus. Nothing changes until you approve.`), h('a', { class: 'btn2 sm', href: '#/news' }, 'Review suggestions')) : null,
         h('section', { class: 'card' }, h('div', { class: 'k' }, 'Syllabus covered'),
           h('div', { class: 'row gap' }, ring(cov, 'Syllabus covered', 96),
-            h('div', { class: 'small' }, papers().map(p => h('div', {}, p.title.replace(/\(.*\)/, '') + ': ' + Math.round(coverage(topicsUnder(p.id)) * 100) + '%')))),
+            h('div', { class: 'small' }, papers().map(p => h('div', {}, p.title.replace(/\(.*\)/, '') + ': ' + pc(coverage(topicsUnder(p.id))) + '')))),
           h('p', { class: 'small muted' }, hasPapers ? 'Weighted figures are on the Progress page.' : 'Add past papers in Syllabus > Weightage to weight this by exam share.'),
           h('a', { class: 'btn2 sm', href: '#/progress' }, 'See report')))));
   return { el, title: 'Today', ctx: 'app', live: true };

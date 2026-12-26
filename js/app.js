@@ -1,15 +1,16 @@
+import { maybeAskKnown } from './known.js';
 import { S, load, emit, prompts, change, search, IDX, crumbs, timeDay, fmt, fmtClock, papers, displayStatus, topicsUnder, coverage } from './state.js';
-import { h, $, icon, esc, toast } from './ui.js';
+import { h, $, icon, esc, toast, pc } from './ui.js';
 import { startTimer, setContext, timer, resumeTimer } from './timer.js';
 import { startNotifier } from './notify.js';
 
 const NAV = [
-  ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['revision', 'Revision', 'repeat'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],
+  ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['explore', 'Explore syllabus', 'folder'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['revision', 'Revision', 'repeat'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],
   ['EXPLORE', [['timeline', 'Timelines', 'clock'], ['earth', 'Earth lab', 'globe'], ['maps', 'Maps', 'map'], ['news', 'News', 'news'], ['tools', 'Tool library', 'tools']]],
   ['SETUP', [['settings', 'Settings', 'gear']]],
 ];
 const VIEWS = {
-  today: () => import('./views/today.js'), syllabus: () => import('./views/syllabus.js'), graph: () => import('./views/graph.js'),
+  today: () => import('./views/today.js'), syllabus: () => import('./views/syllabus.js'), explore: () => import('./views/explore.js'), graph: () => import('./views/graph.js'),
   topic: () => import('./views/topic.js'), timer: () => import('./views/timer.js'), revision: () => import('./views/revision.js'),
   quiz: () => import('./views/quiz.js'), notes: () => import('./views/notes.js'), books: () => import('./views/books.js'),
   progress: () => import('./views/progress.js'), timeline: () => import('./views/timeline.js'), earth: () => import('./views/earth.js'),
@@ -62,8 +63,8 @@ function openDrawer() {
     tree.replaceChildren();
     for (const p of papers()) {
       const secs = IDX.children[p.id];
-      const pc = coverage(topicsUnder(p.id));
-      const det = h('details', { open: true }, h('summary', {}, h('b', {}, p.title), h('span', { class: 'muted' }, ' ' + Math.round(pc * 100) + '%')));
+      const cov = coverage(topicsUnder(p.id));
+      const det = h('details', { open: true }, h('summary', {}, h('b', {}, p.title), h('span', { class: 'muted' }, ' ' + pc(cov))));
       for (const sid of secs) {
         const s = IDX.nodes[sid];
         const tops = IDX.children[sid].filter(t => !filter || IDX.nodes[t].title.toLowerCase().includes(filter) || s.title.toLowerCase().includes(filter));
@@ -141,11 +142,14 @@ async function route(soft = false) {
 
 async function boot() {
   await load();
+  maybeAskKnown();
   if (localStorage.sideCollapsed) document.body.classList.add('side-collapsed');
   const app = $('#app');
   app.replaceChildren(sidebar(), h('div', { class: 'shell' }, topbar(), h('div', { id: 'prompts', class: 'prompts' }), h('main', { id: 'main', tabindex: -1 })), bottomBar(),
     h('div', { class: 'menu-scrim', onclick: () => document.body.classList.remove('menu-open', 'side-open') }));
   window.addEventListener('hashchange', () => route());
+  // A key was busy and another answered: say so briefly (update 5, several AI keys).
+  window.addEventListener('ai-fallback', e => toast('A key was busy, so ' + e.detail.used + ' answered.', 3500));
   document.addEventListener('timer-tick', updateTimerUI);
   S.listeners.add(() => { updateTimerUI(); promptBar(); if (current.live && !document.querySelector('.modal-wrap,.drawer-wrap,.reader') && !document.activeElement?.matches?.('input,textarea,select')) rerender(); });
   startTimer(); startNotifier(); updateTimerUI();

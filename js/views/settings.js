@@ -3,6 +3,7 @@ import { fileGet, filePut, fileKeys, storageInfo, askPersist } from '../db.js';
 import { h, icon, toast, confirmBox, modal } from '../ui.js';
 import * as N from '../notify.js';
 import * as G from '../gemini.js';
+import { knownPicker } from '../known.js';
 
 export function render() {
   const el = h('div', { class: 'page' });
@@ -10,8 +11,6 @@ export function render() {
   const set = (k, v) => change(d => { d.settings[k] = v; });
   const draw = async () => {
     const info = await storageInfo();
-    const keyIn = h('input', { type: 'password', value: s.geminiKey, placeholder: 'Paste your key from Google AI Studio', autocomplete: 'off', 'aria-label': 'Gemini API key' });
-    const keyOut = h('div', { class: 'small' });
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Settings'), h('h1', {}, 'Settings'))),
       h('div', { class: 'grid-2' },
@@ -21,21 +20,9 @@ export function render() {
           h('label', {}, 'Study time per day for the plan', h('select', { onchange: e => set('dailyMinutes', +e.target.value) }, [60, 90, 120, 180, 240, 300, 360, 480].map(m => h('option', { value: m, selected: +s.dailyMinutes === m }, m / 60 + ' h')))),
           h('label', {}, 'Plan focus', h('select', { onchange: e => set('focus', e.target.value) }, [['prelims', 'Prelims first (GS Paper I weighted most)'], ['mains', 'Mains first (after clearing Prelims)']].map(([v, l]) => h('option', { value: v, selected: (s.focus || 'prelims') === v }, l)))),
           h('label', {}, 'Timer: pause by itself after no activity for', h('select', { onchange: e => set('idleMin', +e.target.value) }, [[5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [0, 'Never pause']].map(([v, l]) => h('option', { value: v, selected: +s.idleMin === v }, l)))),
-          h('p', { class: 'small muted' }, 'The timer always runs on its own while the app is open on screen. Stop or reset it on the Timer page.')),
-        h('section', { class: 'card' }, h('h2', {}, 'Gemini (your own key)'),
-          h('p', { class: 'small' }, 'Get a free key at ', h('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'Google AI Studio'), '. The key is saved only in this app\'s storage on this device and is sent only to Google\'s Gemini API when you ask for help.'),
-          h('div', { class: 'row gap' }, keyIn, h('button', { class: 'btn2 sm', onclick: e => { keyIn.type = keyIn.type === 'password' ? 'text' : 'password'; e.target.textContent = keyIn.type === 'password' ? 'Show' : 'Hide'; } }, 'Show')),
-          h('div', { class: 'row gap' }, h('button', { class: 'btn sm', onclick: () => { set('geminiKey', keyIn.value.trim()); toast('Key saved on this device.'); } }, 'Save key'),
-            h('button', { class: 'btn2 sm', onclick: async () => { set('geminiKey', keyIn.value.trim()); keyOut.textContent = 'Testing…'; try { const r = await G.ask('Reply with the single word: ready'); keyOut.textContent = 'Works. Gemini said: ' + r.trim().slice(0, 40); } catch (e) { keyOut.textContent = 'Did not work: ' + e.message; } } }, 'Test key'),
-            s.geminiKey ? h('button', { class: 'btn2 sm', onclick: () => { set('geminiKey', ''); draw(); toast('Key removed.'); } }, 'Remove key') : null),
-          keyOut,
-          h('label', {}, 'Model', h('select', { onchange: e => { change(d => { d.settings.geminiModel = e.target.value; d.settings.modelChosen = true; }); } }, MODELS.map(([m, l]) => h('option', { value: m, selected: s.geminiModel === m }, l)), !MODELS.some(([m]) => m === s.geminiModel) ? h('option', { selected: true, value: s.geminiModel }, s.geminiModel + ' (your own)') : null)),
-          h('p', { class: 'small muted' }, 'Model list from Google\'s Gemini models page (last updated 28 Oct 2026). Google limits the 2.5 models to projects that used them before, so a new key may be refused on them.'),
-          h('button', { class: 'link-btn small', onclick: () => { const m = prompt('Model name exactly as Google lists it', s.geminiModel); if (m) { change(d => { d.settings.geminiModel = m.trim(); d.settings.modelChosen = true; }); draw(); } } }, 'Use another model name'),
-          h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: s.geminiSendNotes, onchange: e => set('geminiSendNotes', e.target.checked) }), ' Send my notes on a topic to Gemini for better answers'),
-          h('div', { class: 'warn-text small' }, 'Privacy: on Gemini\'s free tier, Google says it may use what you send to improve its products, and people may review it. Do not send anything private. Check Google\'s current Gemini API terms.'),
-          h('p', { class: 'small muted' }, '"Find study sources with Gemini" uses Google Search grounding. Google\'s pricing page (checked 26 Dec 2026) says grounding is not available on the free tier; with billing on, the first 5,000 searches a month are free, then $14 per 1,000. On a free key the app suggests searches to run instead.'),
-          h('p', { class: 'small muted' }, 'Gemini can explain, quiz, draw and suggest. It cannot change the syllabus or its order; its news suggestions wait for your approval.'))),
+          h('p', { class: 'small muted' }, 'The timer always runs on its own while the app is open on screen. Stop or reset it on the Timer page.'),
+          h('button', { class: 'btn2 sm', onclick: () => knownPicker() }, 'Mark topics I already know'), h('p', { class: 'small muted' }, 'Tick subjects or topics you knew before using the app. They count towards your progress and open the topics after them, shown apart as Known already.')),
+        aiCard(draw)),
       h('div', { class: 'grid-2' },
         h('section', { class: 'card' }, h('h2', {}, 'Reminders'),
           h('p', { class: 'small' }, 'In the app, banners already tell you to revise or take a quiz at the right moment.'),
@@ -58,7 +45,7 @@ export function render() {
           h('p', { class: 'small' }, 'Paper and subject headings follow published summaries of the HCS syllabus; topic breakdown and prerequisites are the app\'s suggestion. Check the headings against the HPSC notification and rename anything here.'),
           h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2 sm', onclick: renameNodes }, 'Rename headings or topics'), h('button', { class: 'btn2 sm', onclick: addTopic }, 'Add a topic'),
             h('button', { class: 'btn2 sm', onclick: async () => { if (await confirmBox('Reset the order?', 'All prerequisite links go back to the app\'s defaults. Your progress stays.', 'Reset')) { S.data.syllabusEdits.prereq = {}; rebuildIndex(); save(); emit(); toast('Order reset.'); } } }, 'Reset order to default')),
-          h('p', { class: 'small muted' }, `${IDX.topics.length} topics, ${S.data.syllabusEdits.added.length} added by you or approved from Gemini suggestions.`),
+          h('p', { class: 'small muted' }, `${IDX.topics.length} topics, ${S.data.syllabusEdits.added.length} added by you or approved from AI suggestions.`),
           h('div', { class: 'k' }, 'Demo numbers'),
           h('p', { class: 'small' }, 'To see how the weightage table and weighted plan behave before you add real papers, load clearly marked made-up numbers. Remove them before relying on the plan.'),
           h('div', { class: 'row gap' }, h('button', { class: 'btn2 sm', onclick: loadDemo }, 'Load demo weightage (made-up)'), h('button', { class: 'btn2 sm', onclick: () => { change(d => { d.papers = d.papers.filter(p => !p.demo); }); toast('Demo numbers removed.'); } }, 'Remove demo numbers'))),
@@ -68,7 +55,7 @@ export function render() {
           h('p', { class: 'small' }, h('b', {}, 'Android phone: '), 'in Chrome, menu > Add to Home screen.'),
           h('p', { class: 'small muted' }, 'Each device keeps its own data. Use Backup to move it.'),
           h('div', { class: 'k' }, 'Erase'),
-          h('button', { class: 'btn2 sm danger', onclick: async () => { if (await confirmBox('Erase everything on this device?', 'Progress, notes, cards, books and your Gemini key are deleted from this device. Export a backup first if you might want them.', 'Erase everything')) { indexedDB.deleteDatabase('sopan-hcs'); location.reload(); } } }, 'Erase all data on this device'))),
+          h('button', { class: 'btn2 sm danger', onclick: async () => { if (await confirmBox('Erase everything on this device?', 'Progress, notes, cards, books and your AI keys are deleted from this device. Export a backup first if you might want them.', 'Erase everything')) { indexedDB.deleteDatabase('sopan-hcs'); location.reload(); } } }, 'Erase all data on this device'))),
       h('section', { class: 'card' }, h('h2', {}, 'About'), h('p', { class: 'small' }, 'Sopan is a working name. Open-source parts: PDF.js (Mozilla, Apache-2.0), Leaflet (BSD-2), map tiles © OpenStreetMap contributors. Starter questions and timeline dates are widely documented facts written by the app builder, each with the page it was checked against.')));
   };
   draw();
@@ -85,7 +72,7 @@ const MODELS = [
 const mb = b => b ? (b / 1048576 > 1024 ? (b / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1048576)) + ' MB') : 'unknown';
 
 export async function exportAll(withFiles) {
-  const out = { app: 'sopan-hcs', exported: new Date().toISOString(), state: { ...S.data, settings: { ...S.data.settings, geminiKey: '' } }, files: {} };
+  const out = { app: 'sopan-hcs', exported: new Date().toISOString(), state: { ...S.data, settings: { ...S.data.settings, geminiKey: '', aiKeys: [] } }, files: {} };
   if (withFiles) {
     for (const k of await fileKeys()) { const b = await fileGet(k); out.files[k] = { type: b.type, data: await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }) }; }
   }
@@ -93,7 +80,7 @@ export async function exportAll(withFiles) {
   const a = h('a', { href: URL.createObjectURL(blob), download: `sopan-backup-${today()}${withFiles ? '-with-files' : ''}.json` });
   document.body.append(a); a.click(); a.remove();
   change(d => { d.settings.lastExport = Date.now(); });
-  toast('Backup saved. Your Gemini key is not included. Keep the file in Files or iCloud Drive.', 3500);
+  toast('Backup saved. Your AI keys are not included. Keep the file in Files or iCloud Drive.', 3500);
 }
 function importAll() {
   const inp = h('input', { type: 'file', accept: 'application/json,.json' });
@@ -101,10 +88,10 @@ function importAll() {
     try {
       const j = JSON.parse(await inp.files[0].text());
       if (j.app !== 'sopan-hcs' || !j.state) throw new Error('This is not a Sopan backup.');
-      if (!(await confirmBox('Replace this device\'s data?', `The backup from ${j.exported?.slice(0, 10)} replaces everything here. Your Gemini key on this device is kept.`, 'Replace'))) return;
-      const key = S.data.settings.geminiKey;
+      if (!(await confirmBox('Replace this device\'s data?', `The backup from ${j.exported?.slice(0, 10)} replaces everything here. Your AI keys on this device are kept.`, 'Replace'))) return;
+      const myKeys = S.data.settings.aiKeys || [];
       for (const [k, f] of Object.entries(j.files || {})) { const blob = await (await fetch(f.data)).blob(); await filePut(k, blob); }
-      j.state.settings.geminiKey = key;
+      j.state.settings = { ...(j.state.settings || {}), geminiKey: '', aiKeys: myKeys };
       replaceAll(j.state); toast('Backup imported.');
     } catch (e) { toast('Import failed: ' + e.message, 4000); }
   };
@@ -130,4 +117,73 @@ function loadDemo() {
     yrs.forEach((y, i) => d.papers.push({ id: uid(), stage: 'pre', year: y, label: 'Made-up numbers', demo: true, url: '', counts: Object.fromEntries(secs.map((s, j) => [s, 6 + ((j * 7 + i * 3) % 13)])) }));
   });
   toast('Demo numbers loaded. They are marked "demo" in the table.');
+}
+
+// ---- AI keys (update 5): several keys, several providers, tried in order with fallback when one is busy.
+const mask = k => k ? '••••' + k.slice(-4) : '';
+function aiCard(draw) {
+  const s = S.data.settings;
+  const list = s.aiKeys || [];
+  const results = {};
+  const move = (i, d) => change(x => { const a = x.settings.aiKeys; const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; });
+  const rows = list.map((k, i) => {
+    const P = G.PROVIDERS[k.provider] || { name: k.provider };
+    const out = h('div', { class: 'small' });
+    return h('div', { class: 'key-row' },
+      h('div', { class: 'key-main' }, h('b', {}, (i + 1) + '. ' + (k.label || P.name)),
+        h('div', { class: 'small muted' }, P.name + ' · ' + (k.model || P.model || 'no model set') + ' · ' + mask(k.key) + ' · ', h('span', { class: 'chip ' + (k.tier === 'paid' ? 'warn' : 'ok') }, k.tier === 'paid' ? 'paid' : 'free'),
+          P.browser === 'unknown' ? h('span', { class: 'chip mute' }, 'browser use unconfirmed') : null), out),
+      h('div', { class: 'row gap' },
+        h('button', { class: 'btn2 sm', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => { move(i, -1); draw(); } }, '↑'),
+        h('button', { class: 'btn2 sm', title: 'Move down', 'aria-label': 'Move down', disabled: i === list.length - 1, onclick: () => { move(i, 1); draw(); } }, '↓'),
+        h('button', { class: 'btn2 sm', onclick: async () => { out.textContent = 'Testing…'; try { const r = await G.ask('Reply with the single word: ready', { only: k.id }); out.textContent = 'Works. It said: ' + String(r).trim().slice(0, 40); } catch (e) { out.textContent = 'Did not work: ' + e.message; } } }, 'Test'),
+        h('button', { class: 'btn2 sm', onclick: () => keyForm(draw, k) }, 'Edit'),
+        h('button', { class: 'btn2 sm danger', onclick: async () => { if (await confirmBox('Remove this key?', (k.label || P.name) + ' is deleted from this device.', 'Remove')) { change(x => { x.settings.aiKeys = x.settings.aiKeys.filter(y => y.id !== k.id); }); draw(); toast('Key removed.'); } } }, 'Remove')));
+  });
+  return h('section', { class: 'card' }, h('h2', {}, 'AI assistant (your own keys)'),
+    h('p', { class: 'small' }, 'Add one or more keys from Google Gemini, Anthropic Claude, OpenAI, xAI Grok, Groq or OpenRouter. The app tries them from top to bottom. If a key is busy or over its limit, it tries the next one and lets the busy key rest for a minute. New free keys go above paid ones, so paid keys are used only when free ones are busy. Use the arrows to change the order.'),
+    list.length ? h('div', { class: 'key-list' }, rows) : h('p', { class: 'small muted' }, 'No keys yet. A free Gemini key from Google AI Studio is the easiest start.'),
+    h('div', { class: 'row gap' }, h('button', { class: 'btn sm', onclick: () => keyForm(draw) }, icon('plus', 16), ' Add a key')),
+    h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: s.geminiSendNotes, onchange: e => change(d => { d.settings.geminiSendNotes = e.target.checked; }) }), ' Send my notes on a topic to the AI for better answers'),
+    h('p', { class: 'small muted' }, 'Keys are saved only in this app\'s storage on this device, are never put in backups, and are sent only to the company that issued each key. A wrong key or a refused model is shown to you instead of being skipped, so you can fix it.'),
+    h('div', { class: 'warn-text small' }, 'Privacy: what you send goes to that company under its own terms, and free tiers often use it to improve their products. Do not send anything private. Use several keys only as each company\'s terms allow; some do not allow extra keys or accounts to get around their limits.'),
+    h('p', { class: 'small muted' }, '"Find study sources" uses Google Search grounding, so it needs a Gemini key with billing on. Google\'s pricing page (checked 26 Dec 2026) says grounding is not on the free tier; with billing on, the first 5,000 searches a month are free, then $14 per 1,000. Without one, the app suggests searches to run instead.'),
+    h('p', { class: 'small muted' }, 'The AI can explain, quiz, draw and suggest. It cannot change the syllabus or its order; its suggestions wait for your approval.'));
+}
+function keyForm(draw, k) {
+  const edit = !!k; k = k || { provider: 'gemini', tier: 'free', label: '', model: '', key: '' };
+  const prov = h('select', {}, Object.entries(G.PROVIDERS).map(([v, P]) => h('option', { value: v, selected: k.provider === v }, P.name)));
+  const label = h('input', { value: k.label, placeholder: 'For example: Free Gemini, Paid Claude' });
+  const dl = h('datalist', { id: 'model-sugg' });
+  const model = h('input', { value: k.model, list: 'model-sugg', autocomplete: 'off' });
+  const tier = h('select', {}, [['free', 'Free'], ['paid', 'Paid']].map(([v, l]) => h('option', { value: v, selected: k.tier === v }, l)));
+  const key = h('input', { type: 'password', value: '', placeholder: edit ? 'Leave empty to keep the saved key (' + mask(k.key) + ')' : 'Paste the key', autocomplete: 'off' });
+  const info = h('div', { class: 'small' });
+  const paint = () => {
+    const P = G.PROVIDERS[prov.value];
+    model.placeholder = P.model ? 'Default: ' + P.model : 'Type the model name exactly as the provider lists it';
+    dl.replaceChildren(...(prov.value === 'gemini' ? MODELS.map(([m, l]) => h('option', { value: m }, l)) : P.model ? [h('option', { value: P.model })] : []));
+    info.replaceChildren(h('p', {}, 'Get a key: ', h('a', { href: P.keyUrl, target: '_blank', rel: 'noopener' }, P.name), ' · Model names: ', h('a', { href: P.modelsUrl, target: '_blank', rel: 'noopener' }, 'list')),
+      P.browser === 'unknown' ? h('p', { class: 'warn-text' }, 'I could not confirm that ' + P.name + ' accepts requests straight from a browser app. Press Test after saving; if it fails, the app moves on to your next key.') : null,
+      prov.value !== 'gemini' ? h('p', { class: 'muted' }, 'Web source search works only with Gemini keys; this key is used for explanations, quizzes and the rest.') : null,
+      h('p', { class: 'muted' }, P.privacy));
+  };
+  prov.onchange = paint; paint();
+  modal(edit ? 'Edit key' : 'Add an AI key', h('div', { class: 'form' }, h('label', {}, 'Provider', prov), h('label', {}, 'Name (for you)', label), h('label', {}, 'Model', model), dl, h('label', {}, 'Type', tier), h('label', {}, 'API key', key), info), [
+    { label: 'Cancel' },
+    { label: 'Save', primary: true, on: () => {
+      const P = G.PROVIDERS[prov.value];
+      const newKey = key.value.trim();
+      if (!edit && !newKey) { toast('Paste the key first.'); return false; }
+      if (!model.value.trim() && !P.model) { toast('Type the model name for ' + P.name + '.'); return false; }
+      const item = { id: k.id || uid(), provider: prov.value, label: label.value.trim() || P.name, model: model.value.trim(), tier: tier.value, key: newKey || k.key };
+      change(d => {
+        const a = d.settings.aiKeys = d.settings.aiKeys || [];
+        const i = a.findIndex(x => x.id === item.id);
+        if (i >= 0) a[i] = item;
+        else if (item.tier === 'free') { const lastFree = a.map(x => x.tier).lastIndexOf('free'); a.splice(lastFree + 1, 0, item); }
+        else a.push(item);
+      });
+      draw(); toast(edit ? 'Key updated.' : 'Key saved on this device. Press Test to check it.');
+    } }]);
 }

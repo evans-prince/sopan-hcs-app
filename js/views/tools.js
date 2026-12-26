@@ -4,8 +4,8 @@ import { h, icon, chip } from '../ui.js';
 
 const BUILTIN = [
   { name: 'Dependency map', what: 'Topological order of the syllabus, drawn by the app', href: '#/graph' },
-  { name: 'Topic maps and Gemini mind maps', what: 'On every topic page', href: '#/syllabus' },
-  { name: 'Timelines', what: 'Checked dates with sources, plus your own and Gemini\'s', href: '#/timeline' },
+  { name: 'Topic maps and AI mind maps', what: 'On every topic page', href: '#/syllabus' },
+  { name: 'Timelines', what: 'Checked dates with sources, plus your own and the AI\'s', href: '#/timeline' },
   { name: 'Earth lab', what: 'Earth\'s layers, deep time, and a choice of globes', href: '#/earth' },
   { name: 'Map practice', what: 'Leaflet + OpenStreetMap: locate Haryana\'s places', href: '#/maps' },
   { name: 'Flashcards and mnemonics', what: 'Spaced repetition (SM-2), acronym maker', href: '#/revision' },

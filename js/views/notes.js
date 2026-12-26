@@ -25,10 +25,10 @@ export function render([id]) {
     if (tab === 'notes' || tab === 'files') {
       const list = S.data.notes.filter(n => (tab === 'files' ? n.fileId : true) && (paper === 'all' || n.topicIds?.some(inPaper)) && match((n.title || '') + ' ' + n.body + ' ' + (n.fileName || '')));
       body = list.length ? h('div', { class: 'note-grid' }, list.map(n => h('a', { class: 'note-card', href: '#/notes/' + n.id },
-        h('div', { class: 'row gap wrap' }, n.fileId ? chip(n.fileType?.startsWith('image') ? 'Photo' : 'File', 'info') : null, chip(n.src?.type === 'gemini' ? 'Gemini' : n.src?.type === 'book' ? 'Book' : n.src?.type === 'quiz' ? 'Quiz' : 'Mine')),
+        h('div', { class: 'row gap wrap' }, n.fileId ? chip(n.fileType?.startsWith('image') ? 'Photo' : 'File', 'info') : null, chip(n.src?.type === 'gemini' ? 'AI' : n.src?.type === 'book' ? 'Book' : n.src?.type === 'quiz' ? 'Quiz' : 'Mine')),
         h('b', {}, n.title || n.fileName || n.body.slice(0, 60)), h('div', { class: 'small muted clamp' }, n.body.slice(0, 160)),
         h('div', { class: 'small' }, (n.topicIds || []).map(t => IDX.nodes[t]?.title).filter(Boolean).join(', ') || 'Not linked to a topic'),
-        n.src?.label ? h('div', { class: 'small muted' }, n.src.label + (n.src.page ? ', page ' + n.src.page : '')) : null))) : h('p', { class: 'muted' }, tab === 'files' ? 'No files yet. Upload PDFs or photos of handwritten notes.' : 'No notes yet. Use "Add to notes" on any topic, book page, quiz or Gemini answer.');
+        n.src?.label ? h('div', { class: 'small muted' }, n.src.label + (n.src.page ? ', page ' + n.src.page : '')) : null))) : h('p', { class: 'muted' }, tab === 'files' ? 'No files yet. Upload PDFs or photos of handwritten notes.' : 'No notes yet. Use "Add to notes" on any topic, book page, quiz or AI answer.');
     }
     if (tab === 'cards') {
       const list = S.data.cards.filter(c => inPaper(c.topicId) && match(c.front + ' ' + c.back));
@@ -42,7 +42,7 @@ export function render([id]) {
     }
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Notes and cards'), h('h1', {}, 'All your notes in one place'),
-        h('p', { class: 'muted' }, 'Every "Add to notes" from topics, books, quizzes and Gemini lands here, with its source. Upload your own files too. Each note links back to syllabus topics.')),
+        h('p', { class: 'muted' }, 'Every "Add to notes" from topics, books, quizzes and the AI assistant lands here, with its source. Upload your own files too. Each note links back to syllabus topics.')),
         h('div', { class: 'row gap' }, h('button', { class: 'btn', onclick: () => newNote() }, icon('plus', 16), ' New note'), h('button', { class: 'btn2', onclick: () => upload() }, icon('upload', 16), ' Upload file'))),
       h('div', { class: 'row gap wrap' },
         h('div', { class: 'tabs' }, [['notes', `Notes (${S.data.notes.length})`], ['files', 'Files'], ['cards', `Flashcards (${S.data.cards.length})`], ['mnemonics', `Mnemonics (${S.data.mnemonics.length})`]].map(([k, l]) => h('a', { class: k === tab ? 'on' : '', href: '#/notes' + (k === 'notes' ? '' : '/' + k) }, l))),

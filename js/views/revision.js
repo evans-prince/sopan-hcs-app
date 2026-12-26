@@ -22,7 +22,7 @@ export function render() {
             change(d => { const i = d.cards.findIndex(c => c.id === card.id); d.cards[i] = review(d.cards[i], g); });
             queue.shift(); if (g === 0) queue.push(card.id); flipped = false; doneN++; draw();
           } }, l, h('small', {}, nextLabel(card, g))))) : h('button', { class: 'btn', onclick: () => { flipped = true; draw(); } }, 'Show answer'),
-        ] : [h('p', {}, doneN ? `Done: ${doneN} reviews this session.` : 'No flashcards are due.'), h('p', { class: 'small muted' }, 'Make cards on any topic page (by hand or with Gemini), or from a book page.'), h('a', { class: 'btn2 sm', href: '#/notes/cards' }, 'All flashcards')]),
+        ] : [h('p', {}, doneN ? `Done: ${doneN} reviews this session.` : 'No flashcards are due.'), h('p', { class: 'small muted' }, 'Make cards on any topic page (by hand or with AI), or from a book page.'), h('a', { class: 'btn2 sm', href: '#/notes/cards' }, 'All flashcards')]),
         h('section', { class: 'card' }, h('h2', {}, 'Topics to review'),
           due.length ? h('div', { class: 'list' }, due.slice(0, 12).map(r => h('div', { class: 'list-row' }, h('a', { href: '#/topic/' + r.id }, IDX.nodes[r.id].title), chip(r.overdue ? 'Due now' : r.due, r.overdue ? 'warn' : ''), h('span', { class: 'small muted' }, 'review ' + r.step + ' of 5'),
             r.overdue ? h('button', { class: 'btn2 sm', onclick: () => { markTopicReviewed(r.id); toast('Marked reviewed.'); draw(); } }, 'Reviewed') : null))) : h('p', { class: 'muted' }, 'Mark topics done in the syllabus and they show up here for review.'))),

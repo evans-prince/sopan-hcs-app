@@ -1,3 +1,4 @@
+import { pc } from './ui.js';
 import { kvGet, kvSet } from './db.js';
 import { SYLLABUS, SOURCES } from './data/syllabus.js';
 import { STARTER_QUESTIONS } from './data/content.js';
@@ -12,7 +13,7 @@ function defaults() {
   return {
     v: 1,
     createdAt: Date.now(),
-    settings: { name: '', prelimsDate: '', dailyMinutes: 120, idleMin: 15, geminiKey: '', geminiModel: 'gemini-3.8-flash', modelChosen: false, lastExport: null, geminiSendNotes: true, notify: false, focus: 'prelims', remindTime: '07:00' },
+    settings: { name: '', prelimsDate: '', dailyMinutes: 120, idleMin: 15, geminiKey: '', geminiModel: 'gemini-3.8-flash', aiKeys: [], modelChosen: false, knownAsked: false, lastExport: null, geminiSendNotes: true, notify: false, focus: 'prelims', remindTime: '07:00' },
     syllabusEdits: { titles: {}, prereq: {}, added: [] },
     status: {},
     time: {},
@@ -33,6 +34,10 @@ export async function load() {
   S.data = d ? { ...base, ...d, settings: { ...base.settings, ...(d.settings || {}) }, syllabusEdits: { ...base.syllabusEdits, ...(d.syllabusEdits || {}) } } : base;
   // Gemini 2.5 is limited to older projects; move anyone still on the old default to the current one.
   if (!S.data.settings.modelChosen && S.data.settings.geminiModel === 'gemini-2.5-flash') S.data.settings.geminiModel = 'gemini-3.8-flash';
+  // Update 5: keys live in a list (several providers, free and paid). Move the old single Gemini key into it.
+  const st = S.data.settings;
+  if (!Array.isArray(st.aiKeys)) st.aiKeys = [];
+  if (st.geminiKey) { if (!st.aiKeys.some(k => k.key === st.geminiKey)) st.aiKeys.unshift({ id: uid(), label: 'My Gemini key', provider: 'gemini', model: st.geminiModel || 'gemini-3.8-flash', tier: 'free', key: st.geminiKey }); st.geminiKey = ''; }
   rebuildIndex();
 }
 export function save(now = false) {
@@ -102,17 +107,23 @@ export function wouldCycle(topic, newPrereq) {
 
 // ---------- Status ----------
 export const st = id => S.data.status[id]?.s || 'todo';
-export const isReady = id => IDX.nodes[id].prereq.every(p => st(p) === 'done');
+// 'known' = he already knew it before using the app. It counts as finished for coverage and the order, but is shown apart.
+export const isDone = id => { const s = st(id); return s === 'done' || s === 'known'; };
+export const isReady = id => IDX.nodes[id].prereq.every(p => isDone(p));
 export const displayStatus = id => { const s = st(id); if (s !== 'todo') return s; return isReady(id) ? 'todo' : 'lock'; };
 export function setStatus(id, s) {
   change(d => {
     const cur = d.status[id] || {};
-    d.status[id] = { ...cur, s, ...(s === 'prog' && !cur.startedAt ? { startedAt: Date.now() } : {}), ...(s === 'done' ? { doneAt: Date.now(), reviews: cur.reviews || [] } : {}) };
+    d.status[id] = { ...cur, s, ...(s === 'prog' && !cur.startedAt ? { startedAt: Date.now() } : {}), ...(s === 'done' ? { doneAt: Date.now(), reviews: cur.reviews || [] } : {}), ...(s === 'known' ? { knownAt: Date.now(), reviews: [] } : {}) };
   });
+}
+// Bulk "I already know these": only topics not yet started or in progress; done stays done.
+export function markKnown(ids, on = true) {
+  change(d => { for (const id of ids) { const cur = d.status[id] || {}; if (on && (cur.s || 'todo') !== 'done') d.status[id] = { ...cur, s: 'known', knownAt: Date.now(), reviews: [] }; if (!on && cur.s === 'known') d.status[id] = { ...cur, s: 'todo' }; } });
 }
 export function coverage(ids) {
   if (!ids.length) return 0;
-  return ids.reduce((a, t) => a + (st(t) === 'done' ? 1 : st(t) === 'prog' ? 0.5 : 0), 0) / ids.length;
+  return ids.reduce((a, t) => a + (isDone(t) ? 1 : st(t) === 'prog' ? 0.5 : 0), 0) / ids.length;
 }
 
 // ---------- Weightage from past papers ----------
@@ -198,16 +209,19 @@ export const questionsFor = id => S.data.questions.filter(q => q.topicId === id)
 
 // ---------- Revision ----------
 const REVIEW_GAPS = [1, 3, 7, 21, 60];
+const KNOWN_GAPS = [14, 45, 120]; // topics he knew already: longer gaps, just to keep them fresh
 export function topicReviewsDue(day = today()) {
   const out = [];
   for (const [id, v] of Object.entries(S.data.status)) {
-    if (v.s !== 'done' || !v.doneAt || !IDX.nodes[id]) continue;
-    const done = today(new Date(v.doneAt));
+    const known = v.s === 'known';
+    if (!IDX.nodes[id] || !(v.s === 'done' && v.doneAt || known && v.knownAt)) continue;
+    const gaps = known ? KNOWN_GAPS : REVIEW_GAPS;
+    const done = today(new Date(known ? v.knownAt : v.doneAt));
     const n = (v.reviews || []).length;
-    if (n >= REVIEW_GAPS.length) continue;
+    if (n >= gaps.length) continue;
     const last = n ? v.reviews[n - 1] : done;
-    const due = addDays(last, REVIEW_GAPS[n] - (n ? REVIEW_GAPS[n - 1] : 0));
-    out.push({ id, due, step: n + 1, overdue: due <= day });
+    const due = addDays(last, gaps[n] - (n ? gaps[n - 1] : 0));
+    out.push({ id, due, step: n + 1, overdue: due <= day, known });
   }
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
@@ -222,14 +236,14 @@ export function buildPlan(budgetMin = S.data.settings.dailyMinutes) {
   const due = cardsDue();
   const tr = topicReviewsDue().filter(r => r.overdue);
   if (due.length) items.push({ type: 'revise', mins: Math.min(30, Math.max(10, Math.ceil(due.length * 0.5))), title: `Revise ${due.length} flashcard${due.length > 1 ? 's' : ''}`, why: 'Spaced repetition says these are due today. Revising now is what stops forgetting.' });
-  for (const r of tr.slice(0, 2)) items.push({ type: 'review', id: r.id, mins: 15, title: `Review: ${IDX.nodes[r.id].title}`, why: `Review ${r.step} of 5 for a topic you finished. Due ${r.due === today() ? 'today' : 'since ' + r.due}.` });
+  for (const r of tr.slice(0, 2)) items.push({ type: 'review', id: r.id, mins: 15, title: `Review: ${IDX.nodes[r.id].title}`, why: r.known ? `Light review ${r.step} of 3 for a topic you knew already. Due ${r.due === today() ? 'today' : 'since ' + r.due}.` : `Review ${r.step} of 5 for a topic you finished. Due ${r.due === today() ? 'today' : 'since ' + r.due}.` });
   // quiz prompts: done topics never quizzed, or weak ones
   const quizzable = IDX.topics.filter(t => st(t) !== 'todo' && questionsFor(t).length);
-  const weak = quizzable.map(t => ({ t, a: accuracy(t) })).filter(x => x.a.n === 0 && st(x.t) === 'done' || (x.a.n >= 3 && x.a.pct < 0.6));
-  for (const w of weak.slice(0, 1)) items.push({ type: 'quiz', id: w.t, mins: 15, title: `Quiz: ${IDX.nodes[w.t].title}`, why: w.a.n ? `Your accuracy here is ${Math.round(w.a.pct * 100)}% over ${w.a.n} questions, your weakest.` : 'You finished this topic but have not tested yourself on it yet.' });
+  const weak = quizzable.map(t => ({ t, a: accuracy(t) })).filter(x => x.a.n === 0 && isDone(x.t) || (x.a.n >= 3 && x.a.pct < 0.6));
+  for (const w of weak.slice(0, 1)) items.push({ type: 'quiz', id: w.t, mins: 15, title: `Quiz: ${IDX.nodes[w.t].title}`, why: w.a.n ? `Your accuracy here is ${pc(w.a.pct)} over ${w.a.n} questions, your weakest.` : 'You finished this topic but have not tested yourself on it yet.' });
   const order = IDX.order || IDX.topics;
   const rank = Object.fromEntries(order.map((t, i) => [t, i]));
-  const cands = IDX.topics.filter(t => st(t) !== 'done' && isReady(t));
+  const cands = IDX.topics.filter(t => !isDone(t) && isReady(t));
   const scored = cands.map(t => ({ t, score: topicWeight(t) * 100 + (st(t) === 'prog' ? 5 : 0) - rank[t] * 0.02 + unlocks(t).length * 0.3 }))
     .sort((a, b) => b.score - a.score);
   const skipped = (S.data.plan?.day === today() && S.data.plan.skipped) || [];
@@ -266,12 +280,12 @@ export function prompts() {
   if (since >= 30 && S.data.news.length) out.push({ key: 'news-' + today().slice(0, 7), kind: 'news', text: 'It has been a month since you reviewed news for the syllabus.', href: '#/news', cta: 'Review news' });
   // subject quiz and mock prompts
   for (const p of SYLLABUS) for (const c of p.children || []) {
-    const tops = topicsUnder(c.id), doneN = tops.filter(t => st(t) === 'done').length;
+    const tops = topicsUnder(c.id), doneN = tops.filter(t => isDone(t)).length;
     if (doneN < 3) continue;
     const runs = (S.data.subjectRuns || []).filter(r => r.sid === c.id), last = runs[runs.length - 1];
     if (!last || Date.now() - last.at > 7 * 86400000) { out.push({ key: 'subj-' + c.id + '-' + doneN, kind: 'quiz', text: `You have finished ${doneN} topics in ${IDX.nodes[c.id].title}. Take the subject quiz now to see where you stand.`, href: '#/quiz/subject/' + c.id, cta: 'Subject quiz' }); break; }
   }
-  const doneAll = IDX.topics.filter(t => st(t) === 'done').length, lastMock = (S.data.mocks || []).slice(-1)[0];
+  const doneAll = IDX.topics.filter(t => isDone(t)).length, lastMock = (S.data.mocks || []).slice(-1)[0];
   if (doneAll >= 12 && (!lastMock || Date.now() - lastMock.at > 14 * 86400000)) out.push({ key: 'mock-' + Math.floor(doneAll / 6), kind: 'quiz', text: `${doneAll} topics done and no mock test in two weeks. A timed mock now shows how it holds under exam pressure.`, href: '#/quiz/mock', cta: 'Take a mock' });
   // weekly backup reminder: everything lives on this device, so a lost or cleared iPad loses it all
   const hasWork = Object.keys(S.data.status).length || S.data.notes.length || S.data.cards.length || S.data.books.length;

@@ -1,7 +1,7 @@
 import { IDX, papers, displayStatus, sectionOf, unlocks, S } from '../state.js';
 import { h, svg, PALETTE } from '../ui.js';
 
-const STC = { done: ['#E5F3EA', '#1E7A43'], prog: ['#E6EEFB', '#1F5FBF'], todo: ['#FFFFFF', '#30343B'], lock: ['#F1F1EE', '#9A9EA6'] };
+const STC = { done: ['#E5F3EA', '#1E7A43'], known: ['#F0EBFA', '#6B47B8'], prog: ['#E6EEFB', '#1F5FBF'], todo: ['#FFFFFF', '#30343B'], lock: ['#F1F1EE', '#9A9EA6'] };
 
 export function render() {
   const el = h('div', { class: 'page' });
@@ -51,9 +51,9 @@ export function render() {
     enablePanZoom(viewport, g, W, H);
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Dependency map'), h('h1', {}, 'What must come before what'),
-        h('p', { class: 'muted' }, 'Read left to right: a topic opens once everything pointing into it is done. Tap a topic to light up its links; double-tap to open it. Pinch or use the buttons to zoom. You can change the links on each topic page. Gemini cannot.'))),
+        h('p', { class: 'muted' }, 'Read left to right: a topic opens once everything pointing into it is done. Tap a topic to light up its links; double-tap to open it. Pinch or use the buttons to zoom. You can change the links on each topic page. The AI cannot.'))),
       h('div', { class: 'row gap wrap' }, h('div', { class: 'tabs' }, [['all', 'Everything'], ...papers().map(p => [p.id, p.title])].map(([id, l]) => h('button', { class: filter === id ? 'on' : '', onclick: () => { filter = id; sel = null; draw(); } }, l))),
-        h('div', { class: 'legend small' }, ...Object.entries({ done: 'Done', prog: 'In progress', todo: 'Ready', lock: 'Locked' }).map(([k, l]) => h('span', { class: 'chip', style: { background: STC[k][0], color: STC[k][1], border: '1px solid #D5D5CF' } }, l)))),
+        h('div', { class: 'legend small' }, ...Object.entries({ done: 'Done', known: 'Known already', prog: 'In progress', todo: 'Ready', lock: 'Locked' }).map(([k, l]) => h('span', { class: 'chip', style: { background: STC[k][0], color: STC[k][1], border: '1px solid #D5D5CF' } }, l)))),
       viewport, info,
       h('p', { class: 'small muted' }, 'The links are the app\'s suggested study order, not part of the official syllabus. Order computed with a topological sort; there are ' + IDX.topics.length + ' topics.'));
   };
