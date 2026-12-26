@@ -2,6 +2,7 @@ import { S, IDX, change, uid, papers, topicsUnder, today } from '../state.js';
 import { filePut, fileGet, fileDel } from '../db.js';
 import { h, icon, md, chip, toast, modal, srcLink, confirmBox } from '../ui.js';
 import { openPdf } from '../pdfview.js';
+import { cardBrowser } from '../cardtree.js';
 
 export function topicPicker(selected = []) {
   const sel = new Set(selected);
@@ -30,12 +31,7 @@ export function render([id]) {
         h('div', { class: 'small' }, (n.topicIds || []).map(t => IDX.nodes[t]?.title).filter(Boolean).join(', ') || 'Not linked to a topic'),
         n.src?.label ? h('div', { class: 'small muted' }, n.src.label + (n.src.page ? ', page ' + n.src.page : '')) : null))) : h('p', { class: 'muted' }, tab === 'files' ? 'No files yet. Upload PDFs or photos of handwritten notes.' : 'No notes yet. Use "Add to notes" on any topic, book page, quiz or AI answer.');
     }
-    if (tab === 'cards') {
-      const list = S.data.cards.filter(c => inPaper(c.topicId) && match(c.front + ' ' + c.back));
-      body = h('div', { class: 'list' }, list.map(c => h('div', { class: 'list-row' }, h('div', {}, h('b', {}, c.front), h('div', { class: 'small muted' }, c.back)), h('a', { class: 'small', href: '#/topic/' + c.topicId }, IDX.nodes[c.topicId]?.title || ''), chip('due ' + (c.due || today())),
-        h('button', { class: 'link-btn', onclick: async () => { if (await confirmBox('Delete card?', c.front, 'Delete')) { change(d => { d.cards = d.cards.filter(x => x.id !== c.id); }); draw(); } } }, 'delete'))));
-      if (!list.length) body = h('p', { class: 'muted' }, 'No flashcards yet.');
-    }
+    if (tab === 'cards') body = cardBrowser({ q, paper });
     if (tab === 'mnemonics') {
       const list = S.data.mnemonics.filter(m => inPaper(m.topicId) && match(m.text + ' ' + (m.items || []).join(' ')));
       body = list.length ? h('div', { class: 'note-grid' }, list.map(m => h('div', { class: 'note-card' }, h('b', { class: 'mnem-big' }, m.text), h('ol', { class: 'small' }, (m.items || []).map(x => h('li', {}, x))), h('a', { class: 'small', href: '#/topic/' + m.topicId }, IDX.nodes[m.topicId]?.title || '')))) : h('p', { class: 'muted' }, 'No mnemonics yet. Make one on a topic page.');

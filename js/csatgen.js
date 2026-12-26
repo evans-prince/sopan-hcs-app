@@ -183,3 +183,109 @@ export const TOPIC_TYPES = {
 export const PRACTICE_DEFAULT = new Set(Object.keys(TOPIC_TYPES));
 export const typeInfo = t => TYPES[t] || AI_TYPES[t];
 export function makeQuestion(type) { for (let i = 0; i < 30; i++) { try { const q = TYPES[type].gen(); if (q && q.opts.length === 4 && q.opts.includes(q.ans)) return q; } catch (e) { /* try again */ } } throw new Error('Could not make a ' + type + ' question'); }
+
+// ---------- Harder variants (update 17): multi-step and combined questions at CSAT exam level ----------
+const H = (type, q, o, hint, steps, extra) => ({ ...Q(type, q, o, hint, steps, extra), hard: true });
+const HARD = {
+  percent() {
+    if (Math.random() < .5) { const p = pick([20, 25, 50, 60, 100]), ans = 100 * p / (100 + p);
+      return H('percent', `A's income is ${p}% more than B's. By what percent is B's income less than A's?`, options(ans, [p, 100 - p, p / 2], x => num(x) + '%', x => [x + 5, x - 5, x * 1.2]), 'The base changes: compare with A\'s income, not B\'s.', [`Take B = 100, so A = ${100 + p}.`, `B is ${p} less than A.`, `${p} ÷ ${100 + p} × 100 = ${num(ans)}%`]); }
+    const [a, b, c] = [pick([10, 20, 25, 50]), pick([10, 20, 25]), pick([10, 20, 50])]; const f = (1 + a / 100) * (1 - b / 100) * (1 + c / 100);
+    for (let k = 1; k < 60; k++) { const N = 40 * k, Rv = N * f; if (Number.isInteger(Rv) && N >= 200) {
+      return H('percent', `A number is increased by ${a}%, then decreased by ${b}%, then increased by ${c}%. The result is ${num(Rv)}. What was the number?`, options(N, [Rv * (1 - (a - b + c) / 100), Rv / (1 + (a - b + c) / 100), N + 40], x => num(x), x => [x + 40, x - 40, x * 1.1]), 'Multiply the three factors, then divide the result by that.', [`Factor = ${1 + a / 100} × ${1 - b / 100} × ${1 + c / 100} = ${num(f)}`, `Number = ${num(Rv)} ÷ ${num(f)} = ${num(N)}`]); } }
+    return TYPES.percent.gen.call(TYPES.percent);
+  },
+  profit() {
+    if (Math.random() < .5) { const x = pick([5, 8, 10, 12, 15]), z = pick([5, 8, 10, 12, 15]), cp = R(4, 40) * 100, y = cp * (x + z) / 100;
+      return H('profit', `An article sold at a ${x}% loss. Had it been sold for ₹${num(y)} more, there would have been a ${z}% gain. What is the cost price?`, options(cp, [y * 100 / Math.abs(z - x || 1), y * 100 / z, cp + y], rs), 'The ₹ difference covers the gap from −loss% to +gain%.', [`Gap = ${x}% + ${z}% = ${x + z}% of the cost price`, `${x + z}% of CP = ₹${num(y)}`, `CP = ${num(y)} × 100 ÷ ${x + z} = ₹${num(cp)}`]); }
+    const d1 = pick([10, 20, 25]), d2 = pick([10, 20]), p = pick([8, 20, 25, 35, 44]);
+    for (let k = 1; k < 80; k++) { const mp = k * 500, sp = mp * (1 - d1 / 100) * (1 - d2 / 100), cp = sp * 100 / (100 + p); if (Number.isInteger(cp) && Number.isInteger(sp)) {
+      return H('profit', `An item marked at ₹${num(mp)} is sold after two successive discounts of ${d1}% and ${d2}%. The seller still makes a ${p}% profit. What did the item cost the seller?`, options(cp, [mp * (1 - (d1 + d2) / 100) * 100 / (100 + p), sp, sp * (1 - p / 100)], rs), 'Apply the discounts one after the other, then remove the profit.', [`After ${d1}%: ${num(mp * (1 - d1 / 100))}; after ${d2}%: SP = ₹${num(sp)}`, `CP = SP × 100 ÷ ${100 + p} = ₹${num(cp)}`]); } }
+    return TYPES.profit.gen.call(TYPES.profit);
+  },
+  tsd() {
+    if (Math.random() < .5) { const v1 = pick([54, 72, 90, 36]), v2 = pick([36, 54, 18, 72]), L1 = R(10, 30) * 10, L2 = R(10, 30) * 10, opp = Math.random() < .6;
+      const rel = opp ? v1 + v2 : Math.abs(v1 - v2); if (!rel) return HARD.tsd(); const t = (L1 + L2) / (rel * 5 / 18); if (!Number.isInteger(t * 2)) return HARD.tsd();
+      return H('tsd', `Two trains ${L1} m and ${L2} m long run at ${v1} km/h and ${v2} km/h ${opp ? 'towards each other' : 'in the same direction'}. How long do they take to cross each other completely?`, options(t, [(L1 + L2) / ((opp ? Math.abs(v1 - v2) || 1 : v1 + v2) * 5 / 18), Math.max(L1, L2) / (rel * 5 / 18), (L1 + L2) / rel], x => num(x) + ' s', x => [x + 3, x - 3, x * 1.5]), 'Use the relative speed and the total length of both trains.', [`Relative speed = ${opp ? v1 + ' + ' + v2 : v1 + ' − ' + v2} = ${rel} km/h = ${num(rel * 5 / 18)} m/s`, `Distance = ${L1} + ${L2} = ${L1 + L2} m`, `Time = ${L1 + L2} ÷ ${num(rel * 5 / 18)} = ${num(t)} s`]); }
+    const [b, s] = pick([[10, 2], [12, 3], [15, 3], [9, 3], [14, 4], [18, 6], [20, 4]]), d = (b * b - s * s) * pick([1, 2]) / 2; const t = d / (b + s) + d / (b - s);
+    if (!Number.isInteger(t * 2)) return HARD.tsd();
+    return H('tsd', `A boat goes ${num(d)} km downstream and comes back the same distance. Its speed in still water is ${b} km/h and the stream flows at ${s} km/h. How long does the round trip take?`, options(t, [2 * d / b, d / (b + s) * 2, d / (b - s) * 2], x => num(x) + ' hours', x => [x + 1, x - 1, x * 1.2]), 'Downstream speed = b + s; upstream = b − s.', [`Downstream: ${num(d)} ÷ ${b + s} = ${num(d / (b + s))} h`, `Upstream: ${num(d)} ÷ ${b - s} = ${num(d / (b - s))} h`, `Total = ${num(t)} hours`]);
+  },
+  work() {
+    const [a, b] = pick([[12, 24], [10, 15], [20, 30], [15, 30], [12, 36], [24, 40], [18, 36], [10, 40]]), W = lcm(a, b), k = R(2, Math.floor(a * b / (a + b)) - 1);
+    const done = k * (W / a + W / b), rem = W - done; if (rem <= 0) return HARD.work(); const days = rem / (W / b), total = k + days; if (!Number.isInteger(total * 2)) return HARD.work();
+    return H('work', `A can do a job in ${a} days and B in ${b} days. They work together for ${k} days, then A leaves. In how many days in all is the job finished?`, options(total, [days, k + rem / (W / a), a * b / (a + b)], x => num(x) + ' days', x => [x + 1, x - 1, x + 2]), 'Work out what is left after they work together.', [`Job = ${W} units. A does ${W / a}/day, B does ${W / b}/day.`, `In ${k} days together: ${done} units; left: ${rem}`, `B alone: ${rem} ÷ ${W / b} = ${num(days)} days`, `Total = ${k} + ${num(days)} = ${num(total)} days`]);
+  },
+  interest() {
+    const v = R(1, 3);
+    if (v === 1) { const n = pick([4, 5, 8, 10, 20, 25]), r = 100 / n; return H('interest', `A sum doubles itself in ${n} years at simple interest. What is the rate of interest a year?`, options(r, [200 / n, 100 / (2 * n), n], x => num(x) + '%', x => [x + 2, x - 1, x * 1.5]), 'Doubling means the interest equals the principal.', [`Interest = P in ${n} years`, `P = P × R × ${n} ÷ 100, so R = 100 ÷ ${n} = ${num(r)}%`]); }
+    if (v === 2) { const P = R(1, 20) * 1000, ci = P * 1.331 - P; return H('interest', `What is the compound interest on ₹${num(P)} at 10% a year for 3 years, compounded yearly?`, options(ci, [P * 0.3, P * 0.21, ci + P], rs), 'Amount = P × 1.1 × 1.1 × 1.1.', [`Amount = ${num(P)} × 1.331 = ₹${num(P * 1.331)}`, `CI = ₹${num(ci)}`]); }
+    const r = pick([5, 10, 20]), P = R(2, 40) * 1000, diff = P * (r / 100) ** 2;
+    return H('interest', `The difference between compound and simple interest on a sum for 2 years at ${r}% a year is ₹${num(diff)}. What is the sum?`, options(P, [diff * 100 / r, diff * 100 / (2 * r), P * 2], rs), 'For 2 years, CI − SI = P × (R/100)².', [`P × (${r}/100)² = ${num(diff)}`, `P = ${num(diff)} × ${10000 / (r * r)} = ₹${num(P)}`]);
+  },
+  average() {
+    if (Math.random() < .5) { const n = R(20, 40), A = R(10, 16), d = pick([0.5, 1, 1.5]); const teacher = A + d * (n + 1); if (!Number.isInteger(teacher)) return HARD.average();
+      return H('average', `The average age of ${n} students is ${A} years. When the teacher's age is added, the average goes up by ${d} year${d === 1 ? '' : 's'}. How old is the teacher?`, options(teacher, [A + d * n, A + d, (A + d) * (n + 1) - A * (n - 1)], x => num(x) + ' years', x => [x + 1, x - 1, x + 2]), 'Compare the totals before and after.', [`New total = ${A + d} × ${n + 1} = ${num((A + d) * (n + 1))}`, `Old total = ${A} × ${n} = ${A * n}`, `Teacher = ${num(teacher)} years`]); }
+    const n = R(6, 15), d = pick([1, 1.5, 2, 2.5]), x = R(40, 70), y = x - n * d; if (!Number.isInteger(y) || y < 15) return HARD.average();
+    return H('average', `In a group of ${n} people, a man aged ${x} is replaced by a new person, and the average age falls by ${d} years. How old is the new person?`, options(y, [x - d, x + n * d, x - (n - 1) * d], v => num(v) + ' years', v => [v + 2, v - 2, v + 5]), 'The total falls by n × the fall in average.', [`Total falls by ${n} × ${d} = ${num(n * d)}`, `New person = ${x} − ${num(n * d)} = ${num(y)} years`]);
+  },
+  ratio() {
+    const [a, b] = pick([[3, 1], [4, 1], [5, 3], [7, 3], [3, 2], [5, 2]]), V = (a + b) * R(2, 10) * 2, milk = V * a / (a + b), water = V * b / (a + b);
+    const [c, d] = pick([[1, 1], [2, 1], [3, 2], [4, 3]]); const w = milk * d / c - water; if (w <= 0 || !Number.isInteger(w)) return HARD.ratio();
+    return H('ratio', `A ${V}-litre mixture has milk and water in the ratio ${a}:${b}. How much water must be added to make the ratio ${c}:${d}?`, options(w, [V * d / c - water, milk * c / d - water, w + V / 10], x => num(x) + ' litres', x => [x + 2, x - 2, x * 1.5]), 'The milk stays the same; only the water changes.', [`Milk = ${num(milk)} L, water = ${num(water)} L`, `For ${c}:${d}, water should be ${num(milk)} × ${d}/${c} = ${num(milk * d / c)} L`, `Add ${num(milk * d / c)} − ${num(water)} = ${num(w)} L`]);
+  },
+  di() {
+    const years = [2021, 2022, 2023, 2024, 2025], A = years.map(() => R(8, 30) * 10), B = years.map(() => R(8, 30) * 10);
+    const table = { cols: ['Year', 'Product A (units)', 'Product B (units)'], rows: years.map((y, i) => [y, A[i], B[i]]) };
+    if (Math.random() < .5) { const share = years.map((_, i) => A[i] / (A[i] + B[i])), best = share.indexOf(Math.max(...share)); if (share.filter(s => s === share[best]).length > 1) return HARD.di();
+      return H('di', `In which year was Product A's share of the total (A + B) the highest?`, { opts: shuffle(years.map(String)).slice(0, 4).includes(String(years[best])) ? shuffle([String(years[best]), ...shuffle(years.filter((_, i) => i !== best).map(String)).slice(0, 3)]) : shuffle([String(years[best]), ...shuffle(years.filter((_, i) => i !== best).map(String)).slice(0, 3)]), ans: String(years[best]) }, 'Highest A alone is not the same as highest share: divide by the total.', years.map((y, i) => `${y}: ${A[i]} ÷ ${A[i] + B[i]} = ${num(100 * share[i])}%`), { table }); }
+    const i = R(0, 3), j = R(i + 1, 4), t1 = A[i] + B[i], t2 = A[j] + B[j], p = (t2 - t1) / t1 * 100; if (t1 === t2) return HARD.di();
+    return H('di', `By what percent did the combined output of A and B change from ${years[i]} to ${years[j]}?`, options(p, [(t2 - t1) / t2 * 100, (A[j] - A[i]) / A[i] * 100, -p], x => (x >= 0 ? num(x) + '% increase' : num(-x) + '% decrease'), x => [x + 4, x - 4, x * 1.3]), 'Add A and B for each year first.', [`${years[i]}: ${A[i]} + ${B[i]} = ${t1}`, `${years[j]}: ${A[j]} + ${B[j]} = ${t2}`, `Change = ${t2 - t1} ÷ ${t1} × 100 = ${num(p)}%`], { table });
+  },
+  series() {
+    if (Math.random() < .5) { const a = R(2, 9), d = R(2, 6), b = R(20, 60), e = R(2, 5); const s = [a, b, a + d, b - e, a + 2 * d, b - 2 * e, a + 3 * d]; const nxt = b - 3 * e;
+      return H('series', `What comes next? ${s.join(', ')}, ?`, options(nxt, [a + 4 * d, s[6] + d, b - 4 * e]), 'Look at the odd places and the even places separately.', [`Odd places: ${a}, ${a + d}, ${a + 2 * d}, ${a + 3 * d} (add ${d})`, `Even places: ${b}, ${b - e}, ${b - 2 * e} (subtract ${e})`, `Next (even place): ${nxt}`]); }
+    const m = R(2, 3), c = pick([1, -1, 2]); const s = [R(2, 6)]; for (let k = 1; k < 5; k++) s.push(s[k - 1] * m + c); const nxt = s[4] * m + c;
+    return H('series', `What comes next? ${s.join(', ')}, ?`, options(nxt, [s[4] * m, s[4] + (s[4] - s[3]), nxt + m]), 'Try "multiply, then add or subtract".', [`Each term = previous × ${m} ${c >= 0 ? '+ ' + c : '− ' + -c}`, `${s[4]} × ${m} ${c >= 0 ? '+ ' + c : '− ' + -c} = ${nxt}`]);
+  },
+  clock() {
+    const hh = R(1, 10), num60 = 60 * hh, whole = Math.floor(num60 / 11), rem = num60 % 11;
+    const f = (w, r) => r ? `${w} ${r}/11 minutes past ${hh}` : `${w} minutes past ${hh}`;
+    const ans = f(whole, rem), wr = [f(5 * hh, 0), f(whole + 1, rem), f(whole, (rem + 5) % 11 || 3), f(Math.floor((60 * hh + 30) / 11), (60 * hh + 30) % 11)].filter(x => x !== ans);
+    return H('clock', `At what time between ${hh} and ${hh + 1} o'clock are the hands of a clock together?`, { opts: shuffle([ans, ...[...new Set(wr)].slice(0, 3)]), ans }, 'The minute hand gains 5.5° a minute on the hour hand.', [`At ${hh}:00 the hour hand is ${30 * hh}° ahead.`, `Time to close the gap = ${30 * hh} ÷ 5.5 = ${num60}/11 minutes`, `= ${ans}`]);
+  },
+  ranking() {
+    const N = R(30, 60), k = R(5, 20), m = R(5, 20), A = k, B = N - m + 1; if (B - A - 1 < 1) return HARD.ranking(); const btw = B - A - 1;
+    return H('ranking', `In a row of ${N} students, Asha is ${k}th from the left and Ravi is ${m}th from the right. How many students stand between them?`, options(btw, [N - k - m, N - k - m + 2, k + m - 1]), 'Turn Ravi\'s place into a place from the left.', [`Ravi from the left = ${N} − ${m} + 1 = ${B}`, `Between = ${B} − ${A} − 1 = ${btw}`]);
+  },
+  lcmhcf() {
+    if (Math.random() < .5) { const s = shuffle([6, 8, 9, 10, 12, 15, 18, 20]).slice(0, 3), r = R(1, Math.min(...s) - 1), L = s.reduce(lcm) + r; if (L > 400) return HARD.lcmhcf();
+      return H('lcmhcf', `What is the smallest number that leaves a remainder of ${r} when divided by ${s.join(', ')} each?`, options(L, [L - r, L + s[0], s.reduce(lcm) * 2 + r]), 'Find the LCM, then add the remainder.', [`LCM of ${s.join(', ')} = ${L - r}`, `Answer = ${L - r} + ${r} = ${L}`]); }
+    const g = pick([7, 9, 11, 13, 17]), r = [R(1, g - 1), R(1, g - 1), R(1, g - 1)], xs = r.map(x => g * R(5, 30) + x); if (gcd(gcd(xs[0] - r[0], xs[1] - r[1]), xs[2] - r[2]) !== g) return HARD.lcmhcf();
+    return H('lcmhcf', `What is the greatest number that divides ${xs.join(', ')} leaving remainders ${r.join(', ')} respectively?`, options(g, [gcd(gcd(xs[0], xs[1]), xs[2]), g * 2, g - 1]), 'Take away each remainder, then find the HCF.', [`${xs.map((x, i) => `${x} − ${r[i]} = ${x - r[i]}`).join('; ')}`, `HCF = ${g}`]);
+  },
+  age() {
+    const A = R(20, 50), B = R(20, 50), n = R(3, 10); if (A === B || A - n < 5 || B - n < 5) return HARD.age(); const g = gcd(A - n, B - n), p = (A - n) / g, q = (B - n) / g; if (p + q > 40) return HARD.age();
+    return H('age', `The sum of the present ages of A and B is ${A + B} years. ${n} years ago their ages were in the ratio ${p}:${q}. How old is A now?`, options(A, [B, A - n, (A + B) * p / (p + q)], x => num(x) + ' years', x => [x + 2, x - 2, x + 5]), `${n} years ago the sum was ${A + B - 2 * n}.`, [`Sum ${n} years ago = ${A + B} − ${2 * n} = ${A + B - 2 * n}`, `A then = ${A + B - 2 * n} × ${p}/${p + q} = ${A - n}`, `A now = ${A - n} + ${n} = ${A}`]);
+  },
+  calendar() {
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const y1 = R(2001, 2020), y2 = y1 + R(2, 7), m = R(0, 11), d = R(1, 28), a = new Date(Date.UTC(y1, m, d)), b = new Date(Date.UTC(y2, m, d)), gap = Math.round((b - a) / 86400000);
+    const w1 = DAYS[a.getUTCDay()], w2 = DAYS[b.getUTCDay()], leaps = [...Array(y2 - y1)].map((_, i) => y1 + (m >= 2 ? i + 1 : i)).filter(y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0).length;
+    return H('calendar', `${d} ${M[m]} ${y1} was a ${w1}. What day of the week was ${d} ${M[m]} ${y2}?`, { opts: shuffle([w2, ...shuffle(DAYS.filter(x => x !== w2)).slice(0, 3)]), ans: w2 }, 'Each ordinary year adds 1 odd day; a leap year adds 2.', [`${y2 - y1} years, of which ${leaps} include a 29 February in between`, `Odd days = ${y2 - y1} + ${leaps} = ${y2 - y1 + leaps}; ÷ 7 leaves ${gap % 7}`, `${w1} + ${gap % 7} = ${w2}`]);
+  },
+  coding() {
+    const words = ['RIVER', 'PLAIN', 'DELTA', 'RANGE', 'STATE', 'COURT', 'VOTER', 'BUDGET', 'NATION', 'CROPS', 'MONSOON'], [w1, w2] = shuffle(words), k = pick([1, 2]);
+    const enc = w => [...w].map((c, i) => String.fromCharCode((c.charCodeAt(0) - 65 + (i % 2 ? -k : k) + 26) % 26 + 65)).join(''), ans = enc(w2);
+    const plain = (w, kk) => [...w].map(c => String.fromCharCode((c.charCodeAt(0) - 65 + kk + 26) % 26 + 65)).join('');
+    const wr = [plain(w2, k), plain(w2, -k), [...w2].map((c, i) => String.fromCharCode((c.charCodeAt(0) - 65 + (i % 2 ? k : -k) + 26) % 26 + 65)).join('')];
+    return H('coding', `If ${w1} is written as ${enc(w1)}, how is ${w2} written in that code?`, { opts: shuffle([ans, ...[...new Set(wr.filter(x => x !== ans))].slice(0, 3)]), ans }, 'Compare the first two letters: the moves may differ.', [`1st, 3rd, 5th… letters move ${k} forward; 2nd, 4th… move ${k} back.`, `${w2} → ${ans}`]);
+  },
+};
+// Pick a question for a level: Basic and Moderate use the standard makers; Exam level mostly and Tough always use the harder ones.
+export function makeQuestionAt(type, level = 'moderate') {
+  const useHard = HARD[type] && (level === 'tough' || (level === 'exam' && Math.random() < .75));
+  if (useHard) for (let i = 0; i < 40; i++) { try { const q = HARD[type](); if (q && q.opts.length === 4 && new Set(q.opts).size === 4 && q.opts.includes(q.ans)) return { ...q, level: level === 'tough' ? 'tough' : 'exam' }; } catch (e) { /* retry */ } }
+  return { ...makeQuestion(type), level: level === 'basic' ? 'basic' : 'moderate' };
+}
+export const hasHard = t => !!HARD[t];

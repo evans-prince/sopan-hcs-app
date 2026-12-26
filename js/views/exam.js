@@ -4,11 +4,13 @@
 // checked), so Prelims papers are attempted under time and then self-marked, and Mains questions are
 // practised as timed answer writing.
 import { S, IDX, change, save, uid, today, st, questionsFor, sectionOf, papers, topicsUnder, fmt, fmtClock } from '../state.js';
+import { addMistake } from '../mistakes.js';
 import { MAINS_Q, MAINS_SECTIONS } from '../data/mains.js';
 import { h, icon, chip, toast, md, bars, srcLink, confirmBox, pc } from '../ui.js';
 import { setContext } from '../timer.js';
 import * as G from '../gemini.js';
 import { insertPicker } from './examples.js';
+import { levelFor, LEVEL_PROMPT, styleExamples, levelOf, levelChip } from '../levels.js';
 
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 const studied = t => st(t) !== 'todo';
@@ -43,7 +45,21 @@ export function render(params) {
   if (mode === 'mock') return arg ? runMockFromSetup(arg) : mockSetup();
   if (mode === 'pyq') return pyqBrowser();
   if (mode === 'write') return writeAnswer(+arg);
+  if (mode === 'topicpyq') return topicPyq(arg);
   return { el: h('div', {}, 'Unknown') };
+}
+
+// Past Prelims questions linked to one topic (update 18).
+function topicPyq(id) {
+  const el = h('div', { class: 'page' });
+  if (!IDX.nodes[id]) return { el: h('p', {}, 'Topic not found') };
+  let cleanup;
+  import('./topic.js').then(({ linkedPYQ }) => {
+    const L = linkedPYQ(id), qs = L.prelims.map(q => ({ id: 'pyq' + q.i, pyq: q.i, topicId: id, ...splitOptions(q.q), answer: null, level: 'exam', src: { label: q.tag + ' (your syllabus file, p. ' + q.page + ')' } })).filter(q => q.options?.length >= 2);
+    if (!qs.length) { el.append(h('p', { class: 'muted' }, 'No past Prelims questions are linked to this topic.')); return; }
+    cleanup = runner(el, { title: 'Past Prelims questions: ' + IDX.nodes[id].title, qs, seconds: qs.length * 72, feedback: 'end', kind: 'pyq' });
+  });
+  return { el, title: 'Past Prelims questions', crumb: 'Past questions', topic: id, ctx: 'quiz:' + id + ':pyq', cleanup: () => cleanup?.() };
 }
 
 // ---------- Generic timed runner ----------
@@ -66,6 +82,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid }) {
       h('div', { class: 'exam-grid' },
         h('section', { class: 'card quiz-card' },
           h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topicId, target: '_blank' }, IDX.nodes[q.topicId]?.title || ''), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null),
+          levelOf(q) ? h('div', { class: 'small' }, levelChip(levelOf(q))) : null,
           h('h2', { class: 'q' }, q.q),
           h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (ans[i] === k ? ' picked' : '') + (feedback === 'instant' && ans[i] != null && q.answer != null ? (k === q.answer ? ' right' : k === ans[i] ? ' wrong' : '') : ''), disabled: feedback === 'instant' && ans[i] != null, onclick: () => { ans[i] = ans[i] === k && feedback !== 'instant' ? null : k; draw(); } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
           feedback === 'instant' && ans[i] != null ? h('div', { class: 'explain' }, h('b', {}, ans[i] === q.answer ? 'Correct. ' : 'Not quite. '), q.explain || '', h('div', { class: 'small' }, 'Source: ', srcLink(q.src || {}))) : null,
@@ -92,7 +109,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid }) {
             q.answer != null ? chip(right[k] ? 'Correct' : 'Answer: ' + 'ABCD'[q.answer], right[k] ? 'ok' : 'warn') :
               [h('span', { class: 'muted' }, 'No answer key:'), h('button', { class: 'btn2 sm' + (self[k] === true ? ' on' : ''), onclick: () => { self[k] = true; right[k] = true; drawResult(); } }, 'I got it right'), h('button', { class: 'btn2 sm' + (self[k] === false ? ' on' : ''), onclick: () => { self[k] = false; right[k] = false; drawResult(); } }, 'I got it wrong')],
             h('span', { class: 'muted' }, Math.round(timeSpent[k] / 1000) + ' s'), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null))))),
-        h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: () => { record(true); } }, 'Save result and add mistakes to revision'), h('button', { class: 'btn2', onclick: () => { record(false); } }, 'Save result only')));
+        h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: () => { record(true); } }, 'Save result and add mistakes to revision'), h('button', { class: 'btn2', onclick: () => { record(false); } }, 'Save result (mistakes still go to the notebook)')));
     };
     let recorded = false;
     const record = addCards => {
@@ -100,12 +117,13 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid }) {
       recorded = true;
       const known = qs.map((q, k) => q.answer != null || self[k] != null);
       change(d => {
-        qs.forEach((q, k) => { if (known[k]) d.attempts.push({ qid: q.id, topicId: q.topicId, correct: !!right[k], at: Date.now(), ms: timeSpent[k], mode: kind }); });
+        qs.forEach((q, k) => { if (known[k]) d.attempts.push({ qid: q.id, topicId: q.topicId, correct: !!right[k], at: Date.now(), ms: timeSpent[k], mode: kind, level: levelOf(q) }); });
         const run = { id: uid(), kind, sid: sid || null, title, at: Date.now(), n: qs.length, known: known.filter(Boolean).length, right: right.filter((r, k) => known[k] && r).length, secs: Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000) };
         if (kind === 'subject') d.subjectRuns = [...(d.subjectRuns || []), run]; else d.mocks = [...(d.mocks || []), run];
         if (addCards) qs.forEach((q, k) => { if (known[k] && !right[k]) d.cards.push({ id: uid(), topicId: q.topicId, front: q.q.slice(0, 400), back: q.answer != null ? 'ABCD'[q.answer] + ') ' + q.options[q.answer] + (q.explain ? '. ' + q.explain : '') : 'Check the answer in your source: ' + (q.src?.label || ''), src: q.src, due: today() }); });
       });
-      toast(addCards ? 'Saved. Mistakes are now flashcards due today.' : 'Result saved.');
+      qs.forEach((q, k) => { if (known[k] && !right[k]) addMistake({ source: q.origin === 'gemini' || q.ai ? 'ai' : kind === 'subject' ? 'subject' : kind === 'pyq' ? 'pyq' : 'mock', topicId: q.topicId, q: q.q, options: q.options, answer: q.answer, answerText: q.answer != null ? q.options[q.answer] : '', given: ans[k], explain: q.explain, level: levelOf(q), src: q.src }); });
+      toast((addCards ? 'Saved. Mistakes are now flashcards due today' : 'Result saved') + ' and in your mistake notebook.');
     };
     drawResult();
   };
@@ -128,8 +146,9 @@ function subjectQuiz(sid) {
     btn.disabled = true; btn.textContent = 'Asking the AI assistant…';
     try {
       const list = tops.map(t => `${t}: ${IDX.nodes[t].title}`).join('\n');
-      const j = await G.ask(`The student studies for the HCS exam. Subject: ${sec.title}. Topics he has studied (id: title):\n${list}\n\nWrite 10 multiple-choice questions at HCS Prelims level spread across these topics. Put the topic id in "subtopic". Exactly 4 options, one correct (answer index 0-3), a one-line explanation and in "verify" a reliable source to check.`, { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 });
-      const qs = G.cleanQuiz(j).map(q => ({ id: 'g' + uid(), topicId: tops.includes(q.subtopic) ? q.subtopic : tops[0], q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'AI-made by ' + G.usedLabel() + ', unchecked' + (q.verify ? '; check: ' + q.verify : '') }, origin: 'gemini' }));
+      const lvl = levelFor(sid), styleRef = await styleExamples(tops[0]);
+      const j = await G.ask(`The student studies for the HCS exam. Subject: ${sec.title}. Topics he has studied (id: title):\n${list}${styleRef}\n\nWrite 10 multiple-choice questions for the HCS Prelims spread across these topics. ${LEVEL_PROMPT[lvl]} Set "level" for each question. Put the topic id in "subtopic". Exactly 4 options, one correct (answer index 0-3), a one-line explanation and in "verify" a reliable source to check.`, { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 });
+      const qs = G.cleanQuiz(j).map(q => ({ id: 'g' + uid(), topicId: tops.includes(q.subtopic) ? q.subtopic : tops[0], q: q.q, options: q.options, answer: q.answer, explain: q.explain, level: q.level || lvl, src: { label: 'AI-made by ' + G.usedLabel() + ', unchecked' + (q.verify ? '; check: ' + q.verify : '') }, origin: 'gemini' }));
       if (!qs.length) throw new Error('The AI returned no usable questions.');
       start(qs);
     } catch (e) { toast(e.message, 4000); btn.disabled = false; btn.textContent = 'Make a 10-question quiz with AI'; }
@@ -187,8 +206,8 @@ function runMockFromSetup(id) {
   else if (id === 'gemini') {
     el.append(h('p', { class: 'muted' }, 'The AI is writing your mock…'));
     const tops = IDX.topics.filter(studied);
-    G.ask(`Write a 25-question HCS Prelims-style mock test for a student who has studied these topics:\n${tops.map(t => `${t}: ${IDX.nodes[t].title}`).join('\n')}\n\nSpread questions across the topics, more for history, polity, geography and economy. Put the topic id in "subtopic". Exactly 4 options, one correct (answer index 0-3), a one-line explanation, and in "verify" a reliable source.`, { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 })
-      .then(j => { const qs = G.cleanQuiz(j).map(q => ({ id: 'g' + uid(), topicId: tops.includes(q.subtopic) ? q.subtopic : tops[0], q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'AI-made by ' + G.usedLabel() + ', unchecked' + (q.verify ? '; check: ' + q.verify : '') } })); if (!qs.length) throw new Error('The AI returned no usable questions.'); go('AI mock', qs, qs.length * 1.2); })
+    styleExamples(tops.find(t => /^(his|pol|geo|eco)/.test(t)) || tops[0]).then(styleRef => G.ask(`Write a 25-question HCS Prelims-style mock test for a student who has studied these topics:\n${tops.map(t => `${t}: ${IDX.nodes[t].title}`).join('\n')}${styleRef}\n\n${LEVEL_PROMPT.exam} Set "level" for each question. Spread questions across the topics, more for history, polity, geography and economy. Put the topic id in "subtopic". Exactly 4 options, one correct (answer index 0-3), a one-line explanation, and in "verify" a reliable source.`, { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 })
+      .then(j => { const qs = G.cleanQuiz(j).map(q => ({ id: 'g' + uid(), topicId: tops.includes(q.subtopic) ? q.subtopic : tops[0], q: q.q, options: q.options, answer: q.answer, explain: q.explain, level: q.level || 'exam', origin: 'gemini', src: { label: 'AI-made by ' + G.usedLabel() + ', unchecked' + (q.verify ? '; check: ' + q.verify : '') } })); if (!qs.length) throw new Error('The AI returned no usable questions.'); go('AI mock', qs, qs.length * 1.2); }))
       .catch(e => el.replaceChildren(h('p', { class: 'warn-text' }, e.message), h('a', { class: 'btn2', href: '#/quiz/mock' }, 'Back')));
   }
   return { el, title: 'Mock test', crumb: 'Mock test', ctx: 'quiz:-:mock', cleanup: () => cleanup?.() };

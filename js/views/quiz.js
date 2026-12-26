@@ -1,11 +1,13 @@
 import { S, IDX, change, accuracy, questionsFor, st, uid, papers, topicsUnder, today, setStatus } from '../state.js';
+import { addMistake } from '../mistakes.js';
+import { levelOf, levelChip, recordLevel } from '../levels.js';
 import { h, icon, chip, srcLink, toast, bars, pc } from '../ui.js';
 import { questionForm, addNote } from './topic.js';
 
 const ORIGIN = { starter: ['Starter fact', 'Written by the app builder; check the source'], user: ['Your question', ''], pyq: ['Past paper', 'Real exam question you added'], gemini: ['AI-made', 'AI-made; check before trusting'] };
 
 export async function render([id, ...rest]) {
-  if (['subject', 'mock', 'pyq', 'write'].includes(id)) return (await import('./exam.js')).render([id, ...rest]);
+  if (['subject', 'mock', 'pyq', 'write', 'topicpyq'].includes(id)) return (await import('./exam.js')).render([id, ...rest]);
   if (id === 'mixed' || id === 'weak') return run(id);
   if (id && IDX.nodes[id]) return run(id);
   return overview();
@@ -91,11 +93,11 @@ function run(mode) {
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, title + ` · question ${i + 1} of ${qs.length}`), h('div', { class: 'progress' }, h('i', { style: { width: (100 * i / qs.length) + '%' } })))),
       h('section', { class: 'card quiz-card' },
-        h('div', { class: 'row gap wrap small' }, chip(olabel, q.origin === 'pyq' ? 'ok' : q.origin === 'gemini' ? 'warn' : ''), h('a', { href: '#/topic/' + q.topicId }, IDX.nodes[q.topicId]?.title || ''), onote ? h('span', { class: 'muted' }, onote) : null),
+        h('div', { class: 'row gap wrap small' }, chip(olabel, q.origin === 'pyq' ? 'ok' : q.origin === 'gemini' ? 'warn' : ''), levelChip(levelOf(q)), h('a', { href: '#/topic/' + q.topicId }, IDX.nodes[q.topicId]?.title || ''), onote ? h('span', { class: 'muted' }, onote) : null),
         h('h2', { class: 'q' }, q.q),
         h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (chosen != null ? (k === q.answer ? ' right' : k === chosen ? ' wrong' : '') : ''), disabled: chosen != null, onclick: () => {
           chosen = k; const ok = k === q.answer; if (ok) score++;
-          change(d => d.attempts.push({ qid: q.id, topicId: q.topicId, correct: ok, at: Date.now(), ms: Date.now() - t0 }));
+          change(d => d.attempts.push({ qid: q.id, topicId: q.topicId, correct: ok, at: Date.now(), ms: Date.now() - t0, level: levelOf(q) })); if (q.origin === 'gemini' || q.level) recordLevel(q.topicId, ok); if (!ok) addMistake({ source: q.origin === 'gemini' ? 'ai' : q.origin === 'pyq' ? 'pyq' : 'quiz', topicId: q.topicId, q: q.q, options: q.options, answer: q.answer, given: k, explain: q.explain, level: levelOf(q), src: q.src });
           draw();
         } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
         chosen != null ? h('div', { class: 'explain' }, h('b', {}, chosen === q.answer ? 'Correct. ' : 'Not quite. '), q.explain || '', h('div', { class: 'small' }, 'Source: ', srcLink(q.src || { label: 'not given' })),

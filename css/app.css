@@ -411,3 +411,20 @@ a.ex-tile:hover { border-color: var(--blue); }
 .legend select { max-width: 100%; }
 .legend-rows { display: grid; gap: 2px; margin-top: 6px; }
 .legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; border: 1px solid #9AA6B2; }
+/* update 17: flashcards by subject */
+.card-tree { background: #fff; border: 1px solid var(--line); border-radius: var(--r, 12px); padding: 10px 14px; }
+.card-tree > summary { cursor: pointer; padding: 4px 0; }
+.subj-name { font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.subj-topics { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.topic-cards > summary { cursor: pointer; }
+.unfiled { border-color: #F0D9A0; background: #FFFBF0; }
+/* update 17: difficulty */
+.chip.lvl { font-size: .75rem; }
+.level-pick select { margin-left: 4px; }
+/* update 18: exam phase card, mistake notebook */
+.phase-card h2 { margin: 2px 0 4px; }
+.phase-card .cd { display: flex; flex-direction: column; align-items: center; min-width: 76px; padding: 6px 10px; border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.08)); }
+.phase-card .cd b { font-size: 1.5rem; line-height: 1.1; }
+.phase-card .cd small { font-size: .72rem; opacity: .75; text-align: center; }
+.mk { border: 1px solid var(--line, rgba(127,127,127,.2)); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.mk textarea { width: 100%; font: inherit; font-size: .9rem; }

@@ -188,9 +188,9 @@ export const SYSTEM = 'You are a careful tutor for the HCS (Haryana Civil Servic
 
 // Structured quiz questions: the AI must return exactly this shape, so they can be clicked and marked.
 export const QUIZ_SCHEMA = { type: 'OBJECT', properties: { questions: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
-  question: { type: 'STRING' }, options: { type: 'ARRAY', items: { type: 'STRING' } }, answer: { type: 'INTEGER' }, explanation: { type: 'STRING' }, subtopic: { type: 'STRING' }, verify: { type: 'STRING' } },
+  question: { type: 'STRING' }, options: { type: 'ARRAY', items: { type: 'STRING' } }, answer: { type: 'INTEGER' }, explanation: { type: 'STRING' }, subtopic: { type: 'STRING' }, verify: { type: 'STRING' }, level: { type: 'STRING' } },
   required: ['question', 'options', 'answer', 'explanation'] } } }, required: ['questions'] };
 export function cleanQuiz(j) {
-  return (j?.questions || []).map(q => ({ q: String(q.question || '').trim(), options: (q.options || []).map(o => String(o).trim()).filter(Boolean).slice(0, 4), answer: Number.isInteger(q.answer) ? q.answer : parseInt(q.answer, 10), explain: String(q.explanation || ''), subtopic: q.subtopic || '', verify: q.verify || '' }))
+  return (j?.questions || []).map(q => ({ q: String(q.question || '').trim(), options: (q.options || []).map(o => String(o).trim()).filter(Boolean).slice(0, 4), answer: Number.isInteger(q.answer) ? q.answer : parseInt(q.answer, 10), explain: String(q.explanation || ''), subtopic: q.subtopic || '', verify: q.verify || '', level: ['basic', 'moderate', 'exam', 'tough'].includes(String(q.level || '').toLowerCase()) ? String(q.level).toLowerCase() : '' }))
     .filter(q => q.q && q.options.length === 4 && q.answer >= 0 && q.answer < 4);
 }

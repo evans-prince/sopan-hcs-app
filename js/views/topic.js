@@ -1,10 +1,37 @@
 import { S, IDX, node, crumbs, st, displayStatus, setStatus, sourcesFor, unlocks, change, uid, topicSeconds, fmt, accuracy, questionsFor, topicReviewsDue, markTopicReviewed, wouldCycle, rebuildIndex, emit, save, today, isDone } from '../state.js';
+import { addMistake } from '../mistakes.js';
+import { levelFor, LEVEL_PROMPT, styleExamples, levelChip, levelPicker, recordLevel, LABEL } from '../levels.js';
 import { topicCard as exqCard } from './examples.js';
 import { hasDrill, modeOf, modeSwitch } from './drill.js';
 import { TOOLS } from '../data/tools.js';
 import { TIMELINES } from '../data/content.js';
 import { MATERIALS, NEEDS_MATERIAL, ytId } from '../data/materials.js';
 import { MAINS_SECTIONS, MAINS_Q, MAINS_SRC } from '../data/mains.js';
+import { webQuizFor, WEBQUIZ_NOTE } from '../data/webquiz.js';
+// Past questions linked to a topic (update 18): on a Mains topic its own; on a Prelims topic, those of the Mains topics that build on it.
+// Which Mains topics (mn-...) or sub-topics (gs1-1.1 ...) a Prelims topic feeds into, written by hand from the two syllabi.
+const P2M = {
+  'his-anc1': ['gs1-1.1'], 'his-anc2': ['gs1-1.2'], 'his-anc3': ['gs1-1.2', 'gs1-1.11'], 'his-anc4': ['gs1-1.3'], 'his-anc5': ['gs1-1.3', 'gs1-1.13'],
+  'his-med1': ['gs1-1.6', 'gs1-1.12'], 'his-med2': ['gs1-1.6', 'gs1-1.8', 'gs1-1.12'], 'his-med3': ['gs1-1.11', 'gs1-1.10'],
+  'his-mod1': ['gs1-2.1', 'gs1-2.2', 'gs1-2.3'], 'his-mod2': ['gs1-2.4'], 'his-mod3': ['gs1-2.5', 'gs1-2.7'], 'his-mod4': ['gs1-3.1', 'gs1-3.2', 'gs1-3.3'],
+  'his-mod5': ['gs1-3.4', 'gs1-3.5', 'gs1-3.6', 'gs1-3.7', 'gs1-3.8'], 'his-mod6': ['gs1-3.9', 'mn-gs1-4'],
+  'cul-1': ['gs1-1.4', 'gs1-1.5', 'gs1-1.6', 'gs1-1.7', 'gs1-1.8'], 'cul-2': ['gs1-1.11'], 'cul-3': ['gs1-1.9', 'gs1-1.10'],
+  'geo-earth': ['gs1-10.1', 'mn-gs1-12'], 'geo-land': ['gs1-10.2'], 'geo-clim': ['gs1-10.3', 'gs1-10.4'], 'geo-ocean': ['gs1-10.5'], 'geo-world': ['gs1-10.7', 'mn-gs1-11'],
+  'geo-ind1': ['gs1-10.2', 'gs1-11.4'], 'geo-ind2': ['gs1-11.3'], 'geo-ind3': ['gs1-10.3', 'gs1-10.4'], 'geo-ind4': ['gs1-10.6', 'gs1-11.4'], 'geo-ind5': ['mn-gs1-11', 'mn-gs3-7'], 'geo-har': ['mn-gs1-15'],
+  'pol-1': ['gs2-1.1', 'gs2-1.2', 'gs2-1.3', 'gs2-1.4', 'gs2-1.7', 'gs2-1.8'], 'pol-2': ['gs2-1.5', 'gs2-1.6'], 'pol-3': ['mn-gs2-5', 'gs2-6.1'], 'pol-4': ['gs2-6.4', 'gs2-6.5', 'gs2-6.6'],
+  'pol-5': ['gs2-6.2', 'mn-gs2-21'], 'pol-6': ['gs2-2.1', 'gs2-2.2', 'gs2-2.3', 'gs2-2.4'], 'pol-7': ['gs2-2.5', 'gs2-2.6', 'gs2-2.7', 'mn-gs2-22'], 'pol-8': ['mn-gs2-8', 'mn-gs2-9'],
+  'eco-1': ['gs3-1.2', 'gs3-1.5', 'mn-gs3-2'], 'eco-2': ['gs3-1.4', 'gs3-1.6'], 'eco-3': ['mn-gs3-3'], 'eco-4': ['gs3-1.1', 'gs3-1.3'], 'eco-5': ['mn-gs3-7', 'mn-gs3-8', 'mn-gs3-10'], 'eco-6': ['gs3-1.7', 'mn-gs3-4'],
+  'sci-phy': ['gs3-11.1'], 'sci-chem': ['gs3-11.1', 'gs3-11.4'], 'sci-bio': ['gs3-11.3', 'gs3-13.5'], 'sci-body': ['gs3-11.3'], 'sci-space': ['mn-gs3-13'],
+  'cur-nat': ['mn-gs2-10'], 'cur-int': ['mn-gs2-17', 'mn-gs2-18', 'mn-gs2-19', 'mn-gs2-20'], 'cur-har': ['mn-gs2-24', 'mn-gs3-21'], 'cur-sch': ['mn-gs2-10', 'mn-gs2-12'],
+  'har-his': ['mn-gs1-13', 'mn-gs1-14'], 'har-eco': ['mn-gs3-21', 'mn-gs3-22', 'mn-gs3-23'], 'har-ppl': ['mn-gs1-16'],
+};
+export function linkedPYQ(id) {
+  const keys = id.startsWith('mn-') ? [id] : [...(P2M[id] || []), ...IDX.topics.filter(t => t.startsWith('mn-') && (IDX.nodes[t].prereq || []).includes(id) && !(P2M[id] || []).some(k => k.startsWith('gs') && k.split('-')[0] === t.split('-')[1]))];
+  const mtops = [...new Set(keys.map(k => k.startsWith('mn-') ? k : 'mn-' + k.split('.')[0].replace(/-(\d+)$/, '-$1')))].filter(t => IDX.nodes[t]);
+  const set = new Set(keys), hit = q => set.has(q.topic) || set.has(q.sub) || (q.alsoIn || []).some?.(x => set.has(x));
+  const all = MAINS_Q.map((q, i) => ({ ...q, i })).filter(q => q.q && hit(q));
+  return { mtops, mains: all.filter(q => !/Prelims/.test(q.tag || '')), prelims: all.filter(q => /Prelims/.test(q.tag || '')) };
+}
 const mainsTopic = id => { for (const s of MAINS_SECTIONS) for (const t of s.topics) if (t.id === id) return t; return null; };
 import { h, icon, chip, statusChip, md, toast, modal, mindMap, timeline, srcLink, esc, pc } from '../ui.js';
 import * as G from '../gemini.js';
@@ -27,6 +54,7 @@ export function render([id]) {
   return { el, title: n.title, topic: id, ctx: 'topic:' + id, cleanup: unsub };
 }
 
+let quizN = 0;
 function build(id) {
   const n = node(id);
   const ds = displayStatus(id);
@@ -97,6 +125,7 @@ function build(id) {
   // ---- Gemini ----
   const out = h('div', { class: 'gem-out', 'aria-live': 'polite' });
   async function gem(kind, freeText) {
+    const nQ = quizN || 5; quizN = 0;
     if (!G.hasKey()) { out.replaceChildren(h('div', { class: 'hint' }, 'Add your own AI key in ', h('a', { href: '#/settings' }, 'Settings'), ' to use this. It stays on this device.')); out.scrollIntoView({ block: 'nearest' }); return; }
     out.replaceChildren(h('div', { class: 'muted' }, 'Asking the AI assistant…'));
     const ctx = G.topicContext(id);
@@ -110,13 +139,13 @@ function build(id) {
       }
       if (kind === 'quiz') {
         const subs = mt ? '\nSub-topics (study aid): ' + mt.subs.map(s => s.title).join('; ') : '';
-        let qs2 = [];
-        for (let attempt = 0; attempt < 2 && qs2.length < 3; attempt++) {
-          try { qs2 = G.cleanQuiz(await G.ask(ctx + subs + '\n\nWrite 5 multiple-choice questions at HCS Prelims level on this topic, each with exactly 4 options and one correct answer (answer = index 0-3). Vary difficulty. Give a one-line explanation and, in "verify", a reliable source to check it (NCERT book and chapter, Constitution article, official site).', { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 })); }
+        let qs2 = []; const lvl = levelFor(id), styleRef = await styleExamples(id);
+        for (let attempt = 0; attempt < 2 && qs2.length < Math.min(3, nQ); attempt++) {
+          try { qs2 = G.cleanQuiz(await G.ask(ctx + subs + styleRef + '\n\nWrite ' + nQ + ' multiple-choice questions on this topic for the HCS Prelims, each with exactly 4 options and one correct answer (answer = index 0-3). ' + LEVEL_PROMPT[lvl] + ' Set "level" to "' + lvl + '" unless a question is clearly easier or harder. Give a one-line explanation and, in "verify", a reliable source to check it (NCERT book and chapter, Constitution article, official site).', { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 })); }
           catch (e) { if (attempt) throw e; }
         }
         if (!qs2.length) throw new Error('The AI did not return usable questions. Try again.');
-        out.replaceChildren(inlineQuiz(id, qs2));
+        qs2.forEach(q => { q.level ||= lvl; }); out.replaceChildren(inlineQuiz(id, qs2));
         out.scrollIntoView({ block: 'nearest' });
       }
       if (kind === 'cards') {
@@ -148,17 +177,22 @@ function build(id) {
   const askBox = h('input', { placeholder: 'Ask anything about this topic', 'aria-label': 'Ask the AI assistant', onkeydown: e => { if (e.key === 'Enter' && askBox.value.trim()) gem('ask', askBox.value.trim()); } });
   const gemCard = h('section', { class: 'card' }, h('h2', {}, 'Study with the AI assistant'),
     h('p', { class: 'small muted' }, 'The AI sees where this topic sits in the syllabus' + (S.data.settings.geminiSendNotes ? ' and your notes on it' : '') + '. It can teach and suggest, but cannot change the syllabus or its order.'),
-    h('div', { class: 'row gap wrap' }, [['explain', 'Explain it'], ['quiz', 'Make questions'], ['cards', 'Make flashcards'], ['mnemonic', 'Mnemonics'], ['pyq', 'How it is asked']].map(([k, l]) => h('button', { class: 'btn2 sm', onclick: () => gem(k) }, l))),
+    levelPicker(id), h('div', { class: 'row gap wrap' }, [['explain', 'Explain it'], ['quiz', 'Make questions'], ['cards', 'Make flashcards'], ['mnemonic', 'Mnemonics'], ['pyq', 'How it is asked']].map(([k, l]) => h('button', { class: 'btn2 sm', onclick: () => gem(k) }, l))),
     h('div', { class: 'row gap' }, askBox, h('button', { class: 'btn sm', onclick: () => askBox.value.trim() && gem('ask', askBox.value.trim()) }, 'Ask')), out);
 
   // ---- Practice ----
   const practice = h('section', { class: 'card' }, h('h2', {}, 'Practice'),
+    (() => { const L = linkedPYQ(id), web = webQuizFor(id); return h('div', { class: 'stack' },
+      G.hasKey() ? h('div', { class: 'row gap wrap' }, h('b', { class: 'small' }, 'Make an exam-level set with AI: '), [10, 20].map(n => h('button', { class: 'btn2 sm', onclick: () => { quizN = n; gem('quiz'); } }, icon('spark', 14), ` ${n} questions`)), h('span', { class: 'small muted' }, `Level: ${LABEL[levelFor(id)]}`)) : null,
+      L.prelims.length ? h('div', { class: 'row gap wrap' }, h('a', { class: 'btn2 sm', href: '#/quiz/topicpyq/' + id }, `Past Prelims questions (${L.prelims.length})`), h('span', { class: 'small muted' }, 'HCS and UPSC Prelims 2026 from your file; no official answer key yet, so you mark them yourself.')) : null,
+      L.mains.length && !id.startsWith('mn-') ? h('details', {}, h('summary', {}, `Mains past questions on this (${L.mains.length})`), h('div', { class: 'list' }, L.mains.slice(0, 40).map(q => h('div', { class: 'list-row' }, h('span', { class: 'small' }, (q.hindi ? 'Hindi question, see your PDF p. ' + q.page : q.q.slice(0, 160) + (q.q.length > 160 ? '…' : ''))), h('span', { class: 'small muted' }, q.tag), h('a', { class: 'btn2 sm', href: '#/quiz/write/' + q.i }, 'Write answer')))), h('p', { class: 'small muted' }, 'Linked through the Mains topics that build on this one: ' + L.mtops.map(t => IDX.nodes[t].title).join(', ') + '.')) : null,
+      web.length ? h('details', {}, h('summary', {}, 'Practice on the web'), h('ul', { class: 'small' }, web.map(w => h('li', {}, h('a', { href: w.url, onclick: e => { e.preventDefault(); openReader(w.url, { title: w.label, topicId: id }); } }, w.label)))), h('p', { class: 'small muted' }, WEBQUIZ_NOTE)) : null); })(),
     h('div', { class: 'row gap wrap' },
       h('a', { class: 'btn', href: '#/quiz/' + id }, `Quiz (${qs.length})`),
       h('button', { class: 'btn2', onclick: () => cardForm(id) }, icon('plus', 16), ' Flashcard'),
       h('button', { class: 'btn2', onclick: () => mnemForm(id) }, icon('plus', 16), ' Mnemonic'),
       h('button', { class: 'btn2', onclick: () => questionForm(id) }, icon('plus', 16), ' Question')),
-    cards.length ? h('div', { class: 'small muted' }, `${cards.length} flashcards; ${cards.filter(c => (c.due || today()) <= today()).length} due. `, h('a', { href: '#/revision' }, 'Revise')) : null,
+    cards.length ? h('div', { class: 'small muted' }, `${cards.length} flashcards; ${cards.filter(c => (c.due || today()) <= today()).length} due. `, h('a', { href: '#/revision/' + id }, 'Revise this topic'), ' · ', h('a', { href: '#/revision/' + id + '/all' }, 'Practise all')) : null,
     mnems.length ? h('div', { class: 'mnems' }, mnems.map(m => h('div', { class: 'mnem' }, h('b', {}, m.text), h('div', { class: 'small' }, (m.items || []).join(' · '))))) : null);
 
   // ---- Notes ----
@@ -288,9 +322,9 @@ export function inlineQuiz(id, qs) {
     const done = answers.filter(a => a != null).length, right = answers.filter((a, i) => a === qs[i].answer).length;
     box.replaceChildren(h('div', { class: 'row between wrap' }, h('div', { class: 'ai-label' }, G.usedLabel() + ' quiz · made just now, not checked'), h('b', {}, `Score: ${right} / ${done}` + (done < qs.length ? ` (of ${qs.length})` : ''))),
       ...qs.map((q, i) => h('div', { class: 'iq' },
-        h('div', { class: 'iq-q' }, h('b', {}, (i + 1) + '. '), q.q),
+        h('div', { class: 'iq-q' }, h('b', {}, (i + 1) + '. '), q.q, ' ', levelChip(q.level)),
         h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (answers[i] != null ? (k === q.answer ? ' right' : k === answers[i] ? ' wrong' : '') : ''), disabled: answers[i] != null, onclick: () => {
-          answers[i] = k; S.data.attempts.push({ qid: 'g_' + i + '_' + Date.now(), topicId: id, correct: k === q.answer, at: Date.now(), gemini: true }); save(); if (answers.every(a => a != null)) setContext('topic:' + id); draw();
+          answers[i] = k; S.data.attempts.push({ qid: 'g_' + i + '_' + Date.now(), topicId: id, correct: k === q.answer, at: Date.now(), gemini: true, level: q.level || null }); save(); recordLevel(id, k === q.answer); if (k !== q.answer) addMistake({ source: 'ai', topicId: id, q: q.q, options: q.options, answer: q.answer, given: k, explain: q.explain, level: q.level }); if (answers.every(a => a != null)) setContext('topic:' + id); draw();
         } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
         answers[i] != null ? h('div', { class: 'explain' }, h('b', {}, answers[i] === q.answer ? 'Correct. ' : 'Not quite. '), q.explain, q.verify ? h('div', { class: 'small muted' }, 'Check against: ' + q.verify) : null,
           h('div', { class: 'row gap' }, saved.has(i) ? h('span', { class: 'chip ok' }, 'Saved to this topic') : h('button', { class: 'btn2 sm', onclick: () => { saveQ(q); saved.add(i); draw(); } }, 'Save to question bank'))) : null)),
@@ -298,7 +332,7 @@ export function inlineQuiz(id, qs) {
         h('button', { class: 'btn2 sm', onclick: () => { qs.forEach((q, i) => { if (!saved.has(i)) { saveQ(q); saved.add(i); } }); draw(); } }, 'Save all to question bank'), h('a', { class: 'btn2 sm', href: '#/revision' }, 'Revise now')) : null);
   };
   // saved without a full page redraw, so the quiz stays on screen
-  const saveQ = q => { S.data.questions.push({ id: uid(), topicId: id, q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'AI-made by ' + G.usedLabel() + ', unchecked (' + today() + ')' + (q.verify ? '; check: ' + q.verify : '') }, origin: 'gemini' }); save(); };
+  const saveQ = q => { S.data.questions.push({ id: uid(), topicId: id, level: q.level || null, q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'AI-made by ' + G.usedLabel() + ', unchecked (' + today() + ')' + (q.verify ? '; check: ' + q.verify : '') }, origin: 'gemini' }); save(); };
   draw();
   return box;
 }

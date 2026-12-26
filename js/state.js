@@ -166,12 +166,28 @@ export function mainsTopicCount(id) {
   return _mainsCount[id] || 0;
 }
 
-// Paper focus: before Prelims, GS Paper I matters most; after it, Mains. Changeable in Settings.
+// Exam phase (update 18): set by the Prelims and Mains dates, unless fixed in Settings.
+// Before Prelims the plan weights GS Paper I and CSAT and adds daily MCQ practice; after Prelims it weights Mains
+// and adds a daily timed answer and a weekly essay.
+export function phase() {
+  const s = S.data.settings, t = today();
+  if (s.focus === 'prelims' || s.focus === 'mains') return s.focus;
+  if (s.prelimsDate && s.prelimsDate >= t) return 'prelims';
+  if (s.prelimsDate && s.prelimsDate < t) return 'mains';
+  return 'prelims';
+}
+export function phaseInfo() {
+  const s = S.data.settings, t = today(), p = phase();
+  const dP = s.prelimsDate ? daysBetween(t, s.prelimsDate) : null, dM = s.mainsDate ? daysBetween(t, s.mainsDate) : null;
+  const final = p === 'prelims' ? dP != null && dP >= 0 && dP <= 60 : dM != null && dM >= 0 && dM <= 30;
+  return { phase: p, auto: !['prelims', 'mains'].includes(s.focus), dP, dM, final };
+}
+// Paper focus: before Prelims, GS Paper I matters most; after it, Mains.
 const FOCUS = { prelims: { pre: 0.6, csat: 0.2, mains: 0.2 }, mains: { pre: 0.25, csat: 0.05, mains: 0.7 } };
 export function topicWeight(id) {
   const sec = sectionOf(id), paper = paperOf(id);
   if (!sec || !paper) return 0;
-  const prior = (FOCUS[S.data.settings.focus] || FOCUS.prelims)[paper.id] ?? 0.2;
+  const prior = FOCUS[phase()][paper.id] ?? 0.2;
   if (paper.id === 'mains' && IDX.nodes[id].mains) { const tot = mainsQs('mains').length || 1; return prior * (mainsTopicCount(id) + 0.5) / (tot + 0.5 * topicsUnder('mains').length); }
   const tbl = weightTable(paper.id);
   if (!tbl.total) return prior / (topicsUnder(paper.id).length || 1);
@@ -264,8 +280,29 @@ export function buildPlan(budgetMin = S.data.settings.dailyMinutes) {
       why: (pre.length ? `Unlocked because you finished ${pre.slice(0, 2).join(' and ')}${pre.length > 2 ? ' and more' : ''}. ` : 'No prerequisites. ') + `Unlocks ${unlocks(t).length} topic${unlocks(t).length === 1 ? '' : 's'}.` });
     used += mins;
   }
+  phaseItems(items, budgetMin);
   const withB = budgetMin >= 120 ? addBreaks(items, budgetMin) : items;
   return { items: withB, used, breaks: withB.filter(i => i.type === 'break').reduce((a, i) => a + i.mins, 0), ready: cands.length };
+}
+function phaseItems(items, budgetMin) {
+  const P = phaseInfo(), day = Math.floor(Date.parse(today()) / 864e5), small = budgetMin < 90;
+  const put = it => { if (small) { const k = items.findLastIndex(i => i.type === 'study'); if (k >= 0) items.splice(k, 1); } items.push(it); };
+  if (P.phase === 'prelims') {
+    const csat = ['csat-num', 'csat-log', 'csat-int', 'csat-di', 'csat-dec', 'csat-gma'].filter(t => IDX.nodes[t]);
+    if (csat.length) put({ type: 'practice', id: csat[day % csat.length], href: '#/drill/' + csat[day % csat.length], mins: P.final ? 30 : 20, title: 'CSAT drill: ' + IDX.nodes[csat[day % csat.length]].title, why: 'Prelims phase: a short daily drill keeps speed up for the CSAT paper, which you must pass.' });
+    if (P.final) put({ type: 'practice', href: '#/quiz', mins: 45, title: 'Timed mock or past paper', why: `${P.dP} days to Prelims: one timed paper section a day from now on. Mistakes go to your notebook.` });
+  } else {
+    const done = new Set(IDX.topics.filter(t => t.startsWith('mn-') && st(t) !== 'todo'));
+    const gs = MAINS_Q.map((q, i) => ({ q, i })).filter(x => /^mn-gs/.test(x.q.topic) && x.q.q && x.q.q.length < 600);
+    const pool = gs.filter(x => done.has(x.q.topic)).length >= 10 ? gs.filter(x => done.has(x.q.topic)) : gs;
+    if (pool.length) { const x = pool[(day * 7919) % pool.length]; put({ type: 'write', href: '#/quiz/write/' + x.i, mins: 25, title: 'Write one Mains answer (timed)', why: 'Mains phase: one past question a day, written against the clock. Today: ' + x.q.q.slice(0, 90) + (x.q.q.length > 90 ? '…' : '') }); }
+    if (new Date().getDay() === 0 || P.final) {
+      const es = MAINS_Q.map((q, i) => ({ q, i })).filter(x => /^mn-(eng|hin)/.test(x.q.topic) && /essay/i.test((x.q.q || '') + (x.q.sub || '')));
+      if (es.length) { const x = es[(day * 31) % es.length]; put({ type: 'write', href: '#/quiz/write/' + x.i, mins: 60, title: 'Essay practice', why: P.final ? `${P.dM} days to Mains: an essay every day now.` : 'Mains phase: one full essay every Sunday.' }); }
+    }
+  }
+  const open = (S.data.mistakes || []).filter(m => !m.fixed).length;
+  if (open >= 5) items.push({ type: 'practice', href: '#/mistakes', mins: Math.min(20, 5 + open), title: `Retry ${Math.min(20, open)} mistakes`, why: `${open} wrong answers are waiting in your mistake notebook.` });
 }
 // Long days get breaks: 10 minutes after about 50 minutes of work, 30 minutes after every fourth block,
 // and a meal break after about 4 and 8.5 hours of work. Breaks are not counted as study time.

@@ -5,7 +5,7 @@ import { startTimer, setContext, timer, resumeTimer } from './timer.js';
 import { startNotifier } from './notify.js';
 
 const NAV = [
-  ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['explore', 'Explore syllabus', 'folder'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['revision', 'Revision', 'repeat'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['examples', 'Examples & quotes', 'quote'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],
+  ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['explore', 'Explore syllabus', 'folder'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['revision', 'Revision', 'repeat'], ['mistakes', 'Mistake notebook', 'mistake'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['examples', 'Examples & quotes', 'quote'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],
   ['EXPLORE', [['timeline', 'Timelines', 'clock'], ['earth', 'Earth lab', 'globe'], ['maps', 'Maps', 'map'], ['news', 'News', 'news'], ['tools', 'Tool library', 'tools']]],
   ['SETUP', [['settings', 'Settings', 'gear']]],
 ];
@@ -14,7 +14,7 @@ const VIEWS = {
   topic: () => import('./views/topic.js'), timer: () => import('./views/timer.js'), revision: () => import('./views/revision.js'),
   quiz: () => import('./views/quiz.js'), notes: () => import('./views/notes.js'), books: () => import('./views/books.js'),
   progress: () => import('./views/progress.js'), timeline: () => import('./views/timeline.js'), earth: () => import('./views/earth.js'),
-  maps: () => import('./views/maps.js'), drill: () => import('./views/drill.js'), examples: () => import('./views/examples.js'), news: () => import('./views/news.js'), tools: () => import('./views/tools.js'), settings: () => import('./views/settings.js'),
+  maps: () => import('./views/maps.js'), drill: () => import('./views/drill.js'), examples: () => import('./views/examples.js'), mistakes: () => import('./views/mistakes.js'), news: () => import('./views/news.js'), tools: () => import('./views/tools.js'), settings: () => import('./views/settings.js'),
 };
 
 let current = { name: null, cleanup: null, topic: null };

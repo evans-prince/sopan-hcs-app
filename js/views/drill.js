@@ -1,7 +1,9 @@
 import { S, IDX, change } from '../state.js';
+import { addMistake } from '../mistakes.js';
 import { h, icon, chip, toast } from '../ui.js';
 import * as C from '../csatgen.js';
 import * as G from '../gemini.js';
+import { levelFor, levelChip, levelPicker, recordLevel, LABEL } from '../levels.js';
 
 // Practice-first drills (update 14). A practice-first topic opens here: questions straight away, a timer, a hint
 // on request, the worked solution after each answer, and the method card only when stuck or after a wrong answer.
@@ -19,11 +21,11 @@ export function suggest(types) {
   for (const t of types) { const s = stats(t), acc = s.right / s.n, slow = Math.max(0, s.secs / s.n / C.typeInfo(t).target - 1); const sc = (1 - acc) * 2 + slow; if (sc > score) { score = sc; best = t; } }
   return best;
 }
-function record(t, ok, secs) {
+function record(t, ok, secs, level) {
   change(d => {
     const all = d.drill || {}, s = all[t] || { n: 0, right: 0, secs: 0 };
     all[t] = { n: s.n + 1, right: s.right + (ok ? 1 : 0), secs: s.secs + Math.min(secs, 600) }; d.drill = all;
-    (d.drillLog ||= []).push({ t, ok, secs: Math.round(secs), at: Date.now() }); if (d.drillLog.length > 500) d.drillLog.splice(0, d.drillLog.length - 500);
+    (d.drillLog ||= []).push({ t, ok, secs: Math.round(secs), at: Date.now(), level: level || null }); if (d.drillLog.length > 500) d.drillLog.splice(0, d.drillLog.length - 500);
   });
 }
 
@@ -66,7 +68,7 @@ export function render([id, type]) {
         if (ok === null) return;
       }
       cur = aiQueue.shift();
-    } else cur = C.makeQuestion(t);
+    } else cur = C.makeQuestionAt(t, levelFor(id));
     show();
   }
 
@@ -77,7 +79,7 @@ export function render([id, type]) {
     function answer(o, btn) {
       if (done) return; done = true; const secs = stopClock(), ok = o === q.ans;
       btn.classList.add(ok ? 'right' : 'wrong'); [...opts.children].forEach(b => { if (b.textContent === q.ans) b.classList.add('right'); b.disabled = true; });
-      record(q.type, ok, secs);
+      record(q.type, ok, secs, q.level); if (!q.ai) recordLevel(id, ok); if (!ok) addMistake({ source: 'drill', topicId: IDX.nodes[id] ? id : null, q: (q.passage ? q.passage.slice(0, 600) + '\n\n' : '') + q.q, options: q.opts, answer: q.opts.indexOf(q.ans), given: q.opts.indexOf(o), explain: q.steps.filter(Boolean).join(' '), level: q.level });
       extra.replaceChildren(
         h('p', { class: ok ? 'good-text' : 'warn-text' }, ok ? `Right, in ${Math.round(secs)} s` : `Not quite. The answer is ${q.ans}.`, h('span', { class: 'small muted' }, ` Target about ${info.target} s.`)),
         h('div', { class: 'worked' }, h('b', {}, q.ai ? 'Why' : 'Worked solution'), h('ol', {}, q.steps.filter(Boolean).map(s => h('li', {}, s)))),
@@ -86,7 +88,7 @@ export function render([id, type]) {
       drawSide();
     }
     stage.replaceChildren(
-      h('div', { class: 'row between wrap' }, h('div', { class: 'k' }, info.label), h('div', { class: 'row gap' }, clock)),
+      h('div', { class: 'row between wrap' }, h('div', { class: 'k' }, info.label), h('div', { class: 'row gap' }, levelChip(q.level), clock)),
       q.ai ? h('p', { class: 'small warn-text' }, 'AI-made question' + (q.by ? ' (' + q.by + ')' : '') + '. The AI can be wrong: check the explanation against the passage before trusting it.') : null,
       q.passage ? h('div', { class: 'passage' }, q.passage) : null,
       q.table ? tableEl(q.table) : null,
@@ -106,6 +108,7 @@ export function render([id, type]) {
         h('table', { class: 'drill-stats' }, h('thead', {}, h('tr', {}, h('th', {}, 'Type'), h('th', {}, 'Done'), h('th', {}, 'Right'), h('th', {}, 'Avg time'))),
           h('tbody', {}, types.map(t => { const s = stats(t); return h('tr', { class: t === sug ? 'sug' : '' }, h('td', {}, C.typeInfo(t).label), h('td', {}, s.n), h('td', {}, s.n ? Math.round(100 * s.right / s.n) + '%' : '–'), h('td', {}, s.n ? Math.round(s.secs / s.n) + ' s' : '–')); }))),
         h('p', { class: 'small muted' }, 'Suggested next: the type you have tried least (under 3 questions), otherwise the one with the lowest accuracy or furthest over its target time.')),
+      h('section', { class: 'card' }, h('h2', {}, 'Difficulty'), levelPicker(id, () => { drawSide(); }), h('p', { class: 'small muted' }, 'Basic and Moderate are one-step questions. Exam level and Tough add multi-step ones like the real CSAT paper (successive changes, relative speed, work left after someone leaves, mixtures, two-row data tables, interleaved series, clock hands, remainders). Adapting: 3 right in a row moves you up a level, 2 wrong in a row moves you down.')),
       h('section', { class: 'card' }, h('h2', {}, 'How these questions are made'),
         h('p', { class: 'small' }, 'Number questions are built from random numbers with the answer worked out in code, so they never run out and the answer is always right. Reading, decision-making and statement-reasoning questions are made by the AI with your own key and are labelled AI-made.'),
         h('p', { class: 'small muted' }, 'Your past-paper file has HCS and UPSC Prelims GS questions but no CSAT paper, so no real CSAT questions are included yet. Add CSAT past papers in Quiz > Past year questions and they will show in the topic\'s quiz.')));

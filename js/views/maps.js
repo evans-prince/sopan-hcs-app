@@ -1,4 +1,5 @@
 import { S, change, IDX, uid, today } from '../state.js';
+import { addMistake } from '../mistakes.js';
 import { MAP_SETS } from '../data/content.js';
 import { SETS } from '../data/mapsets.js';
 import { TOOLS } from '../data/tools.js';
@@ -103,6 +104,7 @@ export function render() {
     drawPanel();
   };
   const miss = p => {
+    addMistake({ source: 'map', topicId: IDX.nodes[p.set.topic] ? p.set.topic : null, q: (quiz === 'name' ? 'Name the place shown on the map' : 'Where is ' + p.name + '?') + ' (' + p.set.title + ')', answerText: p.name + ' · near ' + p.ll[0].toFixed(2) + '°N, ' + p.ll[1].toFixed(2) + '°E', explain: 'Practise it again in Maps.' });
     if (!S.data.settings.mapMissCards) return;
     const front = `Map: where is ${p.name}?`;
     if (S.data.cards.some(c => c.front === front)) return;
@@ -142,6 +144,7 @@ export function render() {
           [...e.currentTarget.parentNode.children].forEach(b => { if (b.textContent === it.ans) b.classList.add('right'); });
           layer?.clearLayers(); const g = draw1(it.place, '#0F8A6A', it.place.name, true); if (it.place.kind !== 'point' && g.getBounds) map.fitBounds(g.getBounds(), { padding: [30, 30], maxZoom: 8 }); else map?.setView(it.place.ll, 6);
           panel.append(h('p', { class: 'small' }, ok ? 'Right. ' : 'Answer: ' + it.ans + '. ', it.why || ''), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: next }, queue.length ? 'Next' : 'See score'), h('button', { class: 'link-btn small', onclick: () => focusOn(it.place) }, 'See all facts')));
+          if (!ok) addMistake({ source: 'map', topicId: IDX.nodes[it.place.set.topic] ? it.place.set.topic : null, q: it.q, options: it.opts, answer: it.opts.indexOf(it.ans), given: it.opts.indexOf(o), explain: it.why || '' });
           if (!ok && S.data.settings.mapMissCards) { const front = it.q; if (!S.data.cards.some(c => c.front === front)) { const inf = infoFor(it.place); change(d => d.cards.push({ id: uid(), topicId: IDX.nodes[it.place.set.topic] ? it.place.set.topic : null, front, back: it.ans + (it.why ? '. ' + it.why : ''), src: { label: 'Map facts: Wikipedia, ' + (inf?.wiki || '').replace(/_/g, ' ') + ' (copy dated ' + (inf?.checked || '') + ')', url: inf ? 'https://en.wikipedia.org/wiki/' + inf.wiki : undefined }, due: today() })); } }
         } }, o))), h('button', { class: 'link-btn small', onclick: learn }, 'Stop'));
     }

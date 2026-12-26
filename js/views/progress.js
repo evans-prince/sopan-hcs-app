@@ -1,4 +1,5 @@
 import { S, IDX, papers, topicsUnder, coverage, weightTable, mainsWeightTable, accuracy, topicSeconds, fmt, today, addDays, st, isDone } from '../state.js';
+import { LEVELS, LABEL, levelOf } from '../levels.js';
 import { h, ring, bars, chip, pc } from '../ui.js';
 
 export function render() {
@@ -34,6 +35,11 @@ export function render() {
         h('section', { class: 'card' }, h('h2', {}, 'Coverage by subject'), bars(secs.map(s => ({ label: IDX.nodes[s].title, value: coverage(topicsUnder(s)), display: pc(coverage(topicsUnder(s))) + '', href: '#/syllabus/' + s })), { max: 1 })),
         h('section', { class: 'card' }, h('h2', {}, 'Time by subject'), secTime.some(x => x.v) ? bars(secTime.filter(x => x.v).sort((a, b) => b.v - a.v).map(x => ({ label: IDX.nodes[x.s].title, value: x.v, display: fmt(x.v) }))) : h('p', { class: 'muted' }, 'No topic time recorded in this period.'))),
       h('section', { class: 'card' }, h('h2', {}, 'Quiz accuracy by subject'), secAcc.some(x => x.n) ? bars(secAcc.filter(x => x.n).map(x => ({ label: IDX.nodes[x.s].title + ` (${x.n})`, value: x.pct, display: pc(x.pct) + '', color: x.pct < 0.6 ? '#C23B5A' : x.pct < 0.8 ? '#B5651D' : '#0F8A6A' })), { max: 1 }) : h('p', { class: 'muted' }, 'Take a quiz to see accuracy here.')),
+      (() => { const qById = Object.fromEntries(S.data.questions.map(q => [q.id, q])); const lv = a => a.level || (qById[a.qid] ? levelOf(qById[a.qid]) : null);
+        const dl = (S.data.drillLog || []).map(x => ({ correct: x.ok, level: x.level }));
+        const rows = LEVELS.map(l => { const at = [...S.data.attempts.filter(a => lv(a) === l), ...dl.filter(a => a.level === l)]; return { l, n: at.length, pct: at.length ? at.filter(a => a.correct).length / at.length : 0 }; });
+        return h('section', { class: 'card' }, h('h2', {}, 'Accuracy by difficulty'), rows.some(r => r.n) ? bars(rows.filter(r => r.n).map(r => ({ label: LABEL[r.l] + ` (${r.n})`, value: r.pct, display: pc(r.pct) + '', color: r.pct < 0.6 ? '#C23B5A' : r.pct < 0.8 ? '#B5651D' : '#0F8A6A' })), { max: 1 }) : h('p', { class: 'muted' }, 'Answers with a difficulty level show here: AI questions, CSAT drills, past papers and starter questions.'),
+          h('p', { class: 'small muted' }, 'Aim for 70% or more at Exam level before the real paper. Questions you added yourself have no level.')); })(),
       h('section', { class: 'card' }, h('h2', {}, 'Mock tests and subject quizzes'),
         [...(S.data.mocks || []), ...(S.data.subjectRuns || [])].sort((a, b) => b.at - a.at).slice(0, 10).map(r => h('div', { class: 'list-row' }, h('span', {}, r.title), h('span', { class: 'small muted' }, new Date(r.at).toLocaleDateString()), h('span', { class: 'chip ' + (r.known && r.right / r.known < 0.6 ? 'warn' : 'ok') }, r.known ? `${r.right}/${r.known} (${pc(r.right / r.known)})` : 'unmarked'), h('span', { class: 'small muted' }, fmt(r.secs)))),
         (S.data.mocks || []).length + (S.data.subjectRuns || []).length ? null : h('p', { class: 'muted' }, 'No mocks or subject quizzes yet. ', h('a', { href: '#/quiz/mock' }, 'Take a mock'))),

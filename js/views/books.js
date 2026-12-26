@@ -4,7 +4,7 @@ import { h, icon, chip, toast, modal, confirmBox } from '../ui.js';
 import { openPdf } from '../pdfview.js';
 import { topicPicker } from './notes.js';
 import { setContext, timer } from '../timer.js';
-import { ncertBooks, FREE_OFFICIAL, TO_BUY } from '../data/library.js';
+import { ncertBooks, FREE_OFFICIAL } from '../data/library.js';
 import { openReader } from '../reader.js';
 
 const FREE = [
@@ -125,8 +125,6 @@ function starter(draw) {
     h('div', { class: 'list' }, FREE_OFFICIAL.filter(x => !removed.includes(x.id)).map(x => h('div', { class: 'list-row lib-ch' },
       h('div', {}, h('a', { href: x.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(x.url, { title: x.title, topicId: x.topics[0] }); } }, x.title), h('div', { class: 'small muted' }, x.source + ' · checked ' + x.checked + ' · For: ', topicLinks(x.topics))),
       h('div', { class: 'row gap' }, have(x.url) ? h('span', { class: 'chip ok' }, 'In your books') : h('button', { class: 'btn2 sm', onclick: () => add(x.title, x.url, x.topics) }, 'Add to my books'), h('button', { class: 'link-btn small', 'aria-label': 'Remove from starter list', onclick: () => hideOne(x.id) }, '×'))))),
-    h('div', { class: 'k' }, 'Recommended to buy'),
-    h('p', { class: 'small muted' }, 'Standard books many candidates use. Buy them from the publisher or a bookshop; the app does not link to copies online.'),
-    h('ul', { class: 'small' }, TO_BUY.map(x => h('li', {}, h('b', {}, x.title), ' (' + x.publisher + ')', x.topics.length ? [' · for ', topicLinks(x.topics)] : null))),
+    h('p', { class: 'small muted' }, 'Only free books from official sources are listed. Paid, copyrighted books are left out, and the app never links to copies of them online. If you own an ebook or PDF, add it with "Add a PDF".'),
     removed.length ? h('button', { class: 'link-btn small', onclick: () => { change(d => { d.settings.starterRemoved = []; }); draw(); } }, `Bring back ${removed.length} removed item${removed.length === 1 ? '' : 's'}`) : null);
 }

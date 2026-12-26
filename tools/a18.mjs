@@ -1,0 +1,32 @@
+import 'fake-indexeddb/auto';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+const APP = process.argv[2];
+const dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8'), { url: 'http://localhost/#/today', pretendToBeVisual: true });
+const w = dom.window; const errors = [];
+for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
+globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = () => {}; globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
+globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Tiny Leaflet stand-in so the practice flow can run without a browser.
+const layerObj = () => { const o = { addTo(m) { m?._added?.push?.(o); return o; }, on() { return o; }, setUrl() {}, bringToBack() {}, setStyle() { return o; }, bindTooltip() { return o; }, getBounds() { return {}; }, clearLayers() {} }; return o; };
+let clickHandler; const map = { setView() { return map; }, fitBounds() {}, getZoom() { return 4; }, on(ev, f) { if (ev === 'click') clickHandler = f; }, hasLayer() { return false; }, removeLayer() {}, invalidateSize() {}, remove() {}, _added: [] };
+await import(APP + '/js/app.js'); await sleep(700);
+const st = await import(APP + '/js/state.js'); w.document.querySelector('.modal-foot button')?.click(); await sleep(100);
+const doc = w.document;
+const T = await import(APP + '/js/views/topic.js');
+const { IDX } = await import(APP + '/js/state.js');
+let rows = [];
+for (const t of IDX.topics) { const L = T.linkedPYQ(t); rows.push([t, L.mains.length, L.prelims.length]); }
+const pre = rows.filter(r => !r[0].startsWith('mn-'));
+console.log('A prelims-side topics:', pre.length, '| with Mains Qs:', pre.filter(r => r[1]).length, '| with Prelims PYQs:', pre.filter(r => r[2]).length);
+console.log('  samples:', pre.slice(0, 12).map(r => r.join(':')).join('  '));
+console.log('  none:', pre.filter(r => !r[1] && !r[2]).map(r => r[0]).join(' '));
+w.location.hash = '#/topic/pol-2'; await sleep(400);
+const prac = [...doc.querySelectorAll('section.card')].find(s => s.querySelector('h2')?.textContent === 'Practice');
+console.log('B practice card:', prac?.textContent.slice(0, 300));
+[...prac.querySelectorAll('a')].find(a => a.textContent.startsWith('Past Prelims'))?.click(); await sleep(10);
+w.location.hash = '#/quiz/topicpyq/his-anc3'; await sleep(500); console.log('C topic pyq runner:', doc.querySelector('.exam-bar')?.textContent.slice(0, 120), '| q:', doc.querySelector('.quiz-card h2.q')?.textContent.slice(0, 80));
+console.log('errors', errors.length, errors.slice(0, 3));
+process.exit(0);

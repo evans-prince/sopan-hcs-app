@@ -1,3 +1,4 @@
+import { phaseInfo } from '../state.js';
 import { S, buildPlan, change, today, timeDay, fmt, coverage, IDX, topicsUnder, papers, cardsDue, daysBetween, weightTable, st, prompts, sectionOf, secondsFor } from '../state.js';
 import { h, icon, chip, ring, bars, pc } from '../ui.js';
 
@@ -11,9 +12,16 @@ export function render() {
   const byKind = {};
   for (const [k, v] of Object.entries(td.ctx)) { const kind = k.split(':')[0]; const t = k.split(':')[1]; const label = kind === 'topic' && IDX.nodes[t] ? sectionOf(t).title : { quiz: 'Quizzes', revision: 'Revision', book: 'Books', tool: 'Visual tools', topic: 'Topics' }[kind] || kind; byKind[label] = (byKind[label] || 0) + v; }
 
-  const icons = { study: 'book', revise: 'repeat', review: 'repeat', quiz: 'quiz' };
-  const hrefs = it => it.type === 'revise' ? '#/revision' : it.type === 'quiz' ? '#/quiz/' + it.id : '#/topic/' + it.id;
-  const cta = { study: 'Start', revise: 'Revise now', review: 'Review now', quiz: 'Take quiz' };
+  const icons = { study: 'book', revise: 'repeat', review: 'repeat', quiz: 'quiz', practice: 'quiz', write: 'note' };
+  const hrefs = it => it.href || (it.type === 'revise' ? '#/revision' : it.type === 'quiz' ? '#/quiz/' + it.id : '#/topic/' + it.id);
+  const cta = { study: 'Start', revise: 'Revise now', review: 'Review now', quiz: 'Take quiz', practice: 'Start', write: 'Start writing' };
+  const P = phaseInfo();
+  const cd = (label, d) => h('div', { class: 'cd' }, h('b', {}, d == null ? '–' : d < 0 ? 'Done' : d), h('small', {}, d == null ? label + ': set the date' : d < 0 ? label : (d === 1 ? 'day' : 'days') + ' to ' + label));
+  const phaseCard = h('section', { class: 'card phase-card' },
+    h('div', { class: 'row between wrap gap' }, h('div', {}, h('div', { class: 'k' }, (P.auto ? 'Mode from your dates' : 'Mode fixed in Settings')), h('h2', {}, P.phase === 'prelims' ? (P.final ? 'Prelims: final stretch' : 'Prelims mode') : (P.final ? 'Mains: final stretch' : 'Mains mode'))),
+      h('div', { class: 'row gap' }, cd('Prelims', P.dP), cd('Mains', P.dM))),
+    h('p', { class: 'small muted' }, P.phase === 'prelims' ? 'The plan weights GS Paper I and CSAT, and adds a daily CSAT drill' + (P.final ? ' and a timed mock or past paper every day.' : '. In the last 60 days it adds a timed paper every day.') : 'The plan weights the Mains papers, and adds one timed answer a day and an essay every Sunday' + (P.final ? ', and an essay every day in the last 30 days.' : '.')),
+    (!s.prelimsDate || !s.mainsDate) ? h('a', { class: 'small', href: '#/settings' }, 'Set your exam dates in Settings') : null);
   const skip = id => change(d => { d.plan = d.plan?.day === today() ? d.plan : { day: today(), skipped: [] }; d.plan.skipped.push(id); });
 
   const allTopics = papers().flatMap(p => topicsUnder(p.id));
@@ -26,6 +34,7 @@ export function render() {
       h('div', {}, h('div', { class: 'k' }, dateStr + (dd != null ? ` · ${dd} days to Prelims` : '')),
         h('h1', {}, s.name ? `Good to see you, ${s.name}` : "Today's plan"),
         h('p', { class: 'muted' }, 'Picked from the dependency map: only topics whose prerequisites are done, ranked by exam weight and what each unlocks, plus revision and quizzes that are due.'))),
+    phaseCard,
     noProgress ? h('div', { class: 'card hint' }, h('b', {}, 'Getting started'), h('p', {}, 'Mark the topics you have already finished in the Syllabus tracker. The plan then picks up from where you are. Set your Prelims date and daily time in Settings.'),
       h('div', { class: 'row gap' }, h('a', { class: 'btn', href: '#/syllabus' }, 'Open the syllabus'), h('a', { class: 'btn2', href: '#/settings' }, 'Settings'))) : null,
     h('div', { class: 'grid-today' },
