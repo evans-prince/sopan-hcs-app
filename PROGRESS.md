@@ -124,6 +124,14 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - "Ask the AI": This week's HCS current affairs (Google Search with a billing Gemini key, showing only links from the search; otherwise things to look up, never stated as news). Saved news items: explain for HCS, 5 questions (clickable), add to notes, suggest tags. Saving a pasted link to topics works as before.
 - sw.js -> sopan-v18. Update 12 files: js/views/news.js, sw.js, PROGRESS.md, tools/news12.mjs.
 
+## Update 13 (26 Dec) - Maps that teach
+- Index like a book's: in Learn mode the panel lists every feature of the chosen geography and set, grouped by set and sorted A to Z, with a search box. Picking one shows only that feature (others greyed), zooms to it and opens its detail card with Previous / Next. Tapping a feature on the map does the same. "Back to all" returns to everything.
+- Detail cards (js/mapteach.js, data in js/data/mapinfo.js built by tools/build_mapinfo.py from tools/mapinfo.json): 81 features so far: all 29 India rivers (source, mouth, length, states, countries, left and right tributaries, dams, cities, facts), the 9 lakes and reservoirs (type, river, dam, where, Ramsar), 13 peaks and the Khyber Pass (height, range, where, connects), 12 ports (state, coast, major or not), 13 airports (city, state, IATA code), and the Siwalik and Aravalli hills. Every card links its Wikipedia article and the date of the copy read. Fields not stated are left out. Rivers show a source-end and mouth-end marker; which end is the source comes from the facts (tools/build_mapinfo.py SRC_END), so positions are approximate.
+- World sets and India regions and seas have the index and focus, but their cards say facts are not checked yet (planned).
+- New practice: "Questions from the facts" (up to 15 a round): which river rises at, where it ends, which river a dam or city is on, tributary of which river, which reservoir is on which river, range and height of peaks, state of a port or airport, airport codes. Wrong answers show the correct one and the fact, zoom to the feature, and (if the box is ticked) go to flashcards with the Wikipedia source. Map-tap and name-the-marker rounds now offer "Learn about it".
+- sw.js -> sopan-v19 (adds js/mapteach.js, js/data/mapinfo.js). Update 13 files: js/views/maps.js, js/mapteach.js, js/data/mapinfo.js, css/app.css, sw.js, PROGRESS.md, tools/build_mapinfo.py, tools/mapinfo.json, tools/mi_add.py, tools/maps13.mjs.
+- Queued: update 14 practice-first mode for CSAT (generated questions with computed answers); update 15 Examples & quotes for Mains (verified bank by topic, person, GS paper; AI-suggested items labelled); world map facts.
+
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
 2. Ask Prince where to host. Then check on iPad/Mac/phone and fix layout issues.

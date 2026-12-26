@@ -3,6 +3,7 @@ import { MAP_SETS } from '../data/content.js';
 import { SETS } from '../data/mapsets.js';
 import { TOOLS } from '../data/tools.js';
 import { h, icon, toast } from '../ui.js';
+import { infoFor, card, riverEnds, factQuestions, hasInfo } from '../mapteach.js';
 
 // Map practice (update 7): Haryana, India and world sets. Points, rivers (lines) and regions (areas) from
 // Natural Earth (public domain); Haryana cities from the app's own list. Learn on a labelled map, practise on a
@@ -41,6 +42,7 @@ export function render() {
   const panel = h('div', { class: 'map-panel' });
   const pickers = h('div', {});
   let map, mode = 'learn', quiz = 'tap', queue = [], cur = null, score = 0, total = 0, layer, labelled, blank, answered = false;
+  let focus = null, q = ''; // the one feature being studied, and the index search text
   const best = () => S.data.mapBest || {};
   const sets = () => ALL_SETS.filter(s => (scope === 'all' || s.scope === scope) && (!chosen || s.id === chosen));
   const places = () => sets().flatMap(s => s.places.map(p => ({ ...p, set: s })));
@@ -56,12 +58,43 @@ export function render() {
     return g;
   };
   const view = () => { const sc = SCOPES[scope]; map?.setView(sc.center, sc.zoom); };
-  const learn = () => { mode = 'learn'; base('labelled'); layer?.clearLayers(); if (layer) places().forEach(p => draw1(p, p.kind === 'area' ? '#6B47B8' : '#1F5FBF', p.name)); drawPanel(); };
-  const start = q => { quiz = q; base('blank'); view(); mode = 'quiz'; queue = places().sort(() => Math.random() - .5).slice(0, 20); total = queue.length; score = 0; next(); };
+  const learn = () => { mode = 'learn'; focus = null; base('labelled'); layer?.clearLayers(); if (layer) places().forEach(p => draw1(p, p.kind === 'area' ? '#6B47B8' : '#1F5FBF', p.name).on('click', () => focusOn(p))); drawPanel(); };
+  const sorted = () => places().sort((a, b) => a.set.title.localeCompare(b.set.title) || a.name.localeCompare(b.name));
+  // Study one feature: show only it, zoom to it, mark a river's source and mouth, and show its detail card.
+  const focusOn = p => {
+    mode = 'focus'; focus = p; base('labelled'); if (!layer) { drawPanel(); return; }
+    layer.clearLayers();
+    places().filter(o => o.set.id === p.set.id && o.name !== p.name).forEach(o => draw1(o, '#B8C2CC', o.name).setStyle?.({ opacity: .45, fillOpacity: .05 }));
+    const g = draw1(p, '#C23B5A', p.name, true); if (p.kind === 'line') g.setStyle({ weight: 6 });
+    const ends = riverEnds(p, infoFor(p)), L = window.L;
+    if (ends) { L.circleMarker(ends.src, { radius: 8, color: '#0F8A6A', fillOpacity: .9 }).bindTooltip('Source end', { direction: 'top' }).addTo(layer); L.circleMarker(ends.mouth, { radius: 8, color: '#1F5FBF', fillOpacity: .9 }).bindTooltip('Mouth end', { direction: 'top' }).addTo(layer); }
+    if (p.kind !== 'point' && g.getBounds) map.fitBounds(g.getBounds(), { padding: [30, 30], maxZoom: 9 }); else map.setView(p.ll, Math.max(SCOPES[scope].zoom + 2, 6));
+    drawPanel();
+  };
+  const step = d => { const all = sorted(), i = all.findIndex(o => o.name === focus.name && o.set.id === focus.set.id); focusOn(all[(i + d + all.length) % all.length]); };
+  const topicLink = p => { const t = p.topic && IDX.nodes[p.topic] ? p.topic : IDX.nodes[p.set.topic] ? p.set.topic : null; return t ? h('a', { class: 'small', href: '#/topic/' + t }, 'Study: ' + IDX.nodes[t].title) : null; };
+  const indexBox = () => {
+    const listEl = h('div', { class: 'feat-index' });
+    const fill = () => {
+      const qq = q.trim().toLowerCase(), groups = {};
+      sorted().filter(p => !qq || p.name.toLowerCase().includes(qq) || p.set.title.toLowerCase().includes(qq)).forEach(p => (groups[p.set.title] ||= []).push(p));
+      listEl.replaceChildren(...Object.entries(groups).flatMap(([t, ps]) => [h('div', { class: 'k' }, t), ...ps.map(p => h('button', { class: 'feat-item', onclick: () => focusOn(p) }, p.name, hasInfo(p) ? h('span', { class: 'small muted' }, ' · details') : null))]));
+      if (!listEl.childNodes.length) listEl.append(h('p', { class: 'small muted' }, 'Nothing matches.'));
+    };
+    const inp = h('input', { type: 'search', placeholder: 'Find a river, lake, peak, port…', value: q, 'aria-label': 'Find a feature', oninput: e => { q = e.target.value; fill(); } });
+    fill(); return h('div', { class: 'feat-wrap' }, h('b', { class: 'small' }, 'Index: pick one to study it'), inp, listEl);
+  };
+  const start = kind => {
+    quiz = kind; mode = 'quiz'; score = 0;
+    if (kind === 'facts') { base('labelled'); queue = factQuestions(places()).slice(0, 15); }
+    else { base('blank'); view(); queue = places().sort(() => Math.random() - .5).slice(0, 20); }
+    total = queue.length; next();
+  };
   const next = () => {
     layer?.clearLayers(); answered = false;
     cur = queue.shift();
     if (!cur) { mode = 'done'; const pct = +(100 * score / Math.max(1, total)).toFixed(2); change(d => { d.mapBest = { ...(d.mapBest || {}), [key()]: Math.max(pct, d.mapBest?.[key()] || 0) }; }); drawPanel(); return; }
+    if (quiz === 'facts') { drawPanel(); return; }
     if (quiz === 'name') { const g = draw1(cur, '#C23B5A'); if (cur.kind !== 'point' && g.getBounds) map.fitBounds(g.getBounds(), { maxZoom: SCOPES[scope].zoom + 2, padding: [30, 30] }); else map.setView(cur.ll, Math.max(map.getZoom(), SCOPES[scope].zoom)); }
     drawPanel();
   };
@@ -79,6 +112,7 @@ export function render() {
     panel.replaceChildren(h('h3', {}, ok ? 'Right' : extra || 'Here it is'), h('p', {}, cur.name, h('span', { class: 'small muted' }, ' · ' + cur.set.title)),
       cur.topic && IDX.nodes[cur.topic] ? h('a', { class: 'small', href: '#/topic/' + cur.topic }, 'Topic: ' + IDX.nodes[cur.topic].title) : IDX.nodes[cur.set.topic] ? h('a', { class: 'small', href: '#/topic/' + cur.set.topic }, 'Study: ' + IDX.nodes[cur.set.topic].title) : null,
       !ok && S.data.settings.mapMissCards ? h('p', { class: 'small muted' }, 'Added to your flashcards for revision.') : null,
+      h('button', { class: 'link-btn small', onclick: () => focusOn(cur) }, hasInfo(cur) ? 'Learn about it' : 'Show it on its own'),
       h('button', { class: 'btn', onclick: next }, queue.length ? 'Next' : 'See score'));
   };
   const tapAnswer = ll => {
@@ -90,10 +124,23 @@ export function render() {
   const drawPanel = () => {
     const n = places().length, b = best()[key()];
     if (mode === 'learn') panel.replaceChildren(h('h3', {}, 'Learn'), h('p', { class: 'small' }, `${n} ${n === 1 ? 'feature is' : 'features are'} on the map. Tap or hover to see names. Then practise on a map with no names.`),
-      h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', disabled: !n, onclick: () => start('tap') }, 'Tap where it is'), h('button', { class: 'btn2', disabled: n < 4, onclick: () => start('name') }, 'Name this marker')),
+      h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', disabled: !n, onclick: () => start('tap') }, 'Tap where it is'), h('button', { class: 'btn2', disabled: n < 4, onclick: () => start('name') }, 'Name this marker'), h('button', { class: 'btn2', disabled: factQuestions(places()).length < 3, onclick: () => start('facts') }, 'Questions from the facts')),
       h('label', { class: 'inline small' }, h('input', { type: 'checkbox', checked: !!S.data.settings.mapMissCards, onchange: e => change(d => { d.settings.mapMissCards = e.target.checked; }) }), ' Put places I miss into flashcards'),
       h('p', { class: 'small muted' }, `A tap within ${SCOPES[scope].ok} km of the place, river or area counts as right. Up to 20 questions a round.`),
-      b != null ? h('p', { class: 'small muted' }, `Best for this choice: ${Number(b).toFixed(2)}%`) : null);
+      b != null ? h('p', { class: 'small muted' }, `Best for this choice: ${Number(b).toFixed(2)}%`) : null, indexBox());
+    if (mode === 'focus') panel.replaceChildren(card(focus, infoFor(focus), { onBack: learn, onPrev: () => step(-1), onNext: () => step(1), topicLink: topicLink(focus) }));
+    if (mode === 'quiz' && quiz === 'facts') {
+      const it = cur; let done = false;
+      panel.replaceChildren(h('div', { class: 'k' }, `${total - queue.length} of ${total} · score ${score}`), h('h3', {}, it.q),
+        h('div', { class: 'opt-list' }, it.opts.map(o => h('button', { class: 'opt', onclick: e => {
+          if (done) return; done = true; const ok = o === it.ans; if (ok) score++;
+          e.currentTarget.classList.add(ok ? 'right' : 'wrong');
+          [...e.currentTarget.parentNode.children].forEach(b => { if (b.textContent === it.ans) b.classList.add('right'); });
+          layer?.clearLayers(); const g = draw1(it.place, '#0F8A6A', it.place.name, true); if (it.place.kind !== 'point' && g.getBounds) map.fitBounds(g.getBounds(), { padding: [30, 30], maxZoom: 8 }); else map?.setView(it.place.ll, 6);
+          panel.append(h('p', { class: 'small' }, ok ? 'Right. ' : 'Answer: ' + it.ans + '. ', it.why || ''), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: next }, queue.length ? 'Next' : 'See score'), h('button', { class: 'link-btn small', onclick: () => focusOn(it.place) }, 'See all facts')));
+          if (!ok && S.data.settings.mapMissCards) { const front = it.q; if (!S.data.cards.some(c => c.front === front)) { const inf = infoFor(it.place); change(d => d.cards.push({ id: uid(), topicId: IDX.nodes[it.place.set.topic] ? it.place.set.topic : null, front, back: it.ans + (it.why ? '. ' + it.why : ''), src: { label: 'Map facts: Wikipedia, ' + (inf?.wiki || '').replace(/_/g, ' ') + ' (copy dated ' + (inf?.checked || '') + ')', url: inf ? 'https://en.wikipedia.org/wiki/' + inf.wiki : undefined }, due: today() })); } }
+        } }, o))), h('button', { class: 'link-btn small', onclick: learn }, 'Stop'));
+    }
     if (mode === 'quiz' && quiz === 'tap') panel.replaceChildren(h('div', { class: 'k' }, `${total - queue.length} of ${total} · score ${score}`), h('h3', {}, 'Tap: ' + cur.name), h('p', { class: 'small muted' }, cur.set.title + (cur.kind === 'line' ? ' · tap anywhere on the river' : cur.kind === 'area' ? ' · tap inside or on it' : '')), h('button', { class: 'btn2 sm', onclick: () => reveal(false) }, 'Show me'), h('button', { class: 'link-btn small', onclick: learn }, 'Stop'));
     if (mode === 'quiz' && quiz === 'name') {
       const pool = places().filter(p => p.name !== cur.name && p.kind === cur.kind);
@@ -107,14 +154,14 @@ export function render() {
   const drawPickers = () => {
     const inScope = ALL_SETS.filter(s => scope === 'all' || s.scope === scope);
     pickers.replaceChildren(
-      h('div', { class: 'tabs wrap', role: 'tablist', 'aria-label': 'Which geography' }, Object.entries(SCOPES).map(([k, v]) => h('button', { role: 'tab', 'aria-selected': scope === k, class: scope === k ? 'on' : '', onclick: () => { scope = localStorage.mapScope = k; chosen = null; drawPickers(); view(); learn(); } }, v.label))),
+      h('div', { class: 'tabs wrap', role: 'tablist', 'aria-label': 'Which geography' }, Object.entries(SCOPES).map(([k, v]) => h('button', { role: 'tab', 'aria-selected': scope === k, class: scope === k ? 'on' : '', onclick: () => { scope = localStorage.mapScope = k; chosen = null; q = ''; drawPickers(); view(); learn(); } }, v.label))),
       h('div', { class: 'set-chips' }, h('button', { class: 'chip ' + (!chosen ? 'info' : ''), onclick: () => { chosen = null; drawPickers(); learn(); } }, `All sets (${inScope.reduce((a, s) => a + s.count, 0)})`),
         inScope.map(s => h('button', { class: 'chip ' + (chosen === s.id ? 'info' : ''), title: s.note || s.source, onclick: () => { chosen = s.id; drawPickers(); learn(); } }, `${s.title} (${s.count})`))),
       (() => { const notes = inScope.filter(s => !chosen || s.id === chosen).map(s => s.note).filter(Boolean); return notes.length ? h('p', { class: 'small muted' }, notes.join(' ')) : null; })());
   };
   drawPickers();
   el.append(
-    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Maps'), h('h1', {}, 'Map practice and map tools'), h('p', { class: 'muted' }, 'Choose Haryana, India or world geography, pick a set (rivers, mountains, seas, ports, airports, capitals and more), learn it on a labelled map, then practise on a map with no names.'))),
+    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Maps'), h('h1', {}, 'Map practice and map tools'), h('p', { class: 'muted' }, 'Choose Haryana, India or world geography and a set. Pick any feature from the index to study it on its own, with its facts. Then practise on a map with no names, or answer questions from the facts.'))),
     h('div', { class: 'warn-text small card' }, 'Boundaries: the base map comes from OpenStreetMap and its international boundaries may not match the Government of India\'s official boundary. For exams, learn boundaries from Survey of India maps (#13 below).'),
     pickers,
     h('div', { class: 'map-wrap' }, mapEl, panel),

@@ -1,0 +1,47 @@
+import 'fake-indexeddb/auto';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+const APP = process.argv[2];
+const dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8'), { url: 'http://localhost/#/today', pretendToBeVisual: true });
+const w = dom.window; const errors = [];
+for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
+globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = () => {}; globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
+globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Tiny Leaflet stand-in so the practice flow can run without a browser.
+const layerObj = () => { const o = { addTo(m) { m?._added?.push?.(o); return o; }, on() { return o; }, setUrl() {}, bringToBack() {}, setStyle() { return o; }, bindTooltip() { return o; }, getBounds() { return {}; }, clearLayers() {} }; return o; };
+let clickHandler; const map = { setView() { return map; }, fitBounds() {}, getZoom() { return 4; }, on(ev, f) { if (ev === 'click') clickHandler = f; }, hasLayer() { return false; }, removeLayer() {}, invalidateSize() {}, remove() {}, _added: [] };
+w.L = globalThis.L = { map: () => map, tileLayer: () => layerObj(), layerGroup: () => layerObj(), circleMarker: () => layerObj(), polyline: () => layerObj(), polygon: () => layerObj() };
+await import(APP + '/js/app.js'); await sleep(700);
+const st = await import(APP + "/js/state.js"); w.document.querySelector(".modal-foot button")?.click(); await sleep(100);
+const { SETS } = await import(APP + '/js/data/mapsets.js');
+const T = await import(APP + '/js/mapteach.js');
+const all = SETS.flatMap(s => s.places.map(p => ({ ...p, set: s })));
+const withInfo = all.filter(T.hasInfo); console.log('A features with facts:', withInfo.length, 'of', all.length);
+const nar = all.find(p => p.name === 'Narmada'), ends = T.riverEnds(nar, T.infoFor(nar)); console.log('B Narmada source end', ends.src, 'mouth end', ends.mouth);
+const gan = all.find(p => p.name === 'Ganga' && p.set.id === 'ind-rivers'), ge = T.riverEnds(gan, T.infoFor(gan)); console.log('  Ganga source', ge.src, 'mouth', ge.mouth);
+const qs = T.factQuestions(all.filter(p => p.set.scope === 'india')); console.log('C fact questions (India):', qs.length); qs.slice(0, 4).forEach(x => console.log('  ', x.q, '->', x.ans, '|', x.opts.length, 'options', x.opts.includes(x.ans)));
+console.log('  all answers among options:', qs.every(x => x.opts.includes(x.ans) && new Set(x.opts).size === x.opts.length));
+w.location.hash = '#/maps'; await sleep(500);
+const pan = () => w.document.querySelector('.map-panel');
+console.log('D index items:', pan().querySelectorAll('.feat-item').length);
+const inp = pan().querySelector('input[type=search]'); inp.value = 'godav'; inp.dispatchEvent(new w.Event('input')); await sleep(20);
+const items = [...pan().querySelectorAll('.feat-item')]; console.log('E search godav:', items.map(b => b.textContent).join(' | '));
+items[0].click(); await sleep(50);
+console.log('F card:', pan().querySelector('h3').textContent, '|', [...pan().querySelectorAll('dt')].map(d => d.textContent).join(', '));
+console.log('  source line:', pan().querySelector('.feat-card p.small.muted:last-child')?.textContent.slice(0, 90));
+[...pan().querySelectorAll('button')].find(b => b.textContent.includes('Next')).click(); await sleep(30); console.log('G next ->', pan().querySelector('h3').textContent);
+[...pan().querySelectorAll('button')].find(b => b.textContent === 'Back to all').click(); await sleep(30);
+[...pan().querySelectorAll('button')].find(b => b.textContent === 'Questions from the facts').click(); await sleep(30);
+console.log('H fact quiz:', pan().querySelector('h3').textContent, '| options', pan().querySelectorAll('.opt').length);
+st.S.data.settings.mapMissCards = true; const n0 = st.S.data.cards.length;
+const right = pan().querySelector('h3').textContent; const wrongBtn = [...pan().querySelectorAll('.opt')].find(b => !b.classList.contains('right'));
+// click an option; report outcome
+[...pan().querySelectorAll('.opt')][0].click(); await sleep(30); console.log('I after answer:', pan().querySelector('p.small')?.textContent.slice(0, 100), '| cards +', st.S.data.cards.length - n0);
+[...pan().querySelectorAll('button')].find(b => b.textContent === 'See all facts').click(); await sleep(30); console.log('J focus from quiz:', pan().querySelector('h3').textContent);
+// world set without facts
+[...w.document.querySelectorAll('[role=tab]')].find(b => b.textContent === 'World geography').click(); await sleep(50);
+console.log('dbg', pan().textContent.slice(0,200), errors.slice(0,2)); pan().querySelector('.feat-item').click(); await sleep(30); console.log('K no-facts card:', pan().querySelector('.feat-card p.small:not(.muted)')?.textContent.slice(0, 80));
+console.log('errors', errors.length, errors.slice(0, 3));
+process.exit(0);

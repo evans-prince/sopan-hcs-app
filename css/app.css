@@ -369,3 +369,17 @@ a.ex-tile:hover { border-color: var(--blue); }
 .opt-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; } .opt.right { background: var(--green-l); border-color: var(--green); } .opt.wrong { background: var(--red-l); border-color: var(--red); }
 .lib-book { border-top: 1px solid var(--line); padding: 8px 0; } .lib-book summary { cursor: pointer; min-height: 32px; }
 .lib-ch { align-items: center; gap: 10px; } .lib-ch > div:first-child { flex: 1; }
+.news-row { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); } .news-row .chip { margin-left: 4px; }
+.key-guides { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; } .key-guide { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; } .key-guide summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; } .key-guide ol { padding-left: 20px; }
+/* update 13: map index and feature cards */
+.feat-index { max-height: 320px; overflow: auto; margin-top: 6px; border-top: 1px solid var(--line, #E3E6EA); }
+.feat-index .k { margin-top: 8px; }
+.feat-item { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 4px; border-radius: 6px; cursor: pointer; font: inherit; color: inherit; }
+.feat-item:hover, .feat-item:focus-visible { background: var(--soft, #F1F4F8); }
+.map-panel input[type=search] { width: 100%; margin-top: 6px; }
+.feat-card dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; font-size: .9rem; margin: 8px 0; }
+.feat-card dt { color: var(--muted, #6B7480); }
+.feat-card dd { margin: 0; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.dot.src { background: #0F8A6A; } .dot.mouth { background: #1F5FBF; }
+.feat-wrap, .feat-card { align-self: stretch; }
