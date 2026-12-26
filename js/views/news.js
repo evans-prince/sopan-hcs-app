@@ -95,6 +95,7 @@ function approve(s) {
 const BOARD = [
   ['Daily', [
     ['PIB press releases', 'https://pib.gov.in', 'Official government releases', 'listed'],
+    ['The Hindu', 'https://www.thehindu.com', 'Daily newspaper: use its menu for National news, Editorial (under Opinion) and its explainers. Many articles need a subscription, and the site may only open outside the app.', 'named'],
     ['Drishti IAS: daily news analysis', 'https://www.drishtiias.com/current-affairs-news-analysis-editorials', 'News and editorials explained for exams', 'found'],
     ['InsightsIAS: current affairs 2026', 'https://www.insightsonindia.com/category/current-affairs-2026/', 'Daily current affairs and PIB summaries', 'found'],
     ['GKToday: current affairs', 'https://www.gktoday.in/current-affairs/', 'Short one-line daily items, good for Prelims', 'found'],
@@ -111,7 +112,7 @@ const BOARD = [
     ['Economic Survey of Haryana', 'https://esaharyana.gov.in/document-category/economic-survey-of-haryana-english', 'Yearly, official', 'listed'],
     ['PRS: Haryana Budget Analysis 2026-27', 'https://prsindia.org/budgets/states/haryana-budget-analysis-2026-27', 'This year\'s state budget explained', 'listed']]],
 ];
-const CHECK = { listed: 'in your checked tool list', found: 'address found by search on 26 Dec 2026', opened: 'opened on 26 Dec 2026' };
+const CHECK = { named: 'main site, added at your request; not opened from the build machine', listed: 'in your checked tool list', found: 'address found by search on 26 Dec 2026', opened: 'opened on 26 Dec 2026' };
 function board() {
   let tab = sessionStorage.caTab || 'Daily';
   const box = h('section', { class: 'card' });

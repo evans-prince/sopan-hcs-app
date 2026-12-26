@@ -1,0 +1,45 @@
+import 'fake-indexeddb/auto';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+const APP = process.argv[2];
+const dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8'), { url: 'http://localhost/#/today', pretendToBeVisual: true });
+const w = dom.window; const errors = [];
+for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
+globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = () => {}; globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
+globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Tiny Leaflet stand-in so the practice flow can run without a browser.
+const layerObj = () => { const o = { addTo(m) { m?._added?.push?.(o); return o; }, on() { return o; }, setUrl() {}, bringToBack() {}, setStyle() { return o; }, bindTooltip() { return o; }, getBounds() { return {}; }, clearLayers() {} }; return o; };
+let clickHandler; const map = { setView() { return map; }, fitBounds() {}, getZoom() { return 4; }, on(ev, f) { if (ev === 'click') clickHandler = f; }, hasLayer() { return false; }, removeLayer() {}, invalidateSize() {}, remove() {}, _added: [] };
+w.L = globalThis.L = { map: () => map, tileLayer: () => layerObj(), layerGroup: () => layerObj(), circleMarker: () => layerObj(), polyline: () => layerObj(), polygon: () => layerObj() };
+await import(APP + '/js/app.js'); await sleep(700);
+const st = await import(APP + "/js/state.js"); w.document.querySelector(".modal-foot button")?.click(); await sleep(100);
+const doc = w.document, pan = () => doc.querySelector('.map-panel');
+const T = await import(APP + '/js/mapteach.js'); const { HUMAN } = await import(APP + '/js/data/human.js');
+const sets = T.buildHuman(HUMAN); console.log('A sets:', sets.map(s => s.title + ' (' + s.count + ')').join(' | '));
+const st8 = sets[1]; const hr = st8.places.find(p => p.name === 'Haryana'); console.log('B Haryana vals', JSON.stringify(hr.vals), '| colour', T.choroColor(hr), '| breaks density', JSON.stringify(T.breaks(st8, 'density')));
+const qs = T.factQuestions(sets.flatMap(s => s.places)); console.log('C questions:', qs.length); qs.slice(0, 5).forEach(x => console.log('   ', x.q, '->', x.ans, '|', x.opts.includes(x.ans), new Set(x.opts).size));
+console.log('  all valid:', qs.every(x => x.opts.includes(x.ans) && new Set(x.opts).size === x.opts.length && x.opts.length >= 3));
+// check a comparison answer independently
+const cmp = qs.filter(x => / highest sex ratio in 2011/.test(x.q)); for (const x of cmp.slice(0, 20)) { const vals = x.opts.map(n => st8.places.find(p => p.name === n).vals.sex); const best = x.opts[vals.indexOf(Math.max(...vals))]; if (best !== x.ans) console.log('MISMATCH', x); }
+w.location.hash = '#/maps'; await sleep(500);
+[...doc.querySelectorAll('[role=tab]')].find(b => b.textContent === 'Human geography').click(); await sleep(400);
+[...doc.querySelectorAll('[role=tab]')].find(b => b.textContent === 'India geography').click(); await sleep(200);
+console.log('D chips:', [...doc.querySelectorAll('.set-chips .chip')].map(c => c.textContent).join(' | '));
+console.log('E legend:', pan().querySelector('.legend')?.textContent.slice(0, 160));
+const sel = pan().querySelector('.legend select'); sel.value = 'sex'; sel.dispatchEvent(new w.Event('change')); await sleep(30); console.log('  legend after sex ratio:', pan().querySelector('.legend .legend-rows')?.textContent.slice(0, 120));
+const inp = pan().querySelector('input[type=search]'); inp.value = 'kerala'; inp.dispatchEvent(new w.Event('input')); await sleep(20); pan().querySelector('.feat-item').click(); await sleep(30);
+console.log('F Kerala card:', [...pan().querySelectorAll('dt,dd')].map(x => x.textContent).join(' ').slice(0, 220)); console.log('  src:', pan().querySelector('.feat-card p.small.muted:last-child')?.textContent.slice(0, 160));
+[...pan().querySelectorAll('button')].find(b => b.textContent === 'Back to all').click(); await sleep(20);
+[...pan().querySelectorAll('button')].find(b => b.textContent === 'Questions from the facts').click(); await sleep(30); console.log('G quiz:', pan().querySelector('h3').textContent, '| opts', pan().querySelectorAll('.opt').length);
+pan().querySelector('.opt').click(); await sleep(20); console.log('  feedback:', pan().querySelector('p.small')?.textContent.slice(0, 150));
+[...pan().querySelectorAll('.link-btn')].find(b => b.textContent === 'Stop').click?.(); await sleep(20);
+[...doc.querySelectorAll('.set-chips .chip')].find(b => b.textContent.startsWith('India: railway')).click(); await sleep(30);
+[...pan().querySelectorAll('button')].find(b => b.textContent === 'Tap where it is').click(); await sleep(30); console.log('H tap question:', pan().querySelector('h3').textContent);
+[...doc.querySelectorAll('[role=tab]')].find(b => b.textContent === 'Haryana geography').click(); await sleep(100); console.log('I haryana human chips:', [...doc.querySelectorAll('.set-chips .chip')].map(c => c.textContent).join(' | '), '| note', doc.querySelector('.set-chips + p')?.textContent.slice(0, 80));
+[...doc.querySelectorAll('[role=tab]')].find(b => b.textContent === 'World geography').click(); await sleep(100); console.log('J world legend:', pan().querySelector('.legend select')?.value, pan().querySelectorAll('.legend-rows div').length);
+[...doc.querySelectorAll('[role=tab]')].find(b => b.textContent === 'Physical geography').click(); await sleep(100); console.log('K back to physical chips:', doc.querySelectorAll('.set-chips .chip').length);
+w.location.hash = '#/news'; await sleep(300); console.log('L Hindu on news:', doc.body.textContent.includes('The Hindu'), '|', [...doc.querySelectorAll('a')].find(a => a.href.includes('thehindu'))?.href);
+console.log('errors', errors.length, errors.slice(0, 3));
+process.exit(0);

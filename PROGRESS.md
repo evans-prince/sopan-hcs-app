@@ -147,6 +147,18 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Save any item (bank, AI or his own) to My examples & quotes (S.data.myExq), tag Mains topics, remove. Topic pages show an "Examples & quotes" card (saved items on the topic and checked bank items that fit). Answer writing has "Insert example or quote", which puts the item at the cursor with who said it and where.
 - sw.js -> sopan-v21. From now on each update ships as the full snapshot downloads/sopan-full-latest.zip (no PROMPTS.md, .github or data/news.json).
 
+## Update 16 (26 Dec) - Human geography in Maps, The Hindu in News
+- Maps has a "Physical geography / Human geography" switch (localStorage.mapTheme). Human sets load only when chosen (js/data/human.js, 217 KB, built by tools/build_human.py from tools/human_raw.json plus Natural Earth 10m admin-1, 50m admin-0 and 10m populated places):
+  - Haryana: districts (22 of 23 as points at the headquarters; Nuh left off because its position could not be checked): headquarters, year formed, area, 2011 population, density worked out. Questions: headquarters, year formed, which had the larger population.
+  - India: states shaded by Census 2011 figures with a legend and a "Colours show" selector: density, sex ratio, literacy, urban share, population. Notes on Telangana, Ladakh, undivided Andhra Pradesh and J&K literacy, merged DNH and DD, and Haryana's two literacy figures (75.6% table, 76.64% article).
+  - India: 52 million-plus urban agglomerations (Census 2011), circles sized by population, with rank and state.
+  - India: railway zones (18 of 19 at their headquarters; Konkan Railway left off), code, HQ, year.
+  - World: countries shaded by Natural Earth's population and GDP estimates (2019) and income group.
+  - Same index, facts card (with sources and copy dates) and "Questions from the facts" (comparisons such as "highest sex ratio in 2011", plus each place's facts); tap and name practice work too.
+- Not yet: crops, minerals, industries, power plants, expressways and freight corridors, world trade routes (need checked point and line data).
+- News: The Hindu added to the Daily tab as a link to its main site only (its section pages could not be opened from the build machine, so none are linked); notes that many articles need a subscription and it may open only outside the app.
+- No GitHub jobs, workflows or bot commits (his rule). sw.js -> sopan-v22.
+
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
 2. Ask Prince where to host. Then check on iPad/Mac/phone and fix layout issues.

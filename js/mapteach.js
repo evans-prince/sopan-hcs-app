@@ -4,6 +4,7 @@ import { INFO, ALIAS } from './data/mapinfo.js';
 import { h, icon } from './ui.js';
 
 export function infoFor(p) {
+  if (p.info) return p.info;
   const sid = p.set?.id;
   return INFO[sid + ':' + p.name] || INFO[ALIAS[p.name] || p.name] || null;
 }
@@ -40,10 +41,12 @@ export function card(p, info, { onBack, onPrev, onNext, topicLink } = {}) {
   return h('div', { class: 'feat-card' }, nav,
     h('h3', {}, p.name), h('p', { class: 'small muted' }, p.set?.title || ''),
     ends ? h('p', { class: 'small' }, h('span', { class: 'dot src' }), ' source end   ', h('span', { class: 'dot mouth' }), ' mouth end (positions from the map line, approximate)') : null,
-    h('dl', { class: 'facts' }, ROWS.filter(([k]) => info[k] != null && info[k] !== '' && !(Array.isArray(info[k]) && !info[k].length)).flatMap(([k, label, f]) => [h('dt', {}, label), h('dd', {}, f ? f(info[k]) : String(info[k]))])),
-    info.facts?.length ? h('div', {}, h('b', { class: 'small' }, 'Worth remembering'), h('ul', { class: 'small' }, info.facts.map(f => h('li', {}, f)))) : null,
+    info.rows ? h('dl', { class: 'facts' }, info.rows.filter(r => r[1]).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])) : null,
+    info.rows ? null : h('dl', { class: 'facts' }, ROWS.filter(([k]) => info[k] != null && info[k] !== '' && !(Array.isArray(info[k]) && !info[k].length)).flatMap(([k, label, f]) => [h('dt', {}, label), h('dd', {}, f ? f(info[k]) : String(info[k]))])),
+    info.facts?.length ? h('div', {}, h('b', { class: 'small' }, info.rows ? 'Notes' : 'Worth remembering'), h('ul', { class: 'small' }, info.facts.map(f => h('li', {}, f)))) : null,
     topicLink || null,
-    h('p', { class: 'small muted' }, 'Source: ', h('a', { href: wikiUrl(info.wiki), target: '_blank', rel: 'noopener' }, 'Wikipedia, ' + info.wiki.replace(/_/g, ' ')), `, copy dated ${info.checked}. Lists show the main items only. Check against NCERT Class 11 "India: Physical Environment".`));
+    info.src ? h('p', { class: 'small muted' }, 'Source: ', ...[info.src, info.src2].filter(Boolean).flatMap((s, i) => [i ? '; ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label), `, copy dated ${s.checked}`]), '. Check key figures against the Census of India tables before quoting them.')
+    : h('p', { class: 'small muted' }, 'Source: ', h('a', { href: wikiUrl(info.wiki), target: '_blank', rel: 'noopener' }, 'Wikipedia, ' + info.wiki.replace(/_/g, ' ')), `, copy dated ${info.checked}. Lists show the main items only. Check against NCERT Class 11 "India: Physical Environment".`));
 }
 
 const shuffle = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -54,6 +57,7 @@ function mcq(q, ans, pool, place, why) {
 }
 // Questions from the facts of the given places. Distractors come from the other places of the same kind.
 export function factQuestions(places) {
+  if (places.some(p => p.info?.rows)) return humanQuestions(places);
   const withInfo = places.map(p => ({ p, i: infoFor(p) })).filter(x => x.i);
   const out = [];
   const rivers = withInfo.filter(x => x.p.kind === 'line');
@@ -89,3 +93,77 @@ export function factQuestions(places) {
   return shuffle(out.filter(Boolean));
 }
 export const hasInfo = p => !!infoFor(p);
+
+// ---------- Human geography (update 16) ----------
+const fmtN = n => n == null ? '' : Number(n).toLocaleString('en-IN');
+const PALETTE = ['#EEF3FB', '#C6D8F2', '#8FB3E6', '#4F84CC', '#1F4F99'];
+const CATS = { 'High income: OECD': '#1F4F99', 'High income: nonOECD': '#4F84CC', 'Upper middle income': '#8FB3E6', 'Lower middle income': '#F2C46D', 'Low income': '#D9673E' };
+export const IND_INDS = {
+  density: { label: 'Population density (per km², 2011)', fmt: v => fmtN(v) + ' per km²' },
+  sex: { label: 'Sex ratio (females per 1,000 males, 2011)', fmt: v => fmtN(v) },
+  lit: { label: 'Literacy rate (%, 2011)', fmt: v => v + '%' },
+  urban: { label: 'Urban population (% of total, 2011)', fmt: v => v.toFixed(2) + '%' },
+  pop: { label: 'Population (2011)', fmt: v => fmtN(v) },
+};
+export const W_INDS = {
+  pop: { label: 'Population (Natural Earth estimate)', fmt: v => fmtN(v) },
+  gdp: { label: 'GDP (US$ million, Natural Earth estimate)', fmt: v => '$' + fmtN(v) + ' million' },
+  income: { label: 'Income group (as recorded in Natural Earth)', cat: true },
+};
+// Quantile breaks so each colour has about the same number of places.
+export function breaks(set, key) {
+  const vs = set.places.map(p => p.vals?.[key]).filter(v => v != null).sort((a, b) => a - b);
+  if (!vs.length) return [];
+  return [1, 2, 3, 4].map(i => vs[Math.floor(i * vs.length / 5)]);
+}
+export function choroColor(p) {
+  const c = p.set?.choro; if (!c) return null;
+  const ind = c.inds[c.cur];
+  if (ind.cat) return CATS[p.income] || '#CCCCCC';
+  const v = p.vals?.[c.cur]; if (v == null) return '#DDDDDD';
+  const b = c.br[c.cur] ||= breaks(p.set, c.cur); let k = 0; while (k < b.length && v >= b[k]) k++; return PALETTE[k];
+}
+export function legend(set, onChange) {
+  const c = set.choro; if (!c) return null;
+  const ind = c.inds[c.cur];
+  const sel = h('select', { 'aria-label': 'What the colours show', onchange: e => { c.cur = e.target.value; onChange(); } }, Object.entries(c.inds).map(([k, v]) => h('option', { value: k, selected: k === c.cur }, v.label)));
+  let rows;
+  if (ind.cat) rows = Object.entries(CATS).map(([k, col]) => [col, k]);
+  else { const b = c.br[c.cur] ||= breaks(set, c.cur), f = ind.fmt; rows = PALETTE.map((col, i) => [col, i === 0 ? 'under ' + f(b[0]) : i === 4 ? f(b[3]) + ' and above' : f(b[i - 1]) + ' to under ' + f(b[i])]); }
+  return h('div', { class: 'legend' }, h('label', { class: 'small' }, 'Colours show ', sel), h('div', { class: 'legend-rows' }, rows.map(([col, t]) => h('div', { class: 'small' }, h('span', { class: 'sw', style: 'background:' + col }), ' ' + t))), h('p', { class: 'small muted' }, 'Grey: no figure. Colours split the places into five equal-sized groups.'));
+}
+export function buildHuman(H) {
+  const src = k => ({ label: H.src[k][0], url: H.src[k][1], checked: H.src[k][2] });
+  const states = { id: 'hum-ind-states', scope: 'india', theme: 'human', title: 'India: states (Census 2011)', topic: 'mn-gs1-7', source: H.src.pop[0], choro: { inds: IND_INDS, cur: 'density', br: {} },
+    places: H.states.map(s => ({ ...s, info: { src: src('pop'), src2: src('lit'), rows: [['Population', fmtN(s.vals.pop)], ['Rural', fmtN(s.rural)], ['Urban', fmtN(s.urbanN) + ' (' + s.vals.urban.toFixed(2) + '%)'], ['Area', s.area ? fmtN(s.area) + ' km²' : ''], ['Density', fmtN(s.vals.density) + ' per km²'], ['Sex ratio', fmtN(s.vals.sex) + ' females per 1,000 males'], ['Literacy', s.vals.lit != null ? s.vals.lit + '%' : '']], facts: s.notes } })) };
+  const dist = { id: 'hum-har-dist', scope: 'haryana', theme: 'human', title: 'Haryana: districts', topic: 'mn-gs1-16', source: H.src.har[0], note: 'Points mark district headquarters. Nuh is left off the map because its headquarters position could not be checked. Hansi became the 23rd district in December 2025.',
+    places: H.districts.map(d => ({ ...d, size: d.pop, info: { src: src('har'), f: { hq: d.hq, formed: d.formed }, rows: [['Headquarters', d.hq], ['Formed', d.formed], ['Area', d.area ? fmtN(d.area) + ' km²' : ''], ['Population (2011)', d.pop ? fmtN(d.pop) : 'not given'], ['Density (worked out)', d.pop && d.area ? fmtN(Math.round(d.pop / d.area)) + ' per km²' : '']], facts: d.district === 'Bhiwani' ? ['The 2011 figure shown is after Charkhi Dadri was split off in 2016.'] : [],
+      ask: [{ q: `What is the headquarters of ${d.district} district?`, field: 'hq' }, ...(d.formed ? [{ q: `In which year was ${d.district} district formed?`, field: 'formed' }] : [])] } })) };
+  const uas = { id: 'hum-ind-ua', scope: 'india', theme: 'human', title: 'India: million-plus cities (Census 2011)', topic: 'mn-gs1-7', source: H.src.ua[0], note: 'Figures are for urban agglomerations (a city with its suburbs and towns around it). Allahabad is now Prayagraj.',
+    places: H.uas.map(u => ({ ...u, size: u.pop, info: { src: src('ua'), f: { state: u.state }, rows: [['Rank in 2011', String(u.rank)], ['State', u.state], ['Population (2011)', fmtN(u.pop)]], ask: [{ q: `In which state is the ${u.name} urban agglomeration?`, field: 'state' }] } })) };
+  const zones = { id: 'hum-ind-rly', scope: 'india', theme: 'human', title: 'India: railway zones (headquarters)', topic: 'mn-gs3-5', source: H.src.rly[0], note: 'Points mark each zone\'s headquarters. Konkan Railway (Navi Mumbai) is left off because its position could not be checked. South Coast Railway is listed as starting on 1 June 2026.',
+    places: H.zones.map(z => ({ ...z, info: { src: src('rly'), f: { hq: z.hq, code: z.code }, rows: [['Code', z.code], ['Headquarters', z.hq], ['Founded', z.founded]], ask: [{ q: `Where is the headquarters of ${z.name}?`, field: 'hq' }, { q: `${z.code} is the code of which railway zone?`, field: 'name' }] } })) };
+  const countries = { id: 'hum-w-countries', scope: 'world', theme: 'human', title: 'World: countries (population, GDP, income)', topic: 'geo-world', source: H.src.ne[0], choro: { inds: W_INDS, cur: 'pop', br: {} }, note: 'Countries under 3 lakh people are left out. Boundaries are Natural Earth\'s and may not match India\'s official map.',
+    places: H.countries.map(c => ({ ...c, info: { src: src('ne'), f: { income: c.income, continent: c.continent }, rows: [['Population', fmtN(c.vals.pop) + ' (' + c.popYear + ' estimate)'], ['GDP', '$' + fmtN(c.vals.gdp) + ' million (' + c.gdpYear + ' estimate)'], ['Income group', c.income], ['Continent', c.continent], ['Region', c.sub]], ask: [{ q: `Which income group is ${c.name} in (as Natural Earth records it)?`, field: 'income' }] } })) };
+  return [dist, states, uas, zones, countries].map(s => { s.places.forEach(p => { p.set = s; }); return { ...s, count: s.places.length }; });
+}
+// Questions for human-geography sets: compare figures, and ask the facts each place lists.
+export function humanQuestions(places) {
+  const out = [], bySet = {};
+  places.filter(p => p.info?.rows).forEach(p => (bySet[p.set.id] ||= []).push(p));
+  for (const ps of Object.values(bySet)) {
+    const set = ps[0].set;
+    const inds = set.choro ? Object.entries(set.choro.inds).filter(([, v]) => !v.cat) : ps[0].size ? [['size', { label: 'population (2011)', fmt: v => Number(v).toLocaleString('en-IN') }]] : [];
+    for (const [k, ind] of inds) for (let i = 0; i < 4; i++) {
+      const pool = shuffle(ps.filter(p => (k === 'size' ? p.size : p.vals?.[k]) != null)).slice(0, 4); if (pool.length < 4) break;
+      const val = p => k === 'size' ? p.size : p.vals[k], hi = Math.random() < .6, best = pool.reduce((a, b) => (hi ? val(b) > val(a) : val(b) < val(a)) ? b : a);
+      if (pool.filter(p => val(p) === val(best)).length > 1) continue;
+      out.push({ q: `Which of these had the ${hi ? 'highest' : 'lowest'} ${ind.label.replace(/\s*\(.*\)$/, '').toLowerCase()}${/2011/.test(ind.label) || k === 'size' ? ' in 2011' : ''}?`, ans: best.name, opts: shuffle(pool.map(p => p.name)), place: best, why: pool.map(p => `${p.name}: ${ind.fmt(val(p))}`).join('; ') + '.' });
+    }
+    for (const p of ps) for (const a of p.info.ask || []) {
+      const get = x => a.field === 'name' ? x.name : x.info.f?.[a.field]; const ans = get(p); if (!ans) continue;
+      const q = mcq(a.q, ans, ps.map(get), p, p.info.rows.filter(r => r[1]).map(r => r.join(': ')).slice(0, 3).join('. ') + '.'); if (q) out.push(q);
+    }
+  }
+  return shuffle(out);
+}
