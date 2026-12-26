@@ -32,6 +32,7 @@ export function render() {
               s.ytKey ? h('button', { class: 'btn2 sm', onclick: async () => { yOut.textContent = 'Testing…'; try { const { findVideos } = await import('../youtube.js'); const v = await findVideos('NCERT polity preamble', 1); yOut.textContent = v.length ? 'Works. First result: ' + v[0].title : 'Works, but no results came back.'; } catch (e) { yOut.textContent = 'Did not work: ' + e.message; } } }, 'Test key') : null,
               s.ytKey ? h('button', { class: 'btn2 sm', onclick: () => { change(d => { d.settings.ytKey = ''; }); draw(); toast('YouTube key removed.'); } }, 'Remove key') : null), yOut]; })(),
           trustedBox(draw),
+          guideBox('YouTube', G.YT_GUIDE, G.YT_GUIDE.links),
           h('p', { class: 'small muted' }, 'Get one in Google Cloud Console: create a project, turn on "YouTube Data API v3", then Credentials > Create API key. Google gives 10,000 units a day free and a search costs 100, so about 100 topic searches a day. The key stays on this device and is not put in backups. Video results are YouTube\'s, not checked.')),
         h('section', { class: 'card' }, h('h2', {}, 'Topic preview'),
           h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: !s.skipPreview, onchange: e => change(d => { d.settings.skipPreview = !e.target.checked; }) }), ' Show a quick preview when I tap a topic in the Syllabus list or Explore'),
@@ -155,7 +156,9 @@ function aiCard(draw) {
   });
   return h('section', { class: 'card' }, h('h2', {}, 'AI assistant (your own keys)'),
     h('p', { class: 'small' }, 'Add one or more keys from Google Gemini, Anthropic Claude, OpenAI, xAI Grok, Groq or OpenRouter. The app tries them from top to bottom. If a key is busy or over its limit, it tries the next one and lets the busy key rest for a minute. New free keys go above paid ones, so paid keys are used only when free ones are busy. Use the arrows to change the order.'),
-    list.length ? h('div', { class: 'key-list' }, rows) : h('p', { class: 'small muted' }, 'No keys yet. A free Gemini key from Google AI Studio is the easiest start.'),
+    h('div', { class: 'hint small' }, h('b', {}, 'New to this? '), 'Start with a free Gemini key (no card needed) for the AI assistant, and a free YouTube key for videos. Add a free Groq key later as a backup. Open a guide below for step-by-step help.'),
+    list.length ? h('div', { class: 'key-list' }, rows) : h('p', { class: 'small muted' }, 'No keys yet.'),
+    h('div', { class: 'key-guides' }, Object.entries(G.GUIDES).map(([k, g]) => guideBox(G.PROVIDERS[k].name, g, [['Get a key', G.PROVIDERS[k].keyUrl], ['Model names', G.PROVIDERS[k].modelsUrl]]))),
     h('div', { class: 'row gap' }, h('button', { class: 'btn sm', onclick: () => keyForm(draw) }, icon('plus', 16), ' Add a key')),
     h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: s.geminiSendNotes, onchange: e => change(d => { d.settings.geminiSendNotes = e.target.checked; }) }), ' Send my notes on a topic to the AI for better answers'),
     h('p', { class: 'small muted' }, 'Keys are saved only in this app\'s storage on this device, are never put in backups, and are sent only to the company that issued each key. A wrong key or a refused model is shown to you instead of being skipped, so you can fix it.'),
@@ -181,8 +184,10 @@ function keyForm(draw, k) {
       prov.value !== 'gemini' ? h('p', { class: 'muted' }, 'Web source search works only with Gemini keys; this key is used for explanations, quizzes and the rest.') : null,
       h('p', { class: 'muted' }, P.privacy));
   };
-  prov.onchange = paint; paint();
-  modal(edit ? 'Edit key' : 'Add an AI key', h('div', { class: 'form' }, h('label', {}, 'Provider', prov), h('label', {}, 'Name (for you)', label), h('label', {}, 'Model', model), dl, h('label', {}, 'Type', tier), h('label', {}, 'API key', key), info), [
+  const gWrap = h('div', {});
+  const paint2 = () => { paint(); const k2 = prov.value; gWrap.replaceChildren(guideBox(G.PROVIDERS[k2].name, G.GUIDES[k2], [['Get a key', G.PROVIDERS[k2].keyUrl], ['Model names', G.PROVIDERS[k2].modelsUrl]])); };
+  prov.onchange = paint2; paint2();
+  modal(edit ? 'Edit key' : 'Add an AI key', h('div', { class: 'form' }, h('label', {}, 'Provider', prov), h('label', {}, 'Name (for you)', label), h('label', {}, 'Model', model), dl, h('label', {}, 'Type', tier), h('label', {}, 'API key', key), info, gWrap), [
     { label: 'Cancel' },
     { label: 'Save', primary: true, on: () => {
       const P = G.PROVIDERS[prov.value];
@@ -219,4 +224,14 @@ function trustedBox(draw) {
       catch (e) { out.textContent = e.message; }
     } }, 'Add')), out,
     list ? h('button', { class: 'link-btn small', onclick: () => { change(d => { delete d.settings.trustedChannels; }); draw(); } }, 'Reset to the starting list') : null);
+}
+
+// ---- How to get a key (update 10) ----
+function guideBox(name, g, links) {
+  return h('details', { class: 'key-guide' }, h('summary', {}, 'How to get a ' + name + ' key'),
+    h('p', { class: 'small' }, h('b', {}, g.free)),
+    h('ol', { class: 'small' }, g.steps.map(x => h('li', {}, x))),
+    h('div', { class: 'small' }, 'Links: ', links.map(([l, u], i) => [i ? ' · ' : '', h('a', { href: u, target: '_blank', rel: 'noopener' }, l)])),
+    h('p', { class: 'small muted' }, g.restrict),
+    h('p', { class: 'small muted' }, 'Never share a key or post it online. If a key leaks, delete it on the provider\'s site and make a new one.'));
 }

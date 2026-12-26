@@ -1,0 +1,52 @@
+import 'fake-indexeddb/auto';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+const APP = process.argv[2];
+const dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8'), { url: 'http://localhost/#/today', pretendToBeVisual: true });
+const w = dom.window; const errors = [];
+for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
+globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = () => {}; globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
+globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Tiny Leaflet stand-in so the practice flow can run without a browser.
+const layerObj = () => { const o = { addTo(m) { m?._added?.push?.(o); return o; }, on() { return o; }, setUrl() {}, bringToBack() {}, setStyle() { return o; }, bindTooltip() { return o; }, getBounds() { return {}; }, clearLayers() {} }; return o; };
+let clickHandler; const map = { setView() { return map; }, fitBounds() {}, getZoom() { return 4; }, on(ev, f) { if (ev === 'click') clickHandler = f; }, hasLayer() { return false; }, removeLayer() {}, invalidateSize() {}, remove() {}, _added: [] };
+await import(APP + '/js/app.js'); await sleep(700);
+const st = await import(APP + '/js/state.js'); w.document.querySelector('.modal-foot button')?.click(); await sleep(100);
+const doc = w.document;
+console.log('A nav item:', [...doc.querySelectorAll('[data-nav=examples]')].length);
+w.location.hash = '#/examples'; await sleep(300);
+console.log('B tabs:', [...doc.querySelectorAll('[role=tab]')].map(b => b.textContent).join(' | '));
+const inp = doc.querySelector('.page > input[type=search]'); inp.value = 'earthquake'; inp.dispatchEvent(new w.Event('input')); await sleep(30);
+console.log('C earthquake ->', [...doc.querySelectorAll('.exq b')].map(b => b.textContent).join(' | '));
+inp.value = 'disaster from earthquake'; inp.dispatchEvent(new w.Event('input')); await sleep(30); console.log('  "disaster from earthquake" ->', doc.querySelectorAll('.exq').length, 'items');
+inp.value = 'truth'; inp.dispatchEvent(new w.Event('input')); await sleep(30); console.log('D truth quotes ->', [...doc.querySelectorAll('.exq.quote blockquote')].map(b => b.textContent.slice(0, 40)).join(' | '));
+[...doc.querySelectorAll('.exq.quote button')].find(b => b.textContent === 'Save').click(); await sleep(30);
+console.log('E saved:', st.S.data.myExq.length, st.S.data.myExq[0].kind, st.S.data.myExq[0].by);
+inp.value = ''; inp.dispatchEvent(new w.Event('input'));
+[...doc.querySelectorAll('[role=tab]')].find(b => b.textContent.startsWith('Quotes')).click(); await sleep(30);
+[...doc.querySelectorAll('.set-chips .chip')].find(b => b.textContent.startsWith('Nelson')).click(); await sleep(30); console.log('F Mandela quotes:', doc.querySelectorAll('.exq.quote').length);
+[...doc.querySelectorAll('.set-chips .chip')].find(b => b.textContent === 'GS IV (ethics)').click(); await sleep(30); console.log('  Mandela + GS IV:', doc.querySelectorAll('.exq.quote').length);
+[...doc.querySelectorAll('[role=tab]')].find(b => b.textContent.startsWith('My')).click(); await sleep(30);
+const sel = doc.querySelector('.exq-wrap select'); sel.value = 'mn-gs4-7'; sel.dispatchEvent(new w.Event('change')); await sleep(30);
+console.log('G tagged topics:', st.S.data.myExq[0].topics);
+// topic page card
+w.location.hash = '#/topic/mn-gs4-7'; await sleep(300); const card = [...doc.querySelectorAll('section.card')].find(s => s.querySelector('h2')?.textContent === 'Examples & quotes');
+console.log('H topic card:', card?.textContent.slice(0, 160));
+w.location.hash = '#/topic/mn-gs3-15'; await sleep(300); console.log('  disaster topic card:', [...doc.querySelectorAll('section.card')].find(s => s.querySelector('h2')?.textContent === 'Examples & quotes')?.textContent.slice(0, 160));
+// insert while writing
+const { MAINS_Q } = await import(APP + '/js/data/mains.js'); const qi = MAINS_Q.findIndex(q => q.topic === 'mn-gs3-15' && q.q);
+w.location.hash = '#/quiz/write/' + qi; await sleep(400);
+const ta = doc.querySelector('textarea'); ta.value = 'Intro. '; ta.selectionStart = ta.selectionEnd = 7;
+[...doc.querySelectorAll('button')].find(b => b.textContent.includes('Insert example or quote')).click(); await sleep(50);
+console.log('I picker items:', doc.querySelectorAll('.exq-pick .feat-item').length, '| first:', doc.querySelector('.exq-pick .feat-item')?.textContent.slice(0, 60));
+doc.querySelector('.exq-pick .feat-item').click(); await sleep(30); console.log('J textarea now:', ta.value.slice(0, 140));
+// AI with fake key
+st.S.data.settings.aiKeys = [{ id: 'k1', provider: 'gemini', key: 'x', label: 'test' }];
+globalThis.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ examples: [{ title: 'Latur earthquake 1993', points: ['30 Sept 1993'] }], quotes: [{ text: 'A quote', by: 'Someone', from: 'Book, 1950' }] }) }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://example.org/a', title: 'Example page' } }] } }] }) });
+w.location.hash = '#/examples/search/earthquake'; await sleep(300);
+console.log('dbg', doc.querySelector('.page h1')?.textContent, w.location.hash, (await import(APP + '/js/gemini.js')).hasKey()); [...doc.querySelectorAll('button')].find(b => b.textContent.includes('Suggest examples'))?.click(); await sleep(300);
+console.log('K AI result:', doc.querySelector('.ai-label')?.textContent.slice(0, 90), '| AI chips:', [...doc.querySelectorAll('.chip.warn')].length);
+console.log('errors', errors.length, errors.slice(0, 3));
+process.exit(0);

@@ -383,3 +383,26 @@ a.ex-tile:hover { border-color: var(--blue); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
 .dot.src { background: #0F8A6A; } .dot.mouth { background: #1F5FBF; }
 .feat-wrap, .feat-card { align-self: stretch; }
+/* update 14: practice-first drills */
+.mode-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.mode-switch button { background: none; border: 0; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; color: inherit; }
+.mode-switch button.on { background: var(--blue); color: #fff; }
+.drill-q h3 { margin: 10px 0; line-height: 1.4; }
+.drill-clock { font-variant-numeric: tabular-nums; font-weight: 600; }
+.method-card { background: #FFF8E6; border: 1px solid #F0D9A0; border-radius: 10px; padding: 10px 14px; margin: 8px 0; font-size: .9rem; }
+.method-card ul { margin: 6px 0 0; padding-left: 18px; }
+.worked { background: var(--soft, #F1F4F8); border-radius: 10px; padding: 10px 14px; margin: 8px 0; font-size: .92rem; }
+.worked ol { margin: 6px 0 0; padding-left: 20px; }
+.passage { background: var(--soft, #F1F4F8); border-radius: 10px; padding: 12px 14px; line-height: 1.55; white-space: pre-wrap; }
+.di-table, .drill-stats { border-collapse: collapse; margin: 8px 0; font-size: .9rem; }
+.di-table th, .di-table td, .drill-stats th, .drill-stats td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+.drill-stats tr.sug td { background: #EEF4FF; }
+.good-text { color: #0F8A6A; font-weight: 600; }
+.hint { background: #EEF4FF; border-radius: 8px; padding: 6px 10px; }
+/* update 15: examples and quotes */
+.exq { background: #fff; border: 1px solid var(--line); border-radius: var(--r, 12px); padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.exq ul { margin: 0; padding-left: 18px; }
+.exq blockquote { margin: 0; font-size: 1.02rem; line-height: 1.5; border-left: 3px solid var(--blue); padding-left: 12px; }
+.exq-wrap { display: flex; flex-direction: column; gap: 4px; }
+.exq-pick { max-height: 55vh; overflow: auto; margin-top: 8px; }
+.chip.warn { background: #FFF1DE; color: #8A4B00; }

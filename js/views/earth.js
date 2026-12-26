@@ -1,6 +1,8 @@
 import { EARTH_LAYERS, EARTH_SRC, GEO_TIME, GEO_EVENTS, GEO_TIME_SRC } from '../data/content.js';
 import { TOOLS } from '../data/tools.js';
 import { h, svg, icon, srcLink } from '../ui.js';
+import { MODULES, moduleQuiz } from '../earthmods.js';
+import { IDX } from '../state.js';
 
 // Earth lab: two built-in teaching visuals (interior, deep time) plus several outside globes to choose from.
 const GLOBES = [
@@ -14,7 +16,9 @@ const GLOBES = [
   { name: 'NASA\'s Eyes (#58)', url: 'https://science.nasa.gov/eyes', what: 'Earth and the solar system in 3D from NASA.', how: 'Opens on its own site' },
 ];
 
-export function render() {
+export function render([mod] = []) {
+  const M = MODULES.find(x => x.id === mod);
+  if (M) return moduleView(M);
   let sel = 'crust', ma = 66;
   const el = h('div', { class: 'page' });
   const info = h('div', { class: 'layer-info' });
@@ -78,10 +82,29 @@ export function render() {
   };
   drawPie(); drawInfo(); drawTime();
   el.append(
+    moduleGrid(),
     h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Earth lab'), h('h1', {}, 'Inside the Earth, and Earth through time'), h('p', { class: 'muted' }, 'Tap a layer to learn it. Slide through deep time, then open a globe to see the continents at that moment. Pick whichever globe suits the question.'))),
     h('div', { class: 'grid-2' }, h('section', { class: 'card center' }, h('h2', {}, 'Layers of the Earth'), pie, h('p', { class: 'small muted' }, 'Thicknesses to scale except the crust, which is drawn thicker so you can tap it.')), h('section', { class: 'card' }, info)),
     h('section', { class: 'card' }, h('h2', {}, 'Deep time'), timeBox),
     h('section', { class: 'card' }, h('h2', {}, 'Globes and Earth viewers'), h('p', { class: 'small muted' }, 'Free tools. Most do not allow being shown inside another app, so they open on their own sites. Time there is not counted by the app timer.'),
       h('div', { class: 'tool-chips' }, GLOBES.map(g => h('a', { class: 'tool-chip', href: g.url, target: '_blank', rel: 'noopener' }, h('b', {}, g.name), h('span', { class: 'small' }, g.what), h('span', { class: 'small muted' }, g.how), icon('ext', 14))))));
   return { el, title: 'Earth lab', crumb: 'Earth lab', ctx: 'tool:geo-earth:earth' };
+}
+
+// ---- Earth lab modules (update 8) ----
+function moduleGrid() {
+  return h('section', { class: 'card' }, h('h2', {}, 'Lab modules'), h('p', { class: 'small muted' }, 'Each module starts with something to move or tap, then the key points, sources and three check questions. The interior of the Earth and deep time are below.'),
+    h('div', { class: 'ex-grid' }, MODULES.map(m => h('a', { class: 'ex-tile', href: '#/earth/' + m.id }, h('div', { class: 'ex-title' }, m.title), h('div', { class: 'small muted' }, IDX.nodes[m.topic]?.title || '')))));
+}
+export function moduleView(m) {
+  const el = h('div', { class: 'page' });
+  const i = MODULES.indexOf(m), prev = MODULES[i - 1], next = MODULES[i + 1];
+  el.append(
+    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, h('a', { href: '#/earth' }, 'Earth lab'), ' › module'), h('h1', {}, m.title),
+      IDX.nodes[m.topic] ? h('p', { class: 'muted' }, 'Syllabus topic: ', h('a', { href: '#/topic/' + m.topic }, IDX.nodes[m.topic].title)) : null)),
+    h('div', { class: 'grid-2' }, h('section', { class: 'card center' }, m.visual()),
+      h('section', { class: 'card' }, h('h2', {}, 'Key points'), h('ul', {}, m.points.map(p => h('li', {}, p))), h('div', { class: 'small' }, 'Check these in: ', m.src.map((x, k) => [k ? ' · ' : '', srcLink(x)]), ' and your NCERT geography books.'))),
+    h('section', { class: 'card' }, h('h2', {}, 'Check yourself'), moduleQuiz(m)),
+    h('div', { class: 'row between' }, prev ? h('a', { class: 'btn2 sm', href: '#/earth/' + prev.id }, '‹ ' + prev.title) : h('span'), next ? h('a', { class: 'btn2 sm', href: '#/earth/' + next.id }, next.title + ' ›') : h('span')));
+  return { el, title: m.title + ' · Earth lab', crumb: 'Earth lab', ctx: 'tool:' + m.topic + ':earth' };
 }

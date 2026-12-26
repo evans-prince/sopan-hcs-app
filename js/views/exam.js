@@ -8,6 +8,7 @@ import { MAINS_Q, MAINS_SECTIONS } from '../data/mains.js';
 import { h, icon, chip, toast, md, bars, srcLink, confirmBox, pc } from '../ui.js';
 import { setContext } from '../timer.js';
 import * as G from '../gemini.js';
+import { insertPicker } from './examples.js';
 
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 const studied = t => st(t) !== 'todo';
@@ -251,6 +252,6 @@ function writeAnswer(i) {
       h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topic }, IDX.nodes[q.topic]?.title || ''), h('span', { class: 'muted' }, 'From your syllabus file, page ' + q.page)))),
     h('section', { class: 'card' }, h('div', { class: 'row gap wrap' }, h('label', { class: 'inline small' }, 'Time ', h('select', { onchange: e => { left = +e.target.value * 60; cd.textContent = fmtClock(left); } }, [[7, '7 min (10 marks)'], [11, '11 min (15 marks)'], [15, '15 min'], [30, '30 min (essay part)']].map(([v, l]) => h('option', { value: v }, l)))), cd, wc,
         h('span', { class: 'small muted' }, 'The countdown starts when you begin typing.')),
-      ta, h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: saveNote }, 'Save answer to notes'), h('button', { class: 'btn2', onclick: feedback }, icon('spark', 16), ' Feedback from AI'), h('a', { class: 'btn2', href: '#/quiz/pyq' }, 'Back to questions')), fb));
+      ta, h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: saveNote }, 'Save answer to notes'), h('button', { class: 'btn2', onclick: () => insertPicker(txt => { const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a; ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b); ta.dispatchEvent(new Event('input')); ta.focus(); }, q.topic) }, icon('quote', 16), ' Insert example or quote'), h('button', { class: 'btn2', onclick: feedback }, icon('spark', 16), ' Feedback from AI'), h('a', { class: 'btn2', href: '#/quiz/pyq' }, 'Back to questions')), fb));
   return { el, title: 'Answer writing', crumb: 'Answer writing', topic: q.topic, ctx: `quiz:${q.topic}:write`, cleanup: () => clearInterval(iv) };
 }

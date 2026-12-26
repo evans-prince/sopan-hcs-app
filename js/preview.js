@@ -8,7 +8,9 @@ import { h, statusChip, modal, pc } from './ui.js';
 
 const mainsTopic = id => { for (const s of MAINS_SECTIONS) for (const t of s.topics) if (t.id === id) return t; return null; };
 
-export function openTopic(id) {
+export async function openTopic(id) {
+  const D = await import('./views/drill.js');
+  if (D.hasDrill(id) && D.modeOf(id) === 'practice') { location.hash = '#/drill/' + id; return; }
   if (S.data.settings.skipPreview) { location.hash = '#/topic/' + id; return; }
   openPreview(id);
 }

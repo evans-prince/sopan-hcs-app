@@ -1,4 +1,6 @@
 import { S, IDX, node, crumbs, st, displayStatus, setStatus, sourcesFor, unlocks, change, uid, topicSeconds, fmt, accuracy, questionsFor, topicReviewsDue, markTopicReviewed, wouldCycle, rebuildIndex, emit, save, today, isDone } from '../state.js';
+import { topicCard as exqCard } from './examples.js';
+import { hasDrill, modeOf, modeSwitch } from './drill.js';
 import { TOOLS } from '../data/tools.js';
 import { TIMELINES } from '../data/content.js';
 import { MATERIALS, NEEDS_MATERIAL, ytId } from '../data/materials.js';
@@ -10,6 +12,7 @@ import { openReader } from '../reader.js';
 import { openPdf } from '../pdfview.js';
 import { fileGet } from '../db.js';
 import * as YT from '../youtube.js';
+import * as EM from '../earthmods.js';
 import { setContext } from '../timer.js';
 
 export function render([id]) {
@@ -226,7 +229,15 @@ function build(id) {
     h('button', { class: 'btn2 sm', onclick: () => editPrereq(id) }, 'Edit prerequisites'), h('a', { class: 'btn2 sm', href: '#/graph' }, 'See on the map'));
 
   const mainsCards = mt ? mainsBlock(id, mt) : [];
-  return [head, ...nudges, h('div', { class: 'grid-topic' }, h('div', { class: 'stack' }, ...mainsCards.slice(0, 1), visualCard, ...mainsCards.slice(1), gemCard, notesCard), h('div', { class: 'stack' }, materialsCard, practice, sources, order))];
+  // ---- Try it: the interactive for this topic shown right here, not only in the Tools library (update 8) ----
+  const mods = EM.MODULES.filter(m => m.topic === id);
+  let modI = 0; const tryBox = h('div', {});
+  const drawTry = () => { const m = mods[modI]; tryBox.replaceChildren(h('div', { class: 'row between wrap' }, h('b', {}, m.title), h('a', { class: 'small', href: '#/earth/' + m.id }, 'Open the full module with questions')), m.visual()); };
+  if (mods.length) drawTry();
+  const tryCard = mods.length ? h('section', { class: 'card' }, h('h2', {}, 'Try it'), mods.length > 1 ? h('div', { class: 'tabs wrap' }, mods.map((m, k) => h('button', { class: k === modI ? 'on' : '', onclick: e => { modI = k; e.currentTarget.parentElement.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === k)); drawTry(); } }, m.title))) : null, tryBox) : null;
+  const drillCard = hasDrill(id) ? h('section', { class: 'card drill-card' }, h('div', { class: 'row between wrap' }, h('div', {}, h('h2', {}, 'Practice drill'), h('p', { class: 'small muted' }, modeOf(id) === 'practice' ? 'This topic is set to practice first: it opens straight into questions.' : 'Endless questions with a timer, hints and worked solutions.')),
+      h('div', { class: 'row gap wrap' }, modeSwitch(id), h('a', { class: 'btn', href: '#/drill/' + id }, 'Start practice')))) : null;
+  return [head, ...(drillCard ? [drillCard] : []), ...nudges, h('div', { class: 'grid-topic' }, h('div', { class: 'stack' }, ...mainsCards.slice(0, 1), visualCard, ...(tryCard ? [tryCard] : []), ...mainsCards.slice(1), gemCard, notesCard, ...[exqCard(id)].filter(Boolean)), h('div', { class: 'stack' }, materialsCard, practice, sources, order))];
 }
 
 const chunk = (a, k) => { const n = Math.ceil(a.length / k), out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
@@ -269,7 +280,7 @@ export function addNote(topicId, { title = '', body, src }) {
   toast('Added to notes.');
 }
 // Clickable quiz from Gemini's structured questions: instant feedback, score, save the good ones.
-function inlineQuiz(id, qs) {
+export function inlineQuiz(id, qs) {
   const box = h('div', { class: 'inline-quiz' });
   const answers = qs.map(() => null), saved = new Set();
   setContext('quiz:' + id);

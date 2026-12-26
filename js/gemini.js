@@ -21,6 +21,32 @@ export const PROVIDERS = {
     privacy: 'OpenRouter passes requests on to other companies; some free models there log what you send. Check each model\'s page.' },
 };
 
+// Plain-word guides for getting a key (update 10). Links go to each provider's own site; most ask you to sign in first.
+export const GUIDES = {
+  gemini: { free: 'Free tier: yes, no card needed. Limits per minute and per day; on the free tier Google may use what you send to improve its products. Web source search needs billing turned on.',
+    steps: ['Open Google AI Studio (link below) and sign in with a Google account.', 'Accept the terms if asked.', 'Press "Create API key". If asked, let it create a new project.', 'Copy the key (it starts with "AIza").', 'Here in Settings press "Add a key", choose Google Gemini, paste it, Save, then Test.'],
+    restrict: 'Safer: in Google Cloud Console > APIs & Services > Credentials, open the key and set "Website restrictions" to this app\'s address (for example https://princeevans.dev/*), and "API restrictions" to the Generative Language API. Then the key only works from your app.' },
+  anthropic: { free: 'No free tier: you buy credit first (card needed). New accounts sometimes get a small trial credit.',
+    steps: ['Open the Claude Console (link below) and create an account.', 'Add credit under Billing.', 'Go to API keys and press "Create key". Give it a name.', 'Copy the key (it starts with "sk-ant-"). It is shown only once.', 'Here press "Add a key", choose Anthropic Claude, paste it, Save, then Test.'],
+    restrict: 'Keys cannot be locked to one website. Set a monthly spend limit in the Console under Limits, and keep the credit small.' },
+  openai: { free: 'No free tier for the API: add credit first (card needed). ChatGPT Plus does not include API credit.',
+    steps: ['Open the OpenAI platform (link below) and sign in.', 'Add credit under Settings > Billing.', 'Go to API keys and press "Create new secret key".', 'Copy the key (it starts with "sk-"). It is shown only once.', 'Here press "Add a key", choose OpenAI, type a model name from their models page, paste the key, Save, then Test.'],
+    restrict: 'Keys cannot be locked to one website. Set a monthly budget for the project under Settings > Limits.' },
+  xai: { free: 'Check xAI\'s console for current pricing; plan on adding credit (card needed).',
+    steps: ['Open the xAI console (link below) and sign in.', 'Add credit if asked.', 'Go to API keys and create a key.', 'Copy the key (it starts with "xai-").', 'Here press "Add a key", choose xAI Grok, type a model name from their models page, paste the key, Save, then Test. If Test says it cannot reach xAI, its servers may not accept browser apps; the app then uses your other keys.'],
+    restrict: 'Keys cannot be locked to one website. Keep the credit small.' },
+  groq: { free: 'Free tier: yes, no card needed, with low per-minute and per-day limits. Good as a free backup key.',
+    steps: ['Open the Groq console (link below) and sign in.', 'Go to API Keys and press "Create API Key".', 'Copy the key (it starts with "gsk_"). It is shown only once.', 'Here press "Add a key", choose Groq, type a model name from their models page, paste the key, Save, then Test.'],
+    restrict: 'Keys cannot be locked to one website. The free tier cannot charge you.' },
+  openrouter: { free: 'Some models are free (their names end in ":free"), with daily limits; others need credit.',
+    steps: ['Open OpenRouter (link below) and sign in.', 'Go to Keys and press "Create Key". You can set a credit limit for the key.', 'Copy the key (it starts with "sk-or-").', 'Here press "Add a key", choose OpenRouter, type a model name from their models page (for a free one, pick a name ending in ":free"), paste the key, Save, then Test.'],
+    restrict: 'Set a credit limit on the key when you create it.' },
+};
+export const YT_GUIDE = { free: 'Free: 10,000 units a day, no card needed. One topic search uses about 101 units, so about 100 searches a day.',
+  steps: ['Open Google Cloud Console (link below) and sign in with a Google account. Create a project if asked (any name).', 'Open the YouTube Data API v3 page (link below) and press "Enable".', 'Go to APIs & Services > Credentials, press "Create credentials" > "API key".', 'Copy the key (it starts with "AIza").', 'Paste it in "YouTube videos (optional key)" here, press Save key, then Test key.'],
+  restrict: 'Safer: open the key in Credentials and set "Website restrictions" to this app\'s address (for example https://princeevans.dev/*), and "API restrictions" to YouTube Data API v3.',
+  links: [['Google Cloud Console', 'https://console.cloud.google.com/'], ['YouTube Data API v3 page', 'https://console.cloud.google.com/apis/library/youtube.googleapis.com'], ['Credentials', 'https://console.cloud.google.com/apis/credentials']] };
+
 // All usable keys, in the order calls try them. The old single Gemini key is moved into this list by state.js.
 export const keys = () => (S.data.settings.aiKeys || []).filter(k => k.key && (k.model || PROVIDERS[k.provider]?.model));
 export const hasKey = () => keys().length > 0;
