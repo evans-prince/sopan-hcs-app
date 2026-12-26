@@ -54,6 +54,7 @@ main { padding: 22px 24px 60px; outline: none; flex: 1; }
 .prompt > span { flex: 1; min-width: 200px; font-weight: 500; }
 .prompt.quiz { background: var(--amber-l); color: var(--amber); border-color: #F1DDAE; }
 .prompt.news { background: #F1ECFA; color: #5B2E91; border-color: #DED0F2; }
+.prompt.backup { background: #EEF7F1; color: #1E5B36; border-color: #CBE5D4; }
 .bottom, .menu-scrim { display: none; }
 
 /* building blocks */

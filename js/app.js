@@ -92,8 +92,8 @@ export function setCrumbs(topicOrNodeId, extra) {
 function promptBar() {
   const el = $('#prompts'); if (!el) return;
   const ps = prompts().slice(0, 2);
-  el.replaceChildren(...ps.map(p => h('div', { class: 'prompt ' + p.kind }, icon(p.kind === 'quiz' ? 'quiz' : p.kind === 'news' ? 'news' : 'repeat'), h('span', {}, p.text),
-    h('a', { class: 'btn sm', href: p.href }, p.cta), h('button', { class: 'icon-btn', 'aria-label': 'Dismiss', onclick: () => change(d => { d.prompts.dismissed[p.key] = Date.now(); }) }, icon('x', 16)))));
+  el.replaceChildren(...ps.map(p => h('div', { class: 'prompt ' + p.kind }, icon(p.kind === 'quiz' ? 'quiz' : p.kind === 'news' ? 'news' : p.kind === 'backup' ? 'upload' : 'repeat'), h('span', {}, p.text),
+    p.action === 'export' ? h('button', { class: 'btn sm', onclick: async () => { const m = await import('./views/settings.js'); await m.exportAll(false); } }, p.cta) : h('a', { class: 'btn sm', href: p.href }, p.cta), h('button', { class: 'icon-btn', 'aria-label': 'Dismiss', onclick: () => change(d => { d.prompts.dismissed[p.key] = Date.now(); }) }, icon('x', 16)))));
 }
 
 function updateTimerUI() {

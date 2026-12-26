@@ -6,7 +6,7 @@ export const hasKey = () => !!S.data.settings.geminiKey;
 export async function ask(prompt, { json = false, system, temperature = 0.4 } = {}) {
   const key = S.data.settings.geminiKey;
   if (!key) throw new Error('Add your Gemini API key in Settings first.');
-  const model = S.data.settings.geminiModel || 'gemini-2.5-flash';
+  const model = S.data.settings.geminiModel || 'gemini-3.8-flash';
   const body = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { temperature, ...(json ? { responseMimeType: 'application/json' } : {}) },
@@ -16,7 +16,14 @@ export async function ask(prompt, { json = false, system, temperature = 0.4 } = 
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error?.message || `Gemini answered with error ${r.status}`);
+  if (!r.ok) {
+    const msg = j.error?.message || `error ${r.status}`;
+    if (r.status === 404 || /model|not found|not supported|no longer available|access/i.test(msg) && r.status !== 429 && r.status !== 400)
+      throw new Error(`Gemini refused the model "${model}" (${msg}). Pick another model in Settings > Gemini; the newest stable Flash is the default.`);
+    if (r.status === 400 && /api key/i.test(msg)) throw new Error('Gemini did not accept the API key. Check it in Settings > Gemini.');
+    if (r.status === 429) throw new Error('Gemini says you have hit your usage limit for now (' + msg + '). Wait a bit, or try a Flash-Lite model.');
+    throw new Error('Gemini answered with an error: ' + msg);
+  }
   const text = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
   if (!text) throw new Error('Gemini returned no text' + (j.promptFeedback?.blockReason ? ' (blocked: ' + j.promptFeedback.blockReason + ')' : '.'));
   if (!json) return text;

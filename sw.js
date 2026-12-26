@@ -1,5 +1,5 @@
 // Service worker: caches the app's own files so it opens offline. Map tiles and outside tools still need the internet.
-const VERSION = 'sopan-v1';
+const VERSION = 'sopan-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'js/app.js', 'js/db.js', 'js/state.js', 'js/ui.js', 'js/timer.js', 'js/srs.js', 'js/gemini.js', 'js/notify.js', 'js/pdfview.js',
   'js/data/syllabus.js', 'js/data/tools.js', 'js/data/content.js',

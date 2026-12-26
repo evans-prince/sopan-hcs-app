@@ -11,7 +11,7 @@ function defaults() {
   return {
     v: 1,
     createdAt: Date.now(),
-    settings: { name: '', prelimsDate: '', dailyMinutes: 120, idleMin: 15, geminiKey: '', geminiModel: 'gemini-2.5-flash', geminiSendNotes: true, notify: false, focus: 'prelims', remindTime: '07:00' },
+    settings: { name: '', prelimsDate: '', dailyMinutes: 120, idleMin: 15, geminiKey: '', geminiModel: 'gemini-3.8-flash', modelChosen: false, lastExport: null, geminiSendNotes: true, notify: false, focus: 'prelims', remindTime: '07:00' },
     syllabusEdits: { titles: {}, prereq: {}, added: [] },
     status: {},
     time: {},
@@ -30,6 +30,8 @@ export async function load() {
   try { d = await kvGet('state'); } catch (e) { console.warn('IndexedDB unavailable', e); }
   const base = defaults();
   S.data = d ? { ...base, ...d, settings: { ...base.settings, ...(d.settings || {}) }, syllabusEdits: { ...base.syllabusEdits, ...(d.syllabusEdits || {}) } } : base;
+  // Gemini 2.5 is limited to older projects; move anyone still on the old default to the current one.
+  if (!S.data.settings.modelChosen && S.data.settings.geminiModel === 'gemini-2.5-flash') S.data.settings.geminiModel = 'gemini-3.8-flash';
   rebuildIndex();
 }
 export function save(now = false) {
@@ -236,6 +238,12 @@ export function prompts() {
   for (const [id] of justDone.slice(0, 1)) out.push({ key: 'quiz-' + id, kind: 'quiz', text: `You finished ${IDX.nodes[id].title}. Take the quiz now to lock it in.`, href: '#/quiz/' + id, cta: 'Take quiz' });
   const since = S.data.lastNewsReview ? daysBetween(S.data.lastNewsReview, today()) : 999;
   if (since >= 30 && S.data.news.length) out.push({ key: 'news-' + today().slice(0, 7), kind: 'news', text: 'It has been a month since you reviewed news for the syllabus.', href: '#/news', cta: 'Review news' });
+  // weekly backup reminder: everything lives on this device, so a lost or cleared iPad loses it all
+  const hasWork = Object.keys(S.data.status).length || S.data.notes.length || S.data.cards.length || S.data.books.length;
+  const last = S.data.settings.lastExport;
+  const age = last ? Math.floor((Date.now() - last) / 86400000) : Math.floor((Date.now() - (S.data.createdAt || Date.now())) / 86400000);
+  if (hasWork && age >= 7) out.push({ key: 'backup-' + (last || 'never') + '-' + Math.floor(age / 7), kind: 'backup', action: 'export',
+    text: last ? `Your last backup was ${age} days ago. Everything is stored only on this device.` : `You haven't backed up yet, and everything is stored only on this device.`, href: '#/settings', cta: 'Back up now' });
   return out.filter(p => !S.data.prompts.dismissed[p.key]);
 }
 
