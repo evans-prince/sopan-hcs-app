@@ -1,0 +1,32 @@
+import 'fake-indexeddb/auto';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+const APP = process.argv[2];
+const dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8'), { url: 'http://localhost/#/news', pretendToBeVisual: true });
+const w = dom.window; const errors = [];
+for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
+globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = () => {}; globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
+let calls = [];
+globalThis.fetch = async (u, o) => { u = String(u); calls.push(u);
+  if (u.includes('googleapis')) { const b = JSON.parse(o.body); if (b.tools) return { ok: false, status: 400, headers: { get: () => null }, json: async () => ({ error: { message: 'Search Grounding is not supported for this API key tier' } }) }; const t = b.generationConfig.responseSchema ? JSON.stringify({ questions: [0,1,2,3,4].map(i => ({ question: 'Q' + i + '?', options: ['a','b','c','d'], answer: 1, explanation: 'x' })) }) : 'Things to look up: Haryana budget'; return { ok: true, headers: { get: () => null }, json: async () => ({ candidates: [{ content: { parts: [{ text: t }] } }] }) }; }
+  return { ok: true, json: async () => ({}) }; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+await import(APP + '/js/app.js'); await sleep(700);
+const st = await import(APP + '/js/state.js');
+w.document.querySelector('.modal-foot button')?.click(); await sleep(200);
+const names = () => [...w.document.querySelectorAll('.news-row > div > a:first-child')].map(a => a.textContent);
+console.log('A daily:', names().join(' | '));
+for (const t of ['Weekly', 'Monthly', 'Haryana']) { [...w.document.querySelectorAll('.tabs button')].find(b => b.textContent === t).click(); await sleep(30); console.log(' ', t + ':', names().join(' | ')); }
+w.document.querySelector('.news-row a').click(); await sleep(50); console.log('B reader:', w.document.querySelector('.reader-frame')?.getAttribute('src'));
+console.log('C no news fetch:', !calls.some(u => u.includes('news.json')));
+st.S.data.settings.aiKeys = [{ id: 'k', provider: 'gemini', label: 'G', model: 'gemini-3.8-flash', tier: 'free', key: 'x' }];
+st.change(d => d.news.unshift({ id: 'n1', title: 'Haryana launches scheme', url: 'https://example.org/a', date: '2026-12-26', note: '', topicIds: ['har-eco'] }));
+w.location.hash = '#/today'; await sleep(200); w.location.hash = '#/news'; await sleep(300);
+[...w.document.querySelectorAll('button')].find(b => b.textContent.trim() === "This week's HCS current affairs").click(); await sleep(200);
+console.log('D AI week (free key falls back):', w.document.querySelector('.ai-label')?.textContent);
+[...w.document.querySelectorAll('.link-btn')].find(b => b.textContent === '5 questions').click(); await sleep(200);
+console.log('E saved item quiz:', w.document.querySelectorAll('.ai-slot .iq').length);
+[...w.document.querySelectorAll('.link-btn')].find(b => b.textContent === 'add to notes').click(); await sleep(50);
+console.log('F note:', st.S.data.notes[0]?.title, st.S.data.notes[0]?.topicIds);
+console.log('errors', errors.length, errors.slice(0, 2)); process.exit(0);

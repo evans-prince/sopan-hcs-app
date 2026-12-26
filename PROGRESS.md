@@ -91,6 +91,39 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - sw.js -> sopan-v13. Update 7 files: css/app.css, sw.js, PROGRESS.md, js/state.js, js/youtube.js, js/data/mapsets.js (new), js/data/library.js (new), js/views/{today,settings,topic,maps,books}.js, tools/{plan,u6,maps,lib}.mjs, tools/build_maps.py
 - Next (update 8): expand Earth lab module by module, in order of exam weight, updating this file after each module.
 
+## Update 8 (26 Dec) - Earth lab modules, batch 1, and "Try it" on topic pages
+- js/earthmods.js: 9 modules, each with a visual or interactive, key points, sources (Wikipedia pages, IMD, USGS) and 3 check questions (attempts recorded; "Save to question bank" adds them as starter facts with the source): Seasons and insolation (Earth-Sun simulator: date and latitude sliders, overhead Sun latitude from the declination formula, day length from the sunrise equation, noon Sun height, polar night/midnight sun), Layers of the atmosphere (tap layers), Pressure belts and planetary winds, The Indian monsoon (July vs January), El Niño and La Niña (toggle), Tides (Moon slider, spring/neap), Longitude and time (IST 82.5°E), Earthquakes and plates (live USGS 4.5+ weekly feed, plotted on a lat/long grid; fallback link), Rock cycle.
+- Earth lab page: module grid; #/earth/<id> module pages with previous/next.
+- Topic pages: new "Try it" card shows the Earth lab interactives for that topic right on the page (tabs if several), with a link to the full module.
+- Still to do (next batches, by exam weight): cyclones and jet streams, ocean currents, landforms (fluvial, glacial, aeolian, coastal), volcanoes, Köppen climates, soils and natural vegetation of India, solar system scale; then "Try it" interactives for other subjects (polity flowcharts, economy charts on open data, history drag-to-order timelines), embedding tools only where their terms allow.
+- sw.js -> sopan-v14. Update 8 files: js/earthmods.js (new), js/views/earth.js, js/views/topic.js, sw.js, PROGRESS.md, tools/earth8.mjs. Test: tools/earth8.mjs (all 9 modules render with a visual and 3 questions; simulator values; live feed with a mocked response).
+
+## Update 9 (26 Dec) - News: headlines by day, week and month; magazines; ask the AI
+- .github/workflows/news.yml (runs in Prince's GitHub account, every 6 hours and on "Run workflow"): runs tools/fetch_news.py, which reads PIB's press-release RSS feeds (English and Hindi; feed addresses from pib.gov.in/ViewRss.aspx, opened 26 Dec 2026), keeps headline, date, source and link only, tags by keyword (Haryana, economy, polity, environment, science, international, agriculture), keeps 45 days, writes data/news.json and commits it if it changed. A failing feed does not stop the others. Turn off: GitHub > Actions > Update news > Disable workflow. GitHub pauses scheduled workflows after 60 days with no repository activity.
+- News page: Headlines card (Today / This week / This month, subject filter, Haryana first, opens in the in-app reader, Save to his news), per item "Explain for HCS", "Which topics?", "Make 5 questions" (clickable quiz via inlineQuiz, now exported from topic.js), and "Ask the AI" over the shown headlines. The AI is told it only has the headline. Adding topics still needs his approval.
+- Magazines card: PRS Monthly Policy Review (opened 26 Dec), PIB; Yojana, Kurukshetra and Haryana Review named without links because their official pages could not be confirmed.
+- Not added: PRS and Haryana government RSS feeds (no confirmed feed address).
+- sw.js -> sopan-v15. Update 9 files: .github/workflows/news.yml (new), tools/fetch_news.py (new), data/news.json (new, empty), js/views/news.js, js/views/topic.js, css/app.css, sw.js, PROGRESS.md, tools/news9.mjs.
+
+## Update 10 (26 Dec) - step-by-step key guides in Settings
+- js/gemini.js: GUIDES per provider (free tier and card, numbered steps, how to limit the key) and YT_GUIDE. Settings: a beginner tip (free Gemini key + free YouTube key, Groq as a free backup), a "How to get a ... key" guide for each provider, the same guide inside the Add-a-key form for the chosen provider, and one in the YouTube card. Test buttons already sit next to each key.
+- Key-page links: platform.claude.com opened (Claude Console sign-in) on 26 Dec; openrouter.ai/keys refuses automated visits, so it was not opened; the others are the providers' standard addresses on their own domains and were not re-opened. Website restriction advice is given only for Google keys (Gemini and YouTube); others get spend-limit advice.
+- (Superseded by update 11: no bot commits any more.)
+- sw.js -> sopan-v16. Update 10 files: js/gemini.js, js/views/settings.js, css/app.css, sw.js, PROGRESS.md.
+
+## Update 11 (26 Dec) - news without commits (DROPPED, replaced by update 12)
+- Prince does not want bot commits. Replaced .github/workflows/news.yml (removed) with .github/workflows/pages.yml: builds and publishes the site with actions/configure-pages, upload-pages-artifact and deploy-pages on push to main, every 6 hours and on demand. Each run downloads the current data/news.json from the live site (to keep history), runs tools/fetch_news.py, and publishes; nothing is committed. data/news.json is in .gitignore and no longer in the repo.
+- Needs once: repo Settings > Pages > Source: GitHub Actions. The site address stays the same (it is a project site under his own domain).
+- News page: reads data/news.json on princeevans.dev, the absolute https://princeevans.dev/sopan-hcs-app/data/news.json elsewhere (for Android or desktop builds; GitHub Pages serves files to other sites, which a native build should confirm, or read the PIB feed directly). If the file is missing: "No headlines yet" plus "Ask the AI for this week's HCS current affairs": Google Search with a billing Gemini key (real links only from search results), otherwise only things to look up, never stated as news.
+- The "This month" view fills up over time, because each run keeps the previous headlines.
+- sw.js -> sopan-v17. Update 11 files: .github/workflows/pages.yml (new), .gitignore (new), js/views/news.js, sw.js, PROGRESS.md, tools/nonews.mjs. Delete .github/workflows/news.yml and data/news.json in his copy.
+
+## Update 12 (26 Dec) - News with no server work (replaces the news parts of updates 9 and 11)
+- Prince wants no GitHub job collecting news and no commits. Removed: .github/workflows (news.yml, pages.yml), tools/fetch_news.py, data/news.json, .gitignore, tools/news9.mjs, tools/nonews.mjs. Pages source stays "Deploy from a branch". Update 11 is not used.
+- News page: "Current affairs sources" board with Daily / Weekly / Monthly / Haryana tabs linking to each source's own pages (PIB, Drishti IAS daily analysis, InsightsIAS current affairs 2026, GKToday, PMF IAS, Sansad TV, InsightsIAS downloads, Vision IAS monthly magazine archive, PRS Monthly Policy Review, Chronicle India Haryana (Hindi), GKToday Haryana GK, Economic Survey of Haryana, PRS Haryana budget). Each opens in the in-app reader with an open-outside arrow and says how it was checked: in his checked tool list, opened on 26 Dec, or address found by web search on 26 Dec (not opened).
+- "Ask the AI": This week's HCS current affairs (Google Search with a billing Gemini key, showing only links from the search; otherwise things to look up, never stated as news). Saved news items: explain for HCS, 5 questions (clickable), add to notes, suggest tags. Saving a pasted link to topics works as before.
+- sw.js -> sopan-v18. Update 12 files: js/views/news.js, sw.js, PROGRESS.md, tools/news12.mjs.
+
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
 2. Ask Prince where to host. Then check on iPad/Mac/phone and fix layout issues.
