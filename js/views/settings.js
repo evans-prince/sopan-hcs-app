@@ -4,6 +4,7 @@ import { h, icon, toast, confirmBox, modal } from '../ui.js';
 import * as N from '../notify.js';
 import * as G from '../gemini.js';
 import { knownPicker } from '../known.js';
+import * as YTD from '../youtube.js';
 
 export function render() {
   const el = h('div', { class: 'page' });
@@ -17,7 +18,7 @@ export function render() {
         h('section', { class: 'card' }, h('h2', {}, 'You and your exam'),
           h('label', {}, 'Your name (optional)', h('input', { value: s.name, onchange: e => set('name', e.target.value.trim()) })),
           h('label', {}, 'Prelims date (for the countdown)', h('input', { type: 'date', value: s.prelimsDate, onchange: e => set('prelimsDate', e.target.value) })),
-          h('label', {}, 'Study time per day for the plan', h('select', { onchange: e => set('dailyMinutes', +e.target.value) }, [60, 90, 120, 180, 240, 300, 360, 480].map(m => h('option', { value: m, selected: +s.dailyMinutes === m }, m / 60 + ' h')))),
+          h('label', {}, 'Study time per day for the plan', h('select', { onchange: e => set('dailyMinutes', +e.target.value) }, [60, 90, 120, 150, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200].map(m => h('option', { value: m, selected: +s.dailyMinutes === m }, m / 60 + ' h'))), h('p', { class: 'small muted' }, 'Up to 20 hours. Plans of 2 hours or more include short breaks, and plans of 5 hours or more include meal breaks.')),
           h('label', {}, 'Plan focus', h('select', { onchange: e => set('focus', e.target.value) }, [['prelims', 'Prelims first (GS Paper I weighted most)'], ['mains', 'Mains first (after clearing Prelims)']].map(([v, l]) => h('option', { value: v, selected: (s.focus || 'prelims') === v }, l)))),
           h('label', {}, 'Timer: pause by itself after no activity for', h('select', { onchange: e => set('idleMin', +e.target.value) }, [[5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [0, 'Never pause']].map(([v, l]) => h('option', { value: v, selected: +s.idleMin === v }, l)))),
           h('p', { class: 'small muted' }, 'The timer always runs on its own while the app is open on screen. Stop or reset it on the Timer page.'),
@@ -30,6 +31,7 @@ export function render() {
             return [yIn, h('div', { class: 'row gap' }, h('button', { class: 'btn sm', onclick: () => { if (!yIn.value.trim()) return; change(d => { d.settings.ytKey = yIn.value.trim(); }); draw(); toast('YouTube key saved on this device.'); } }, 'Save key'),
               s.ytKey ? h('button', { class: 'btn2 sm', onclick: async () => { yOut.textContent = 'Testing…'; try { const { findVideos } = await import('../youtube.js'); const v = await findVideos('NCERT polity preamble', 1); yOut.textContent = v.length ? 'Works. First result: ' + v[0].title : 'Works, but no results came back.'; } catch (e) { yOut.textContent = 'Did not work: ' + e.message; } } }, 'Test key') : null,
               s.ytKey ? h('button', { class: 'btn2 sm', onclick: () => { change(d => { d.settings.ytKey = ''; }); draw(); toast('YouTube key removed.'); } }, 'Remove key') : null), yOut]; })(),
+          trustedBox(draw),
           h('p', { class: 'small muted' }, 'Get one in Google Cloud Console: create a project, turn on "YouTube Data API v3", then Credentials > Create API key. Google gives 10,000 units a day free and a search costs 100, so about 100 topic searches a day. The key stays on this device and is not put in backups. Video results are YouTube\'s, not checked.')),
         h('section', { class: 'card' }, h('h2', {}, 'Topic preview'),
           h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: !s.skipPreview, onchange: e => change(d => { d.settings.skipPreview = !e.target.checked; }) }), ' Show a quick preview when I tap a topic in the Syllabus list or Explore'),
@@ -197,4 +199,24 @@ function keyForm(draw, k) {
       });
       draw(); toast(edit ? 'Key updated.' : 'Key saved on this device. Press Test to check it.');
     } }]);
+}
+
+// ---- Trusted YouTube channels (update 7): their videos come first in search results, marked "Trusted channel".
+function trustedBox(draw) {
+  const list = S.data.settings.trustedChannels || null;
+  const show = list || YTD.DEFAULT_TRUSTED;
+  const inp = h('input', { placeholder: 'Channel link, @handle or exact channel name', 'aria-label': 'Add a trusted channel' });
+  const out = h('div', { class: 'small' });
+  const save = arr => change(d => { d.settings.trustedChannels = arr; });
+  return h('div', { class: 'trusted' }, h('div', { class: 'k' }, 'Trusted channels'),
+    h('p', { class: 'small muted' }, 'Videos from these channels are listed first in video results and marked "Trusted channel". The starting list is well-known free education channels; add the teachers you like.'),
+    h('div', { class: 'tchips' }, show.map((c, i) => h('span', { class: 'chip ok tchip' }, c.name, c.why ? h('span', { class: 'muted' }, ' · ' + c.why) : null,
+      h('button', { class: 'link-btn', 'aria-label': 'Remove ' + c.name, onclick: () => { save(show.filter((_, j) => j !== i)); draw(); } }, '×')))),
+    h('div', { class: 'row gap' }, inp, h('button', { class: 'btn2 sm', onclick: async () => {
+      if (!inp.value.trim()) return;
+      out.textContent = 'Adding…';
+      try { const c = await YTD.resolveChannel(inp.value); if (show.some(x => (c.id && x.id === c.id) || x.name.toLowerCase() === c.name.toLowerCase())) { out.textContent = c.name + ' is already in the list.'; return; } save([...show, { name: c.name, id: c.id, handle: c.handle, why: 'added by you' }]); draw(); toast(c.resolved ? 'Added ' + c.name + ' (checked with YouTube).' : 'Added "' + c.name + '". With a YouTube key it would be checked; now it matches by exact channel name.', 4000); }
+      catch (e) { out.textContent = e.message; }
+    } }, 'Add')), out,
+    list ? h('button', { class: 'link-btn small', onclick: () => { change(d => { delete d.settings.trustedChannels; }); draw(); } }, 'Reset to the starting list') : null);
 }

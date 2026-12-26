@@ -1,7 +1,7 @@
 // Service worker: caches the app's own files so it opens offline. Map tiles and outside tools still need the internet.
-const VERSION = 'sopan-v10';
+const VERSION = 'sopan-v13';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'js/app.js', 'js/db.js', 'js/state.js', 'js/ui.js', 'js/timer.js', 'js/srs.js', 'js/gemini.js', 'js/notify.js', 'js/pdfview.js', 'js/reader.js', 'js/known.js', 'js/preview.js', 'js/youtube.js', 'js/views/explore.js',
+  'js/app.js', 'js/db.js', 'js/state.js', 'js/ui.js', 'js/timer.js', 'js/srs.js', 'js/gemini.js', 'js/notify.js', 'js/pdfview.js', 'js/reader.js', 'js/known.js', 'js/preview.js', 'js/youtube.js', 'js/data/mapsets.js', 'js/data/library.js', 'js/views/explore.js',
   'js/data/syllabus.js', 'js/data/tools.js', 'js/data/content.js', 'js/data/materials.js', 'js/data/mains.js',
   ...['today', 'syllabus', 'graph', 'topic', 'timer', 'revision', 'quiz', 'exam', 'notes', 'books', 'progress', 'timeline', 'earth', 'maps', 'news', 'tools', 'settings'].map(v => `js/views/${v}.js`),
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs'];

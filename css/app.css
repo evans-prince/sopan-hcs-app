@@ -363,3 +363,9 @@ a.ex-tile:hover { border-color: var(--blue); }
 .vid-thumb { position: relative; } .vid-len { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.75); color: #fff; font-size: 12px; padding: 1px 5px; border-radius: 4px; }
 .vid-found { margin: 8px 0; }
 .tl-row { gap: 10px; align-items: center; } .tl-row > span:first-child { flex: 1; }
+.plan-break { opacity: .8; } .plan-break .plan-body b { font-weight: 600; } .plan-break .plan-n { background: transparent; }
+.trusted { margin: 10px 0; } .tchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .tchip .link-btn { margin-left: 4px; font-size: 16px; line-height: 1; }
+.set-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .set-chips .chip { cursor: pointer; border: 0; font: inherit; font-size: 13px; padding: 6px 10px; min-height: 32px; }
+.opt-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; } .opt.right { background: var(--green-l); border-color: var(--green); } .opt.wrong { background: var(--red-l); border-color: var(--red); }
+.lib-book { border-top: 1px solid var(--line); padding: 8px 0; } .lib-book summary { cursor: pointer; min-height: 32px; }
+.lib-ch { align-items: center; gap: 10px; } .lib-ch > div:first-child { flex: 1; }

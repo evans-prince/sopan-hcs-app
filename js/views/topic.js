@@ -399,10 +399,10 @@ async function findVids(id, title, out, play) {
     const q = title.replace(/\(.*?\)/g, '').trim() + ' ' + (IDX.nodes[id].mains ? 'UPSC mains' : 'UPSC HCS') + ' lecture';
     const vs = await YT.findVideos(q);
     if (!vs.length) { out.replaceChildren(h('p', { class: 'small' }, 'YouTube found no videos for this topic. Try the search buttons.')); return; }
-    out.replaceChildren(h('div', { class: 'ai-label' }, 'Found by YouTube search, not checked. Judge each one before saving.'),
+    out.replaceChildren(h('div', { class: 'ai-label' }, 'Found by YouTube search, not checked. Videos from your trusted channels come first.'),
       h('div', { class: 'vid-list' }, vs.map(v => h('div', { class: 'vid' },
         h('button', { class: 'vid-thumb', onclick: () => play({ yt: v.yt, title: v.title }), 'aria-label': 'Play ' + v.title }, h('img', { src: v.thumb, alt: '', loading: 'lazy' }), icon('play', 26), v.length ? h('span', { class: 'vid-len' }, v.length) : null),
-        h('div', { class: 'small' }, h('b', {}, v.title), h('div', { class: 'muted' }, v.channel),
+        h('div', { class: 'small' }, h('b', {}, v.title), h('div', { class: 'muted' }, v.channel, v.trusted ? [' ', h('span', { class: 'chip ok' }, 'Trusted channel')] : null),
           h('button', { class: 'link-btn', onclick: e => { if ((S.data.videos || []).some(x => x.topicId === id && x.yt === v.yt)) { toast('Already saved.'); return; } S.data.videos = [...(S.data.videos || []), { id: uid(), topicId: id, yt: v.yt, title: v.title, note: v.channel + (v.length ? ' · ' + v.length : '') + ' · found by search ' + today(), added: Date.now() }]; save(); e.currentTarget.replaceWith(h('span', { class: 'muted' }, 'Saved to this topic')); } }, 'Save to topic'))))),
       h('p', { class: 'small muted' }, 'Each search uses about 1% of the free daily YouTube allowance.'));
   } catch (e) { out.replaceChildren(h('p', { class: 'small warn-text' }, e.message)); }

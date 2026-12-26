@@ -1,0 +1,20 @@
+import 'fake-indexeddb/auto';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+const APP = process.argv[2];
+const dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8'), { url: 'http://localhost/#/today', pretendToBeVisual: true });
+const w = dom.window; const errors = [];
+for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
+globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = () => {}; globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
+globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+await import(APP + '/js/app.js'); await sleep(700);
+const st = await import(APP + '/js/state.js');
+w.document.querySelector('.modal-foot button')?.click(); await sleep(100);
+for (const m of [60, 180, 360, 720, 1200]) { const p = st.buildPlan(m); console.log(m / 60 + 'h: study', p.used, 'min, breaks', p.breaks, 'min, items', p.items.length, '| types:', p.items.map(i => i.type[0]).join('')); }
+st.change(d => { d.settings.dailyMinutes = 1200; }); await sleep(300);
+console.log('TODAY head:', w.document.querySelector('.plan')?.closest('section').querySelector('h2').textContent, '| options max:', [...w.document.querySelectorAll('select[aria-label="Time budget"] option')].at(-1).textContent);
+console.log('break rows:', w.document.querySelectorAll('.plan-break').length, '| numbers:', [...w.document.querySelectorAll('.plan > li:not(.plan-break) .plan-n')].slice(0, 6).map(x => x.textContent).join(','));
+console.log('errors', errors.length, errors.slice(0, 2));
+process.exit(0);

@@ -4,6 +4,8 @@ import { h, icon, chip, toast, modal, confirmBox } from '../ui.js';
 import { openPdf } from '../pdfview.js';
 import { topicPicker } from './notes.js';
 import { setContext, timer } from '../timer.js';
+import { ncertBooks, FREE_OFFICIAL, TO_BUY } from '../data/library.js';
+import { openReader } from '../reader.js';
 
 const FREE = [
   { name: 'NCERT textbooks (free PDFs, Classes 1-12)', url: 'https://ncert.nic.in/textbook.php', note: 'Official NCERT site' },
@@ -27,6 +29,7 @@ export function render([id]) {
         h('b', {}, b.title), h('div', { class: 'small muted' }, b.kind === 'pdf' ? `PDF on this device${b.lastPage ? ' · page ' + b.lastPage : ''}` : 'Online · ' + host(b.url)),
         h('div', { class: 'small' }, (b.topicIds || []).slice(0, 3).map(t => IDX.nodes[t]?.title).filter(Boolean).join(', ') || 'No topic linked')))) :
         h('section', { class: 'card empty' }, h('p', {}, 'No books yet.'), h('p', { class: 'small muted' }, 'Add a PDF from Files on your iPad, or add a link to a book you read online.')),
+      starter(draw),
       h('section', { class: 'card' }, h('h2', {}, 'Free places to find books'), h('ul', { class: 'src-list' }, FREE.map(f => h('li', {}, h('a', { href: f.url, target: '_blank', rel: 'noopener' }, f.name), h('span', { class: 'small muted' }, ' · ' + f.note), ' ', h('button', { class: 'link-btn', onclick: () => addLink({ title: f.name.replace(/ \(.*/, ''), url: f.url }) }, 'add to library'))))),
       h('section', { class: 'card' }, h('h2', {}, 'Where your books are kept'),
         h('p', { class: 'small' }, 'PDFs are stored inside this app\'s storage on this device only. They are not uploaded anywhere and do not sync to your other devices.'),
@@ -99,4 +102,31 @@ function editPdf(b, redraw) {
     change(d => Object.assign(d.books.find(x => x.id === b.id), { title: t.value.trim() || b.title, topicIds: tp.get(), chapters }));
     Object.assign(b, S.data.books.find(x => x.id === b.id)); redraw();
   } }]);
+}
+
+// ---- Starter library (update 7): official free books and chapters, linked to topics. Nothing is bundled;
+// "Add to my books" keeps a link here (it opens in the in-app reader); Save to Books in the reader keeps a copy on this device.
+function starter(draw) {
+  if (S.data.settings.hideStarter) return h('p', { class: 'small muted' }, 'Starter library hidden. ', h('button', { class: 'link-btn', onclick: () => { change(d => { d.settings.hideStarter = false; }); draw(); } }, 'Show it again'));
+  const removed = S.data.settings.starterRemoved || [];
+  const have = url => S.data.books.some(b => b.url === url);
+  const add = (title, url, topics) => { if (have(url)) { toast('Already in your books.'); return; } change(d => d.books.unshift({ id: uid(), kind: 'link', title, url, topicIds: topics.filter(t => IDX.nodes[t]), chapters: {}, added: Date.now(), starter: true })); toast('Added to your books, linked to its topics.'); draw(); };
+  const hideOne = id => { change(d => { d.settings.starterRemoved = [...(d.settings.starterRemoved || []), id]; }); draw(); };
+  const topicLinks = ts => ts.filter(t => IDX.nodes[t]).map((t, i) => [i ? ', ' : '', h('a', { href: '#/topic/' + t }, IDX.nodes[t].title)]);
+  const nb = ncertBooks().filter(b => !removed.includes(b.id));
+  return h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', {}, 'Starter library'), h('button', { class: 'link-btn small', onclick: () => { change(d => { d.settings.hideStarter = true; }); draw(); } }, 'Hide starter library')),
+    h('p', { class: 'small muted' }, 'Free official books and chapters, already linked to syllabus topics. Nothing is stored in the app; tap a chapter to read it inside the app, or add it to your books. NCERT chapter files were each opened on 26 Dec 2026. NCERT\'s site can be slow or refuse visitors outside India.'),
+    nb.map(b => h('details', { class: 'lib-book' }, h('summary', {}, h('b', {}, b.title), h('span', { class: 'small muted' }, ` · ${b.chapters.length} chapter${b.chapters.length === 1 ? '' : 's'} · Starter library`)),
+      h('div', { class: 'list' }, b.chapters.map(c => h('div', { class: 'list-row lib-ch' },
+        h('div', {}, h('a', { href: c.url, onclick: e => { e.preventDefault(); openReader(c.url, { title: b.title + ': ' + c.title, topicId: c.topics[0] }); } }, c.title), h('div', { class: 'small muted' }, 'For: ', topicLinks(c.topics))),
+        have(c.url) ? h('span', { class: 'chip ok' }, 'In your books') : h('button', { class: 'btn2 sm', onclick: () => add(b.title + ': ' + c.title, c.url, c.topics) }, 'Add to my books')))),
+      h('button', { class: 'link-btn small', onclick: () => hideOne(b.id) }, 'Remove this book from the starter list'))),
+    h('div', { class: 'k' }, 'Free official publications'),
+    h('div', { class: 'list' }, FREE_OFFICIAL.filter(x => !removed.includes(x.id)).map(x => h('div', { class: 'list-row lib-ch' },
+      h('div', {}, h('a', { href: x.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(x.url, { title: x.title, topicId: x.topics[0] }); } }, x.title), h('div', { class: 'small muted' }, x.source + ' · checked ' + x.checked + ' · For: ', topicLinks(x.topics))),
+      h('div', { class: 'row gap' }, have(x.url) ? h('span', { class: 'chip ok' }, 'In your books') : h('button', { class: 'btn2 sm', onclick: () => add(x.title, x.url, x.topics) }, 'Add to my books'), h('button', { class: 'link-btn small', 'aria-label': 'Remove from starter list', onclick: () => hideOne(x.id) }, '×'))))),
+    h('div', { class: 'k' }, 'Recommended to buy'),
+    h('p', { class: 'small muted' }, 'Standard books many candidates use. Buy them from the publisher or a bookshop; the app does not link to copies online.'),
+    h('ul', { class: 'small' }, TO_BUY.map(x => h('li', {}, h('b', {}, x.title), ' (' + x.publisher + ')', x.topics.length ? [' · for ', topicLinks(x.topics)] : null))),
+    removed.length ? h('button', { class: 'link-btn small', onclick: () => { change(d => { d.settings.starterRemoved = []; }); draw(); } }, `Bring back ${removed.length} removed item${removed.length === 1 ? '' : 's'}`) : null);
 }

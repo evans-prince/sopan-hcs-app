@@ -252,7 +252,7 @@ export function buildPlan(budgetMin = S.data.settings.dailyMinutes) {
   for (const { t } of scored) {
     if (skipped.includes(t)) continue;
     const sec = sectionOf(t).id;
-    if ((perSection[sec] || 0) >= 1 && scored.length > 3) continue; // spread across subjects
+    if ((perSection[sec] || 0) >= Math.max(1, Math.ceil(budgetMin / 240)) && scored.length > 3) continue; // spread across subjects (long days allow more per subject)
     const n = IDX.nodes[t];
     const spent = topicSeconds(t) / 60;
     const left = budgetMin - used;
@@ -264,7 +264,20 @@ export function buildPlan(budgetMin = S.data.settings.dailyMinutes) {
       why: (pre.length ? `Unlocked because you finished ${pre.slice(0, 2).join(' and ')}${pre.length > 2 ? ' and more' : ''}. ` : 'No prerequisites. ') + `Unlocks ${unlocks(t).length} topic${unlocks(t).length === 1 ? '' : 's'}.` });
     used += mins;
   }
-  return { items, used, ready: cands.length };
+  const withB = budgetMin >= 120 ? addBreaks(items, budgetMin) : items;
+  return { items: withB, used, breaks: withB.filter(i => i.type === 'break').reduce((a, i) => a + i.mins, 0), ready: cands.length };
+}
+// Long days get breaks: 10 minutes after about 50 minutes of work, 30 minutes after every fourth block,
+// and a meal break after about 4 and 8.5 hours of work. Breaks are not counted as study time.
+function addBreaks(items, budgetMin) {
+  const out = []; let sinceBreak = 0, work = 0, blocks = 0; const meals = budgetMin >= 300 ? [240, 510, 780] : [];
+  items.forEach((it, i) => {
+    out.push(it); sinceBreak += it.mins; work += it.mins;
+    if (i === items.length - 1) return;
+    if (meals.length && work >= meals[0]) { meals.shift(); out.push({ type: 'break', mins: 45, title: 'Meal break', why: 'Eat away from the screen. The timer pauses by itself when you stop using the app.' }); sinceBreak = 0; blocks = 0; return; }
+    if (sinceBreak >= 50) { blocks++; const long = blocks % 4 === 0; out.push({ type: 'break', mins: long ? 30 : 10, title: long ? 'Longer break' : 'Short break', why: long ? 'Four blocks done. Walk, stretch, drink water.' : 'Stand up and rest your eyes for a few minutes.' }); sinceBreak = 0; }
+  });
+  return out;
 }
 
 // ---------- In-app prompts ("do this now") ----------

@@ -5,6 +5,26 @@
 import { S } from './state.js';
 
 export const hasYtKey = () => !!S.data.settings.ytKey;
+// Channels the student trusts. Defaults are well-known free education channels, matched by channel name
+// (or by channel id once known). He can add and remove channels in Settings.
+export const DEFAULT_TRUSTED = [
+  { name: 'NCERT OFFICIAL', why: 'NCERT\'s own channel' }, { name: 'NPTEL', why: 'IITs and IISc courses' }, { name: 'Khan Academy', why: 'free lessons' },
+  { name: 'Sansad TV', why: 'Parliament\'s channel' }, { name: 'Drishti IAS', why: 'free UPSC lectures' }, { name: 'StudyIQ IAS', why: 'free UPSC lectures' },
+];
+export const trusted = () => S.data.settings.trustedChannels || DEFAULT_TRUSTED;
+const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+export const isTrusted = (channelTitle, channelId) => trusted().some(c => (c.id && c.id === channelId) || norm(c.name) === norm(channelTitle));
+// Look up a channel from a link, @handle or id, with the key. Without a key the name is kept as typed.
+export async function resolveChannel(input) {
+  const t = String(input).trim();
+  const id = t.match(/(UC[\w-]{22})/)?.[1];
+  const handle = t.match(/@([\w.-]+)/)?.[1];
+  if (!hasYtKey()) return { name: t.replace(/^https?:\/\/(www\.)?youtube\.com\//, '').replace(/^@/, ''), id: id || null, handle: handle || null, resolved: false };
+  const j = await api('channels', { part: 'snippet', ...(id ? { id } : handle ? { forHandle: '@' + handle } : { forHandle: '@' + t.replace(/^@/, '') }) });
+  const c = j.items?.[0];
+  if (!c) throw new Error('YouTube found no channel for "' + t + '". Paste the channel link or its @handle.');
+  return { name: decode(c.snippet?.title), id: c.id, handle: c.snippet?.customUrl || handle || null, resolved: true };
+}
 const dur = iso => { const m = String(iso || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); if (!m) return ''; const [hh, mm, ss] = [m[1], m[2], m[3]].map(x => +x || 0); return hh ? `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${mm}:${String(ss).padStart(2, '0')}`; };
 const decode = s => { const t = document.createElement('textarea'); t.innerHTML = s || ''; return t.value; };
 
@@ -30,5 +50,5 @@ export async function findVideos(query, max = 8) {
   if (!items.length) return [];
   let lengths = {};
   try { const v = await api('videos', { part: 'contentDetails', id: items.map(x => x.id.videoId).join(',') }); for (const x of v.items || []) lengths[x.id] = dur(x.contentDetails?.duration); } catch {}
-  return items.map(x => ({ yt: x.id.videoId, title: decode(x.snippet?.title), channel: decode(x.snippet?.channelTitle), thumb: x.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${x.id.videoId}/mqdefault.jpg`, length: lengths[x.id.videoId] || '' }));
+  return items.map(x => ({ yt: x.id.videoId, title: decode(x.snippet?.title), channel: decode(x.snippet?.channelTitle), trusted: isTrusted(decode(x.snippet?.channelTitle), x.snippet?.channelId), thumb: x.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${x.id.videoId}/mqdefault.jpg`, length: lengths[x.id.videoId] || '' })).sort((a, b) => (b.trusted ? 1 : 0) - (a.trusted ? 1 : 0));
 }

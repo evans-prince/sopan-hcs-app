@@ -9,7 +9,7 @@ globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeOb
 console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
 let ytCalls = [];
 globalThis.fetch = async (url) => { const u = String(url);
-  if (u.includes('youtube/v3/search')) { ytCalls.push(u); return { ok: true, json: async () => ({ items: [{ id: { videoId: 'abc123def45' }, snippet: { title: 'Preamble &amp; Constitution | Lecture', channelTitle: 'Some Channel', thumbnails: { medium: { url: 'https://i.ytimg.com/vi/abc123def45/mqdefault.jpg' } } } }] }) }; }
+  if (u.includes('youtube/v3/search')) { ytCalls.push(u); return { ok: true, json: async () => ({ items: [{ id: { videoId: 'zzz000zzz00' }, snippet: { title: 'Other', channelTitle: 'Random', thumbnails: {} } }, { id: { videoId: 'abc123def45' }, snippet: { title: 'Preamble &amp; Constitution | Lecture', channelTitle: 'Some Channel', thumbnails: { medium: { url: 'https://i.ytimg.com/vi/abc123def45/mqdefault.jpg' } } } }] }) }; }
   if (u.includes('youtube/v3/videos')) return { ok: true, json: async () => ({ items: [{ id: 'abc123def45', contentDetails: { duration: 'PT1H2M5S' } }] }) };
   return { ok: true, json: async () => ({}) }; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -32,6 +32,7 @@ console.log('5 book row:', txt.match(/This topic: pages 45–60/)?.[0], '|', [..
 [...w.document.querySelectorAll('button')].find(b => /Open at page/.test(b.textContent)).click(); await sleep(150);
 console.log('6 reader src:', w.document.querySelector('.reader-frame')?.getAttribute('src'));
 w.document.querySelector('.reader-panel-wrap .icon-btn, .reader-close')?.click();
+st.S.data.settings.trustedChannels = [{ name: 'some channel' }];
 [...w.document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Find videos here').click(); await sleep(300);
 console.log('7 videos:', w.document.querySelector('.vid-found')?.textContent.replace(/\s+/g, ' ').slice(0, 160), '| quota-safe params:', /safeSearch=strict/.test(ytCalls[0]) && /key=ytk/.test(ytCalls[0]));
 [...w.document.querySelectorAll('.vid-found .link-btn')][0].click(); await sleep(100);
@@ -49,6 +50,7 @@ w.document.querySelector('.preview input[type=checkbox]').click(); w.document.qu
 w.location.hash = '#/syllabus'; await sleep(300); w.document.querySelector('.trow-main').click(); await sleep(300);
 console.log('12 skipPreview goes straight:', w.location.hash.startsWith('#/topic/'), !w.document.querySelector('.preview'));
 w.location.hash = '#/settings'; await sleep(400);
+st.change(d => { d.settings.trustedChannels = [{ name: 'Some Channel' }]; }); await sleep(300); console.log('15 trusted chips:', w.document.querySelectorAll('.tchip').length);
 console.log('13 settings YouTube card:', /YouTube videos \(optional key\)/.test(w.document.querySelector('main').textContent));
 w.location.hash = '#/topic/sci-space'; await sleep(400); console.log('14 thin prompt:', w.document.querySelector('.prompt.quiz')?.textContent.slice(0, 80));
 console.log('errors', errors.length, errors.slice(0, 2));
