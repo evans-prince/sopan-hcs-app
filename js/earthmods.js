@@ -2,14 +2,32 @@
 // topic and a few check questions. Facts are standard textbook geography; each module names where to check them.
 import { h, svg, toast } from './ui.js';
 import { S, uid, save, IDX } from './state.js';
+import { dragSlider } from './lab/stage.js';
+import { aiExplain } from './aiexplain.js';
+import { SPACE } from './lab/space.js';
+import { EARTH3D } from './lab/earth3d.js';
+import { LANDLAB } from './lab/land.js';
+import { TECHLAB } from './lab/tech.js';
+export { dragSlider };
 
 const W = p => ({ label: 'Wikipedia: ' + p.replace(/_/g, ' '), url: 'https://en.wikipedia.org/wiki/' + p });
 const deg = Math.PI / 180;
 
 // ---------- 1. Seasons and insolation: Earth-Sun simulator ----------
+// Drag left or right on a picture to change its value: get() at the start, set(new value) while moving.
+function dragPicture(el, get, set, perPx) {
+  let x0 = null, v0 = 0;
+  el.classList.add('drag-pic');
+  el.addEventListener('pointerdown', e => { x0 = e.clientX; v0 = get(); try { el.setPointerCapture(e.pointerId); } catch { /* not supported */ } });
+  el.addEventListener('pointermove', e => { if (x0 != null) set(v0 + (e.clientX - x0) * perPx); });
+  ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, () => { x0 = null; }));
+}
 function seasons() {
   let day = 172, lat = 29; // 21 June, Haryana's latitude
   const box = h('div', {});
+  const pic = h('div', {}), out = h('div', { class: 'stack' });
+  const sDay = dragSlider({ min: 1, max: 365, value: day, 'aria-label': 'Day of the year' }, v => { day = v; draw(); });
+  const sLat = dragSlider({ min: -66, max: 75, value: lat, 'aria-label': 'Latitude' }, v => { lat = v; draw(); });
   const draw = () => {
     const dec = 23.44 * Math.sin(2 * Math.PI * (284 + day) / 365); // declination: latitude where the noon Sun is overhead
     const x = -Math.tan(lat * deg) * Math.tan(dec * deg);
@@ -30,14 +48,14 @@ function seasons() {
     grp.append(svg('line', { x1: cx - lw, y1: ly, x2: cx + lw, y2: ly, stroke: '#F2B705', 'stroke-width': 3 }));
     g.append(grp);
     g.append(svg('text', { x: cx + r + 8, y: 24, 'font-size': 12, fill: '#30343B' }, 'N'));
-    box.replaceChildren(g,
-      h('label', { class: 'small' }, `Date: ${date} `, h('input', { type: 'range', min: 1, max: 365, value: day, 'aria-label': 'Day of the year', oninput: e => { day = +e.target.value; draw(); } })),
-      h('label', { class: 'small' }, `Your latitude: ${lat}° ${lat >= 0 ? 'N' : 'S'} `, h('input', { type: 'range', min: -66, max: 75, value: lat, 'aria-label': 'Latitude', oninput: e => { lat = +e.target.value; draw(); } })),
+    pic.replaceChildren(g); sDay.sync(day, `Date: ${date} `); sLat.sync(lat, `Your latitude: ${lat}° ${lat >= 0 ? 'N' : 'S'} `);
+    out.replaceChildren(
       h('div', { class: 'row gap wrap' }, h('span', { class: 'chip info' }, `Sun overhead at noon: ${Math.abs(dec).toFixed(1)}° ${dec >= 0 ? 'N' : 'S'}`), h('span', { class: 'chip' }, `Day length here: ${Math.floor(hours)} h ${Math.round((hours % 1) * 60)} m`), h('span', { class: 'chip' }, noon <= 0 ? 'Sun below the horizon all day (polar night)' : hours >= 24 ? `Sun never sets (midnight sun) · noon height ${noon.toFixed(1)}°` : `Noon Sun height: ${noon.toFixed(1)}°`)),
       h('div', { class: 'row gap wrap' }, [['21 Mar', 80], ['21 Jun', 172], ['23 Sep', 266], ['22 Dec', 356]].map(([l, n]) => h('button', { class: 'btn2 sm', onclick: () => { day = n; draw(); } }, l))),
       h('p', { class: 'small muted' }, 'Day length uses the standard sunrise equation without refraction, so real sunrise tables differ by a few minutes.'));
   };
-  draw(); return box;
+  dragPicture(pic, () => day, v => { day = ((Math.round(v) - 1) % 365 + 365) % 365 + 1; draw(); }, 0.6);
+  box.append(pic, h('p', { class: 'small muted' }, 'Drag the picture left or right to move through the year, or use the sliders.'), sDay.el, sLat.el, out); draw(); return box;
 }
 
 // ---------- 2. Atmosphere layers ----------
@@ -77,6 +95,8 @@ function winds() {
 // ---------- 4. Tides ----------
 function tides() {
   let moon = 0; const box = h('div', {});
+  const pic = h('div', {}), out = h('div', {});
+  const sMoon = dragSlider({ min: 0, max: 359, value: moon, 'aria-label': 'Moon position' }, v => { moon = v; draw(); });
   const draw = () => {
     const g = svg('svg', { viewBox: '0 0 420 240', class: 'earth-svg', role: 'img', 'aria-label': 'Tidal bulges' });
     const cx = 210, cy = 120; const a = moon * deg;
@@ -87,15 +107,19 @@ function tides() {
     g.append(svg('circle', { cx, cy, r: 56, fill: '#5EA35A' }));
     g.append(svg('circle', { cx: cx + 150 * Math.cos(a), cy: cy - 150 * Math.sin(a) * 0.7, r: 12, fill: '#C9CCD2' }));
     const kind = sunAlign > 0.92 ? 'Spring tide: Sun and Moon in line (new or full moon). Highest high tides, lowest low tides.' : sunAlign < 0.25 ? 'Neap tide: Sun and Moon at right angles (quarter moons). Smallest tidal range.' : 'Between spring and neap tide.';
-    box.replaceChildren(g, h('label', { class: 'small' }, 'Move the Moon around the Earth ', h('input', { type: 'range', min: 0, max: 359, value: moon, 'aria-label': 'Moon position', oninput: e => { moon = +e.target.value; draw(); } })),
+    pic.replaceChildren(g); sMoon.sync(moon, 'Move the Moon around the Earth ');
+    out.replaceChildren(
       h('p', {}, kind), h('p', { class: 'small muted' }, 'Two bulges: one facing the Moon (pulled most) and one on the far side. Most coasts get two high and two low tides a day, about 12 hours 25 minutes apart. Not to scale.'));
   };
-  draw(); return box;
+  dragPicture(pic, () => moon, v => { moon = (Math.round(v) % 360 + 360) % 360; draw(); }, 0.8);
+  box.append(pic, sMoon.el, out); draw(); return box;
 }
 
 // ---------- 5. Longitude and time ----------
 function timeZones() {
   let lon = 76.9; const box = h('div', {});
+  const pic = h('div', {}), out = h('div', {});
+  const sLon = dragSlider({ min: -180, max: 180, step: 0.1, value: lon, 'aria-label': 'Longitude' }, v => { lon = v; draw(); });
   const draw = () => {
     const mins = lon * 4, ist = 82.5 * 4;
     const f = m => { const s = m < 0 ? '-' : '+'; m = Math.abs(m); return `${s}${Math.floor(m / 60)} h ${Math.round(m % 60)} min`; };
@@ -104,11 +128,12 @@ function timeZones() {
     const X = l => 210 + l / 180 * 200;
     [[-180, '180°'], [0, '0° Greenwich'], [82.5, '82.5°E IST'], [180, '180°']].forEach(([l, t]) => { g.append(svg('line', { x1: X(l), y1: 34, x2: X(l), y2: 76, stroke: '#30343B' })); g.append(svg('text', { x: X(l), y: 92, 'text-anchor': 'middle', 'font-size': 10.5 }, t)); });
     g.append(svg('circle', { cx: X(lon), cy: 55, r: 7, fill: '#C23B5A' }));
-    box.replaceChildren(g, h('label', { class: 'small' }, `Longitude: ${Math.abs(lon).toFixed(1)}° ${lon >= 0 ? 'E' : 'W'} `, h('input', { type: 'range', min: -180, max: 180, step: 0.5, value: lon, 'aria-label': 'Longitude', oninput: e => { lon = +e.target.value; draw(); } })),
+    pic.replaceChildren(g); sLon.sync(lon, `Longitude: ${Math.abs(lon).toFixed(1)}° ${lon >= 0 ? 'E' : 'W'} `);
+    out.replaceChildren(
       h('div', { class: 'row gap wrap' }, h('span', { class: 'chip info' }, 'Local solar time vs Greenwich: ' + f(mins)), h('span', { class: 'chip' }, 'vs Indian Standard Time: ' + f(mins - ist))),
       h('p', { class: 'small muted' }, 'The Earth turns 360° in 24 hours: 15° per hour, 1° every 4 minutes. IST is the time at 82°30′E (passing near Mirzapur), 5 h 30 min ahead of Greenwich. Delhi (about 77°E) sees the Sun about 22 minutes later than IST suggests.'));
   };
-  draw(); return box;
+  box.append(pic, sLon.el, out); draw(); return box;
 }
 
 // ---------- 6. El Niño and La Niña ----------
@@ -175,7 +200,7 @@ function rockCycle() {
   return g;
 }
 
-export const MODULES = [
+const FLAT = [
   { id: 'seasons', title: 'Seasons and insolation', topic: 'geo-clim', visual: seasons, points: ['The Earth\'s axis is tilted about 23.5°, so the overhead noon Sun moves between the Tropic of Cancer (21 June) and the Tropic of Capricorn (22 December).', 'At the equinoxes (about 21 March and 23 September) the Sun is overhead at the equator and day and night are nearly equal everywhere.', 'Beyond the Arctic and Antarctic Circles (66.5°) there is at least one day of 24-hour daylight or darkness a year.'],
     src: [W('Season'), W('Insolation')], quiz: [['On about 21 June the noon Sun is overhead at', ['Equator', 'Tropic of Cancer', 'Tropic of Capricorn', 'Arctic Circle'], 1], ['The tilt of Earth\'s axis is about', ['0°', '11.5°', '23.5°', '45°'], 2], ['At the equinoxes, day and night are about equal', ['Only at the equator', 'Only in the tropics', 'Everywhere on Earth', 'Only at the poles'], 2]] },
   { id: 'atmosphere', title: 'Layers of the atmosphere', topic: 'geo-clim', visual: atmosphere, points: ['Troposphere: all weather; thickest at the equator (about 18 km), thinnest at the poles (about 8 km).', 'Stratosphere: the ozone layer absorbs ultraviolet light, so temperature rises with height.', 'Ionosphere (in the thermosphere) reflects radio waves back to Earth.'],
@@ -195,13 +220,17 @@ export const MODULES = [
   { id: 'rocks', title: 'Rock cycle', topic: 'geo-earth', visual: rockCycle, points: ['Igneous rocks form when magma or lava cools (granite inside, basalt at the surface). The Deccan Traps are basalt.', 'Sedimentary rocks form in layers from deposits and may hold fossils (sandstone, limestone).', 'Metamorphic rocks form from other rocks under heat and pressure (limestone to marble, shale to slate).'],
     src: [W('Rock_cycle')], quiz: [['Marble is formed from', ['Granite', 'Limestone', 'Basalt', 'Coal'], 1], ['The Deccan Traps are made mostly of', ['Granite', 'Basalt', 'Sandstone', 'Marble'], 1], ['Fossils are most often found in', ['Igneous rocks', 'Sedimentary rocks', 'Metamorphic rocks', 'Magma'], 1]] },
 ];
+// 3D labs first (update 21), then the older flat ones.
+export const LAB_GROUPS = [['Space', SPACE], ['The moving Earth', EARTH3D], ['Land, soil and farming', LANDLAB], ['Science and technology', TECHLAB], ['Diagrams and live data', FLAT]];
+export const MODULES = LAB_GROUPS.flatMap(g => g[1]);
 
 // Check questions for a module: instant feedback, save the set to the question bank with its source.
 export function moduleQuiz(mod) {
   const box = h('div', { class: 'inline-quiz' });
   const answers = mod.quiz.map(() => null);
   const draw = () => box.replaceChildren(...mod.quiz.map(([q, opts, a], i) => h('div', { class: 'iq' }, h('b', {}, (i + 1) + '. ' + q),
-    h('div', { class: 'opts' }, opts.map((o, k) => h('button', { class: 'opt' + (answers[i] != null ? (k === a ? ' right' : k === answers[i] ? ' wrong' : '') : ''), disabled: answers[i] != null, onclick: () => { answers[i] = k; S.data.attempts.push({ qid: 'el_' + mod.id + '_' + i, topicId: mod.topic, correct: k === a, at: Date.now() }); save(); draw(); } }, o))))),
+    h('div', { class: 'opts' }, opts.map((o, k) => h('button', { class: 'opt' + (answers[i] != null ? (k === a ? ' right' : k === answers[i] ? ' wrong' : '') : ''), disabled: answers[i] != null, onclick: () => { answers[i] = k; S.data.attempts.push({ qid: 'el_' + mod.id + '_' + i, topicId: mod.topic, correct: k === a, at: Date.now() }); save(); draw(); } }, o))),
+    answers[i] != null ? h('div', { class: 'explain' }, h('b', {}, answers[i] === a ? 'Right. ' : `The answer is ${opts[a]}. `), h('span', { class: 'small muted' }, 'See the key points above.'), aiExplain({ q, options: opts, answer: a, facts: mod.points.join(' ') }, answers[i])) : null)),
     h('div', { class: 'row gap wrap' }, h('span', { class: 'small muted' }, `Score: ${answers.filter((x, i) => x === mod.quiz[i][2]).length} / ${answers.filter(x => x != null).length}`),
       h('button', { class: 'btn2 sm', onclick: () => { let n = 0; for (const [q, opts, a] of mod.quiz) { if (S.data.questions.some(x => x.q === q)) continue; S.data.questions.push({ id: uid(), topicId: IDX.nodes[mod.topic] ? mod.topic : null, q, options: opts, answer: a, explain: '', origin: 'starter', src: { label: mod.src[0].label, url: mod.src[0].url } }); n++; } save(); toast(n ? `${n} questions added to your bank.` : 'Already in your bank.'); } }, 'Save to question bank')));
   draw(); return box;

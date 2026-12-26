@@ -2,6 +2,7 @@ import { S, IDX, change, papers, topicsUnder } from '../state.js';
 import { h, icon, chip, toast, confirmBox } from '../ui.js';
 import { SOURCES, needed } from '../mistakes.js';
 import { levelChip } from '../levels.js';
+import { aiExplain, noWhy } from '../aiexplain.js';
 
 // Mistake notebook (update 18): filter by subject, topic and source; retry until right N times in a row; note why.
 export function render([tab]) {
@@ -25,7 +26,7 @@ export function render([tab]) {
       h('div', { class: 'row gap wrap small' }, chip(SOURCES[m.source] || m.source, 'info'), levelChip(m.level), m.topicId && IDX.nodes[m.topicId] ? h('a', { href: '#/topic/' + m.topicId }, IDX.nodes[m.topicId].title) : h('span', { class: 'muted' }, 'no topic'), h('span', { class: 'muted' }, new Date(m.at).toLocaleDateString() + (m.times > 1 ? ` · wrong ${m.times} times` : '')), m.fixed ? chip('Fixed', 'ok') : h('span', { class: 'muted' }, `right ${m.right || 0} of ${needed()} in a row`)),
       h('b', {}, m.q),
       m.answerText ? h('div', { class: 'small' }, 'Answer: ', h('b', {}, m.answerText), m.given != null && m.given !== '' ? h('span', { class: 'warn-text' }, ` · you chose: ${m.options && Number.isInteger(m.given) ? m.options[m.given] : m.given}`) : null) : null,
-      m.explain ? h('div', { class: 'small muted' }, m.explain) : null,
+      m.explain ? h('div', { class: 'small muted' }, m.explain) : null, aiExplain(m, m.given),
       why,
       h('div', { class: 'row gap' }, m.fixed ? h('button', { class: 'link-btn small', onclick: () => change(d => { const x = d.mistakes.find(y => y.id === m.id); x.fixed = false; x.right = 0; }) }, 'Move back to open') : null,
         h('button', { class: 'link-btn small', onclick: async () => { if (await confirmBox('Remove this mistake?', m.q.slice(0, 120), 'Remove')) { change(d => { d.mistakes = d.mistakes.filter(x => x.id !== m.id); }); draw(); } } }, 'Remove')));
@@ -42,8 +43,8 @@ export function render([tab]) {
     body.replaceChildren(h('div', { class: 'k' }, `${queue.length + 1} left in this round`), h('section', { class: 'card' },
       h('div', { class: 'small' }, chip(SOURCES[m.source] || m.source, 'info'), ' ', m.topicId && IDX.nodes[m.topicId] ? IDX.nodes[m.topicId].title : ''),
       h('h3', {}, m.q),
-      m.options && m.answer != null ? h('div', { class: 'opt-list' }, m.options.map((o, k) => h('button', { class: 'opt', onclick: e => { if (picked != null) return; picked = k; const ok = k === m.answer; e.currentTarget.classList.add(ok ? 'right' : 'wrong'); [...e.currentTarget.parentNode.children][m.answer].classList.add('right'); body.querySelector('.after').replaceChildren(h('p', { class: ok ? 'good-text' : 'warn-text' }, ok ? 'Right.' : 'Not yet. ' + (m.explain || '')), h('button', { class: 'btn', onclick: () => mark(ok) }, 'Next')); } }, o)))
-        : h('div', {}, shown ? h('p', {}, 'Answer: ', h('b', {}, m.answerText || '(see the source)'), m.explain ? h('div', { class: 'small muted' }, m.explain) : null) : h('button', { class: 'btn2', onclick: () => { shown = true; retry(); } }, 'Show the answer'),
+      m.options && m.answer != null ? h('div', { class: 'opt-list' }, m.options.map((o, k) => h('button', { class: 'opt', onclick: e => { if (picked != null) return; picked = k; const ok = k === m.answer; e.currentTarget.classList.add(ok ? 'right' : 'wrong'); [...e.currentTarget.parentNode.children][m.answer].classList.add('right'); body.querySelector('.after').replaceChildren(h('p', { class: ok ? 'good-text' : 'warn-text' }, (ok ? 'Right. ' : 'Not yet. ') + (m.explain || noWhy)), aiExplain(m, k), h('button', { class: 'btn', onclick: () => mark(ok) }, 'Next')); } }, o)))
+        : h('div', {}, shown ? h('p', {}, 'Answer: ', h('b', {}, m.answerText || '(see the source)'), m.explain ? h('div', { class: 'small muted' }, m.explain) : null, aiExplain(m)) : h('button', { class: 'btn2', onclick: () => { shown = true; retry(); } }, 'Show the answer'),
           shown ? h('div', { class: 'row gap' }, h('button', { class: 'btn', onclick: () => mark(true) }, 'I had it right'), h('button', { class: 'btn2', onclick: () => mark(false) }, 'Not yet')) : null),
       m.why ? h('p', { class: 'small muted' }, 'Your note: ' + m.why) : null,
       h('div', { class: 'after' })),

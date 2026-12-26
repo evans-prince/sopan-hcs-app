@@ -3,6 +3,7 @@
 // (it stays stopped until he starts it again) or reset today. It also pauses by itself after a stretch
 // with no touch or key press (Settings > Idle pause), so a forgotten open tab does not count.
 import { S, save, today, emit } from './state.js';
+import { mark } from './attendance.js';
 
 let ctx = 'app', lastInput = Date.now(), lastTick = Date.now(), tickN = 0;
 export const timer = { get ctx() { return ctx; }, idle: false };
@@ -19,16 +20,22 @@ function tick() {
   const now = Date.now();
   const dt = Math.min(5, Math.round((now - lastTick) / 1000)); // never credit long gaps (sleep, background)
   lastTick = now;
-  if (!dt || !active()) return;
+  const was = timer.idle, on = active();
+  if (!on) { if (timer.idle !== was) document.dispatchEvent(new CustomEvent('timer-tick')); return; } // show the pause at once
+  if (!dt) return;
   const d = today();
+  S.data.time ||= {};
   const day = S.data.time[d] || (S.data.time[d] = { app: 0, ctx: {} });
+  day.app = +day.app || 0; day.ctx ||= {};
+  mark(d, dt, ctx !== 'app');
   day.app += dt;
   if (ctx !== 'app') day.ctx[ctx] = (day.ctx[ctx] || 0) + dt;
   if (++tickN % 15 === 0) save();
   document.dispatchEvent(new CustomEvent('timer-tick'));
 }
 export function startTimer() {
-  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(e => window.addEventListener(e, () => { const was = timer.idle; lastInput = Date.now(); if (was) { timer.idle = false; emit(); } }, { passive: true, capture: true }));
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(e => window.addEventListener(e, () => { const was = timer.idle; lastInput = Date.now(); if (was) { timer.idle = false; document.dispatchEvent(new CustomEvent('timer-tick')); } // no full redraw here: it could swallow the tap that woke the timer
+    }, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => { lastTick = Date.now(); if (document.visibilityState === 'hidden') save(true); });
   setInterval(tick, 1000);
 }

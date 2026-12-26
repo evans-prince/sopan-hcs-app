@@ -5,6 +5,7 @@ import * as N from '../notify.js';
 import * as G from '../gemini.js';
 import { knownPicker } from '../known.js';
 import * as YTD from '../youtube.js';
+import { resetCard } from '../reset.js';
 
 export function render() {
   const el = h('div', { class: 'page' });
@@ -14,6 +15,8 @@ export function render() {
     const info = await storageInfo();
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Settings'), h('h1', {}, 'Settings'))),
+      h('section', { class: 'card' }, h('h2', {}, 'Theme'), h('p', { class: 'small' }, 'Dark mode, colours, fonts, text size and screen filters.'), h('div', {}, h('a', { class: 'btn2 sm', href: '#/theme' }, 'Open the theme window'))),
+      resetCard(draw),
       h('div', { class: 'grid-2' },
         h('section', { class: 'card' }, h('h2', {}, 'You and your exam'),
           h('label', {}, 'Your name (optional)', h('input', { value: s.name, onchange: e => set('name', e.target.value.trim()) })),
@@ -45,7 +48,7 @@ export function render() {
           h('div', { class: 'row gap' }, N.supported() ? h('button', { class: 'btn2 sm', onclick: async () => { const r = await N.enable(); toast(r === 'granted' ? 'Notifications on.' : r === 'unsupported' ? 'This browser cannot show notifications.' : 'Notifications were not allowed.'); draw(); } }, icon('bell', 16), s.notify && Notification.permission === 'granted' ? ' Notifications on' : ' Allow notifications') : h('span', { class: 'small muted' }, 'This browser does not support notifications here (on iPad: add to Home Screen first).'),
             s.notify ? h('button', { class: 'btn2 sm', onclick: () => N.show('Sopan test', 'Notifications are working.') }, 'Send a test') : null),
           h('p', { class: 'small' }, 'A web app cannot wake itself up when closed. For a daily nudge that always arrives, add a repeating reminder to your calendar:'),
-          h('div', { class: 'row gap' }, h('input', { type: 'time', value: s.remindTime, onchange: e => set('remindTime', e.target.value), 'aria-label': 'Reminder time' }),
+          h('div', { class: 'row gap wrap' }, h('input', { type: 'time', value: s.remindTime, onchange: e => set('remindTime', e.target.value), 'aria-label': 'Reminder time' }),
             h('button', { class: 'btn2 sm', onclick: () => { const a = h('a', { href: URL.createObjectURL(N.icsDaily(s.remindTime)), download: 'sopan-daily-study.ics' }); document.body.append(a); a.click(); a.remove(); } }, 'Download calendar reminder')),
           h('p', { class: 'small muted' }, 'Open the downloaded file and choose Add to Calendar. Home Screen widgets are not possible for a web app, so they are left out as you decided.')),
         h('section', { class: 'card' }, h('h2', {}, 'Backup and moving between devices'),
@@ -63,7 +66,7 @@ export function render() {
           h('p', { class: 'small muted' }, `${IDX.topics.length} topics, ${S.data.syllabusEdits.added.length} added by you or approved from AI suggestions.`),
           h('div', { class: 'k' }, 'Demo numbers'),
           h('p', { class: 'small' }, 'To see how the weightage table and weighted plan behave before you add real papers, load clearly marked made-up numbers. Remove them before relying on the plan.'),
-          h('div', { class: 'row gap' }, h('button', { class: 'btn2 sm', onclick: loadDemo }, 'Load demo weightage (made-up)'), h('button', { class: 'btn2 sm', onclick: () => { change(d => { d.papers = d.papers.filter(p => !p.demo); }); toast('Demo numbers removed.'); } }, 'Remove demo numbers'))),
+          h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2 sm', onclick: loadDemo }, 'Load demo weightage (made-up)'), h('button', { class: 'btn2 sm', onclick: () => { change(d => { d.papers = d.papers.filter(p => !p.demo); }); toast('Demo numbers removed.'); } }, 'Remove demo numbers'))),
         h('section', { class: 'card' }, h('h2', {}, 'Install on your devices'),
           h('p', { class: 'small' }, h('b', {}, 'iPad: '), 'open the app in Safari, tap Share, then Add to Home Screen. It then opens full screen, works offline, can send notifications, and Safari keeps its storage.'),
           h('p', { class: 'small' }, h('b', {}, 'Mac: '), 'in Safari choose File > Add to Dock; in Chrome use the install icon in the address bar.'),

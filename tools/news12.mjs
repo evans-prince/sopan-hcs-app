@@ -25,7 +25,7 @@ st.change(d => d.news.unshift({ id: 'n1', title: 'Haryana launches scheme', url:
 w.location.hash = '#/today'; await sleep(200); w.location.hash = '#/news'; await sleep(300);
 [...w.document.querySelectorAll('button')].find(b => b.textContent.trim() === "This week's HCS current affairs").click(); await sleep(200);
 console.log('D AI week (free key falls back):', w.document.querySelector('.ai-label')?.textContent);
-[...w.document.querySelectorAll('.link-btn')].find(b => b.textContent === '5 questions').click(); await sleep(200);
+[...w.document.querySelectorAll('.news-ask .ask-chips button')].find(b => b.textContent === '5 questions').click(); await sleep(200);
 console.log('E saved item quiz:', w.document.querySelectorAll('.ai-slot .iq').length);
 [...w.document.querySelectorAll('.link-btn')].find(b => b.textContent === 'add to notes').click(); await sleep(50);
 console.log('F note:', st.S.data.notes[0]?.title, st.S.data.notes[0]?.topicIds);

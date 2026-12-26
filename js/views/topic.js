@@ -8,6 +8,7 @@ import { TIMELINES } from '../data/content.js';
 import { MATERIALS, NEEDS_MATERIAL, ytId } from '../data/materials.js';
 import { MAINS_SECTIONS, MAINS_Q, MAINS_SRC } from '../data/mains.js';
 import { webQuizFor, WEBQUIZ_NOTE } from '../data/webquiz.js';
+import { pastPrelims } from '../pastpapers.js';
 // Past questions linked to a topic (update 18): on a Mains topic its own; on a Prelims topic, those of the Mains topics that build on it.
 // Which Mains topics (mn-...) or sub-topics (gs1-1.1 ...) a Prelims topic feeds into, written by hand from the two syllabi.
 const P2M = {
@@ -30,7 +31,7 @@ export function linkedPYQ(id) {
   const mtops = [...new Set(keys.map(k => k.startsWith('mn-') ? k : 'mn-' + k.split('.')[0].replace(/-(\d+)$/, '-$1')))].filter(t => IDX.nodes[t]);
   const set = new Set(keys), hit = q => set.has(q.topic) || set.has(q.sub) || (q.alsoIn || []).some?.(x => set.has(x));
   const all = MAINS_Q.map((q, i) => ({ ...q, i })).filter(q => q.q && hit(q));
-  return { mtops, mains: all.filter(q => !/Prelims/.test(q.tag || '')), prelims: all.filter(q => /Prelims/.test(q.tag || '')) };
+  return { mtops, mains: all.filter(q => !/Prelims/.test(q.tag || '')), prelims: [...pastPrelims().filter(q => q.topicId === id && q.pyq == null), ...pastPrelims().filter(q => q.pyq != null && (set.has(q.topicId) || set.has(q.sub) || (q.alsoIn || []).some?.(x => set.has(x))))] };
 }
 const mainsTopic = id => { for (const s of MAINS_SECTIONS) for (const t of s.topics) if (t.id === id) return t; return null; };
 import { h, icon, chip, statusChip, md, toast, modal, mindMap, timeline, srcLink, esc, pc } from '../ui.js';
@@ -41,6 +42,7 @@ import { fileGet } from '../db.js';
 import * as YT from '../youtube.js';
 import * as EM from '../earthmods.js';
 import { setContext } from '../timer.js';
+import { aiExplain } from '../aiexplain.js';
 
 export function render([id]) {
   const n = node(id);
@@ -184,7 +186,7 @@ function build(id) {
   const practice = h('section', { class: 'card' }, h('h2', {}, 'Practice'),
     (() => { const L = linkedPYQ(id), web = webQuizFor(id); return h('div', { class: 'stack' },
       G.hasKey() ? h('div', { class: 'row gap wrap' }, h('b', { class: 'small' }, 'Make an exam-level set with AI: '), [10, 20].map(n => h('button', { class: 'btn2 sm', onclick: () => { quizN = n; gem('quiz'); } }, icon('spark', 14), ` ${n} questions`)), h('span', { class: 'small muted' }, `Level: ${LABEL[levelFor(id)]}`)) : null,
-      L.prelims.length ? h('div', { class: 'row gap wrap' }, h('a', { class: 'btn2 sm', href: '#/quiz/topicpyq/' + id }, `Past Prelims questions (${L.prelims.length})`), h('span', { class: 'small muted' }, 'HCS and UPSC Prelims 2026 from your file; no official answer key yet, so you mark them yourself.')) : null,
+      L.prelims.length ? h('div', { class: 'row gap wrap' }, h('a', { class: 'btn2 sm', href: '#/quiz/topicpyq/' + id }, `Past Prelims questions (${L.prelims.length})`), h('span', { class: 'small muted' }, 'Real HCS and UPSC Prelims questions, with the answer and the key it came from.')) : null,
       L.mains.length && !id.startsWith('mn-') ? h('details', {}, h('summary', {}, `Mains past questions on this (${L.mains.length})`), h('div', { class: 'list' }, L.mains.slice(0, 40).map(q => h('div', { class: 'list-row' }, h('span', { class: 'small' }, (q.hindi ? 'Hindi question, see your PDF p. ' + q.page : q.q.slice(0, 160) + (q.q.length > 160 ? '…' : ''))), h('span', { class: 'small muted' }, q.tag), h('a', { class: 'btn2 sm', href: '#/quiz/write/' + q.i }, 'Write answer')))), h('p', { class: 'small muted' }, 'Linked through the Mains topics that build on this one: ' + L.mtops.map(t => IDX.nodes[t].title).join(', ') + '.')) : null,
       web.length ? h('details', {}, h('summary', {}, 'Practice on the web'), h('ul', { class: 'small' }, web.map(w => h('li', {}, h('a', { href: w.url, onclick: e => { e.preventDefault(); openReader(w.url, { title: w.label, topicId: id }); } }, w.label)))), h('p', { class: 'small muted' }, WEBQUIZ_NOTE)) : null); })(),
     h('div', { class: 'row gap wrap' },
@@ -326,7 +328,7 @@ export function inlineQuiz(id, qs) {
         h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (answers[i] != null ? (k === q.answer ? ' right' : k === answers[i] ? ' wrong' : '') : ''), disabled: answers[i] != null, onclick: () => {
           answers[i] = k; S.data.attempts.push({ qid: 'g_' + i + '_' + Date.now(), topicId: id, correct: k === q.answer, at: Date.now(), gemini: true, level: q.level || null }); save(); recordLevel(id, k === q.answer); if (k !== q.answer) addMistake({ source: 'ai', topicId: id, q: q.q, options: q.options, answer: q.answer, given: k, explain: q.explain, level: q.level }); if (answers.every(a => a != null)) setContext('topic:' + id); draw();
         } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
-        answers[i] != null ? h('div', { class: 'explain' }, h('b', {}, answers[i] === q.answer ? 'Correct. ' : 'Not quite. '), q.explain, q.verify ? h('div', { class: 'small muted' }, 'Check against: ' + q.verify) : null,
+        answers[i] != null ? h('div', { class: 'explain' }, h('b', {}, answers[i] === q.answer ? 'Correct. ' : 'Not quite. '), q.explain, q.verify ? h('div', { class: 'small muted' }, 'Check against: ' + q.verify) : null, aiExplain(q, answers[i]),
           h('div', { class: 'row gap' }, saved.has(i) ? h('span', { class: 'chip ok' }, 'Saved to this topic') : h('button', { class: 'btn2 sm', onclick: () => { saveQ(q); saved.add(i); draw(); } }, 'Save to question bank'))) : null)),
       done === qs.length ? h('div', { class: 'row gap wrap' }, h('b', {}, right / qs.length >= 0.8 ? 'Strong result.' : right / qs.length >= 0.6 ? 'Decent. Revise what you missed.' : 'Weak spot: revise, then try again.'),
         h('button', { class: 'btn2 sm', onclick: () => { qs.forEach((q, i) => { if (!saved.has(i)) { saveQ(q); saved.add(i); } }); draw(); } }, 'Save all to question bank'), h('a', { class: 'btn2 sm', href: '#/revision' }, 'Revise now')) : null);

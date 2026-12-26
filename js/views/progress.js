@@ -1,4 +1,5 @@
 import { S, IDX, papers, topicsUnder, coverage, weightTable, mainsWeightTable, accuracy, topicSeconds, fmt, today, addDays, st, isDone } from '../state.js';
+import { streaks, minMins } from '../attendance.js';
 import { LEVELS, LABEL, levelOf } from '../levels.js';
 import { h, ring, bars, chip, pc } from '../ui.js';
 
@@ -10,8 +11,7 @@ export function render() {
     const secs = papers().flatMap(p => IDX.children[p.id]);
     const secTime = secs.map(s => ({ s, v: topicsUnder(s).reduce((a, t) => a + topicSeconds(t, days), 0) }));
     const secAcc = secs.map(s => { const a = S.data.attempts.filter(x => IDX.nodes[x.topicId]?.path[1] === s); return { s, n: a.length, pct: a.length ? a.filter(x => x.correct).length / a.length : null }; });
-    const studied = Object.entries(S.data.time).filter(([d, v]) => Object.values(v.ctx || {}).reduce((a, b) => a + b, 0) > 600).map(([d]) => d);
-    let streak = 0; for (let i = 0; ; i++) { if (studied.includes(addDays(today(), -i))) streak++; else if (i > 0) break; else continue; if (i > 400) break; }
+    const streak = streaks().now;
     const weighted = papers().map(p => { const t = p.id === 'mains' ? mainsWeightTable('mains') : weightTable(p.id); if (!t.total) return null; return t.rows.reduce((a, r) => a + r.share * coverage(topicsUnder(r.id)), 0); });
     const total = (days ? days : Object.keys(S.data.time)).reduce((a, d) => a + (S.data.time[d]?.app || 0), 0);
     const totalStudy = (days ? days : Object.keys(S.data.time)).reduce((a, d) => a + Object.values(S.data.time[d]?.ctx || {}).reduce((x, y) => x + y, 0), 0);
@@ -27,7 +27,7 @@ export function render() {
         h('div', { class: 'small muted' }, weighted[i] != null ? `Weighted by past papers: ${pc(weighted[i])}` : 'Add past papers to see the weighted figure'),
         splitLine(topicsUnder(p.id))))),
       h('div', { class: 'grid-4' },
-        stat('Time in app', fmt(total)), stat('Studying', fmt(totalStudy)), stat('Quizzes / revision / books', `${fmt(quizT)} / ${fmt(revT)} / ${fmt(bookT)}`), stat('Study streak', streak + ' day' + (streak === 1 ? '' : 's'), 'Days with 10+ minutes of study')),
+        stat('Time in app', fmt(total)), stat('Studying', fmt(totalStudy)), stat('Quizzes / revision / books', `${fmt(quizT)} / ${fmt(revT)} / ${fmt(bookT)}`), stat('Study streak', streak + ' day' + (streak === 1 ? '' : 's'), `Days with ${minMins()}+ minutes of study. See Attendance.`)),
       (weak.length || neglected.length) ? h('section', { class: 'card warn' }, h('h2', {}, 'What to look at'),
         weak.map(w => h('p', {}, `Quiz accuracy in ${IDX.nodes[w.s].title} is ${pc(w.pct)} over ${w.n} answers. `, h('a', { href: '#/quiz/weak' }, 'Practise weak spots'))),
         neglected.length ? h('p', {}, `No study time ${range ? 'in the last ' + range + ' days ' : ''}on: ${neglected.map(x => IDX.nodes[x.s].title).join(', ')}.`) : null) : null,

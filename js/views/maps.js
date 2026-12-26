@@ -2,11 +2,15 @@ import { S, change, IDX, uid, today } from '../state.js';
 import { addMistake } from '../mistakes.js';
 import { MAP_SETS } from '../data/content.js';
 import { SETS } from '../data/mapsets.js';
+import { WORLD } from '../data/world.js';
 import { TOOLS } from '../data/tools.js';
 import { h, icon, toast } from '../ui.js';
-import { infoFor, card, riverEnds, factQuestions, hasInfo, buildHuman, choroColor, legend } from '../mapteach.js';
-let HUM_SETS = null;
-async function humanSets() { if (!HUM_SETS) { const { HUMAN } = await import('../data/human.js'); HUM_SETS = buildHuman(HUMAN); } return HUM_SETS; }
+import { aiExplain } from '../aiexplain.js';
+import { infoFor, card, riverEnds, factQuestions, hasInfo, buildHuman, buildCivic, choroColor, legend } from '../mapteach.js';
+let HUM_SETS = null, CIV_SETS = null;
+async function civicSets() { if (!CIV_SETS) { const [G, { HUMAN }] = await Promise.all([import('../data/govt.js'), import('../data/human.js')]); CIV_SETS = buildCivic(G, HUMAN); } return CIV_SETS; }
+const loadTheme = t => t === 'human' ? humanSets() : t === 'civic' ? civicSets() : null;
+async function humanSets() { if (!HUM_SETS) { const { HUMAN } = await import('../data/human.js'); HUM_SETS = [...buildHuman(HUMAN), ...WORLD.filter(s => s.theme === 'human')]; } return HUM_SETS; }
 
 // Map practice (update 7): Haryana, India and world sets. Points, rivers (lines) and regions (areas) from
 // Natural Earth (public domain); Haryana cities from the app's own list. Learn on a labelled map, practise on a
@@ -35,8 +39,10 @@ export function kmTo(p, place) {
 const MAP_TOOLS = [10, 13, 14, 12, 11, 21, 19, 22, 37];
 const SCOPES = { haryana: { label: 'Haryana geography', center: [29.2, 76.4], zoom: 7, ok: 25 }, india: { label: 'India geography', center: [22.5, 80], zoom: 4, ok: 75 }, world: { label: 'World geography', center: [20, 15], zoom: 2, ok: 300 }, all: { label: 'All', center: [22, 40], zoom: 2, ok: 150 } };
 const HAR_CITIES = { id: 'har-cities', scope: 'haryana', title: 'Haryana: cities and sites', topic: 'geo-har', source: 'approximate town centres written by the app builder', places: MAP_SETS.haryana.places.map(p => ({ ...p, kind: 'point' })) };
-const ALL_SETS = [HAR_CITIES, ...SETS].map(s => ({ ...s, count: s.places.length }));
+const ALL_SETS = [HAR_CITIES, ...SETS, ...WORLD.filter(s => s.theme !== 'human')].map(s => ({ ...s, count: s.places.length }));
 
+// A short explanation from the place's own fact card.
+const factLine = p => { const i = infoFor(p); return i ? [...(i.facts || []).slice(0, 2), ...(i.facts?.length ? [] : (i.rows || []).slice(0, 3).map(r => r[0] + ': ' + r[1] + '.'))].join(' ') : ''; };
 export function render() {
   const el = h('div', { class: 'page' });
   let scope = SCOPES[localStorage.mapScope] ? localStorage.mapScope : 'india';
@@ -46,12 +52,12 @@ export function render() {
   const pickers = h('div', {});
   let map, mode = 'learn', quiz = 'tap', queue = [], cur = null, score = 0, total = 0, layer, labelled, blank, answered = false;
   let focus = null, q = ''; // the one feature being studied, and the index search text
-  let theme = localStorage.mapTheme === 'human' ? 'human' : 'physical';
-  const pool = () => theme === 'human' ? (HUM_SETS || []) : ALL_SETS;
+  let theme = ['human', 'civic'].includes(localStorage.mapTheme) ? localStorage.mapTheme : 'physical';
+  const pool = () => theme === 'human' ? (HUM_SETS || []) : theme === 'civic' ? (CIV_SETS || []) : ALL_SETS;
   const best = () => S.data.mapBest || {};
   const sets = () => pool().filter(s => (scope === 'all' || s.scope === scope) && (!chosen || s.id === chosen));
   const places = () => sets().flatMap(s => s.places.map(p => ({ ...p, set: s })));
-  const key = () => (theme === 'human' ? 'h:' : '') + scope + ':' + (chosen || 'all') + ':' + quiz;
+  const key = () => (theme === 'human' ? 'h:' : theme === 'civic' ? 'c:' : '') + scope + ':' + (chosen || 'all') + ':' + quiz;
   const base = which => { if (!map) return; const [on, off] = which === 'blank' ? [blank, labelled] : [labelled, blank]; if (map.hasLayer(off)) map.removeLayer(off); if (!map.hasLayer(on)) on.addTo(map); on.bringToBack(); };
   const style = (p, col) => ({ color: col, weight: p.kind === 'line' ? 4 : 2, fillOpacity: p.kind === 'area' ? 0.18 : 0.8, fillColor: col });
   const draw1 = (p, col, tip, permanent = false) => {
@@ -63,7 +69,7 @@ export function render() {
     return g;
   };
   const view = () => { const sc = SCOPES[scope]; map?.setView(sc.center, sc.zoom); };
-  const learn = () => { mode = 'learn'; focus = null; base('labelled'); layer?.clearLayers(); if (layer) places().forEach(p => draw1(p, p.kind === 'area' ? '#6B47B8' : '#1F5FBF', p.name).on('click', () => focusOn(p))); drawPanel(); };
+  const learn = () => { mode = 'learn'; focus = null; base('labelled'); layer?.clearLayers(); if (layer) places().sort((a, b) => (b.set.under || 0) - (a.set.under || 0)).forEach(p => draw1(p, p.kind === 'area' ? '#6B47B8' : '#1F5FBF', p.name).on('click', () => focusOn(p))); drawPanel(); };
   const sorted = () => places().sort((a, b) => a.set.title.localeCompare(b.set.title) || a.name.localeCompare(b.name));
   // Study one feature: show only it, zoom to it, mark a river's source and mouth, and show its detail card.
   const focusOn = p => {
@@ -115,11 +121,12 @@ export function render() {
     if (cur.kind !== 'point' && g.getBounds && quiz === 'tap') map.fitBounds(g.getBounds(), { maxZoom: SCOPES[scope].zoom + 2, padding: [30, 30] });
     if (ok) score++; else miss(cur);
     answered = true;
-    panel.replaceChildren(h('h3', {}, ok ? 'Right' : extra || 'Here it is'), h('p', {}, cur.name, h('span', { class: 'small muted' }, ' · ' + cur.set.title)),
+    panel.replaceChildren(...[h('h3', {}, ok ? 'Right' : extra || 'Here it is'), h('p', {}, cur.name, h('span', { class: 'small muted' }, ' · ' + cur.set.title)),
       cur.topic && IDX.nodes[cur.topic] ? h('a', { class: 'small', href: '#/topic/' + cur.topic }, 'Topic: ' + IDX.nodes[cur.topic].title) : IDX.nodes[cur.set.topic] ? h('a', { class: 'small', href: '#/topic/' + cur.set.topic }, 'Study: ' + IDX.nodes[cur.set.topic].title) : null,
+      factLine(cur) ? h('p', { class: 'small' }, factLine(cur)) : null, aiExplain({ q: `Map practice: where is ${cur.name} (${cur.set.title}) and why does it matter for the exam?`, answerText: `${cur.name}, near ${cur.ll[0].toFixed(1)}, ${cur.ll[1].toFixed(1)}`, facts: factLine(cur) }),
       !ok && S.data.settings.mapMissCards ? h('p', { class: 'small muted' }, 'Added to your flashcards for revision.') : null,
       h('button', { class: 'link-btn small', onclick: () => focusOn(cur) }, hasInfo(cur) ? 'Learn about it' : 'Show it on its own'),
-      h('button', { class: 'btn', onclick: next }, queue.length ? 'Next' : 'See score'));
+      h('button', { class: 'btn', onclick: next }, queue.length ? 'Next' : 'See score')].filter(Boolean));
   };
   const tapAnswer = ll => {
     if (answered) return;
@@ -143,40 +150,40 @@ export function render() {
           e.currentTarget.classList.add(ok ? 'right' : 'wrong');
           [...e.currentTarget.parentNode.children].forEach(b => { if (b.textContent === it.ans) b.classList.add('right'); });
           layer?.clearLayers(); const g = draw1(it.place, '#0F8A6A', it.place.name, true); if (it.place.kind !== 'point' && g.getBounds) map.fitBounds(g.getBounds(), { padding: [30, 30], maxZoom: 8 }); else map?.setView(it.place.ll, 6);
-          panel.append(h('p', { class: 'small' }, ok ? 'Right. ' : 'Answer: ' + it.ans + '. ', it.why || ''), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: next }, queue.length ? 'Next' : 'See score'), h('button', { class: 'link-btn small', onclick: () => focusOn(it.place) }, 'See all facts')));
+          panel.append(h('p', { class: 'small' }, ok ? 'Right. ' : 'Answer: ' + it.ans + '. ', it.why || factLine(it.place)), aiExplain({ q: it.q, options: it.opts, answer: it.opts.indexOf(it.ans), explain: it.why, facts: factLine(it.place) }, it.opts.indexOf(o)), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: next }, queue.length ? 'Next' : 'See score'), h('button', { class: 'link-btn small', onclick: () => focusOn(it.place) }, 'See all facts')));
           if (!ok) addMistake({ source: 'map', topicId: IDX.nodes[it.place.set.topic] ? it.place.set.topic : null, q: it.q, options: it.opts, answer: it.opts.indexOf(it.ans), given: it.opts.indexOf(o), explain: it.why || '' });
           if (!ok && S.data.settings.mapMissCards) { const front = it.q; if (!S.data.cards.some(c => c.front === front)) { const inf = infoFor(it.place); change(d => d.cards.push({ id: uid(), topicId: IDX.nodes[it.place.set.topic] ? it.place.set.topic : null, front, back: it.ans + (it.why ? '. ' + it.why : ''), src: { label: 'Map facts: Wikipedia, ' + (inf?.wiki || '').replace(/_/g, ' ') + ' (copy dated ' + (inf?.checked || '') + ')', url: inf ? 'https://en.wikipedia.org/wiki/' + inf.wiki : undefined }, due: today() })); } }
         } }, o))), h('button', { class: 'link-btn small', onclick: learn }, 'Stop'));
     }
-    if (mode === 'quiz' && quiz === 'tap') panel.replaceChildren(h('div', { class: 'k' }, `${total - queue.length} of ${total} · score ${score}`), h('h3', {}, 'Tap: ' + cur.name), h('p', { class: 'small muted' }, cur.set.title + (cur.kind === 'line' ? ' · tap anywhere on the river' : cur.kind === 'area' ? ' · tap inside or on it' : '')), h('button', { class: 'btn2 sm', onclick: () => reveal(false) }, 'Show me'), h('button', { class: 'link-btn small', onclick: learn }, 'Stop'));
+    if (mode === 'quiz' && quiz === 'tap') panel.replaceChildren(h('div', { class: 'k' }, `${total - queue.length} of ${total} · score ${score}`), h('h3', {}, 'Tap: ' + cur.name), h('p', { class: 'small muted' }, cur.set.title + (cur.kind === 'line' ? ' · tap anywhere on the ' + (cur.set.noun || 'river') : cur.kind === 'area' ? ' · tap inside or on it' : '')), h('button', { class: 'btn2 sm', onclick: () => reveal(false) }, 'Show me'), h('button', { class: 'link-btn small', onclick: learn }, 'Stop'));
     if (mode === 'quiz' && quiz === 'name') {
       const pool = places().filter(p => p.name !== cur.name && p.kind === cur.kind);
       const opts = [cur, ...pool.sort(() => Math.random() - .5).slice(0, 3)].sort(() => Math.random() - .5);
-      panel.replaceChildren(h('div', { class: 'k' }, `${total - queue.length} of ${total} · score ${score}`), h('h3', {}, 'What is the red ' + (cur.kind === 'line' ? 'river' : cur.kind === 'area' ? 'area' : 'marker') + '?'),
+      panel.replaceChildren(h('div', { class: 'k' }, `${total - queue.length} of ${total} · score ${score}`), h('h3', {}, 'What is the red ' + (cur.kind === 'line' ? cur.set.noun || 'river' : cur.kind === 'area' ? 'area' : 'marker') + '?'),
         h('div', { class: 'opt-list' }, opts.map(o => h('button', { class: 'opt', onclick: e => { if (answered) return; const ok = o.name === cur.name; e.currentTarget.classList.add(ok ? 'right' : 'wrong'); layer.clearLayers(); reveal(ok, ok ? '' : 'It is ' + cur.name); } }, o.name))),
         h('button', { class: 'link-btn small', onclick: learn }, 'Stop'));
     }
     if (mode === 'done') panel.replaceChildren(h('h3', {}, `Done: ${score} of ${total}`), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: () => start(quiz) }, 'Try again'), h('button', { class: 'btn2', onclick: learn }, 'Back to learning')));
   };
-  const setTheme = async t => { theme = localStorage.mapTheme = t; chosen = null; q = ''; if (t === 'human') { try { await humanSets(); } catch (e) { toast('Human geography data could not load.'); } } drawPickers(); view(); learn(); };
+  const setTheme = async t => { theme = localStorage.mapTheme = t; chosen = null; q = ''; if (t !== 'physical') { try { await loadTheme(t); } catch (e) { toast('This map data could not load.'); } } drawPickers(); view(); learn(); };
   const drawPickers = () => {
     const inScope = pool().filter(s => scope === 'all' || s.scope === scope);
-    if (theme === 'human' && !chosen && inScope.length) chosen = inScope[0].id;
+    if (theme !== 'physical' && !chosen && inScope.length) chosen = inScope[0].id;
     pickers.replaceChildren(
-      h('div', { class: 'tabs wrap', role: 'tablist', 'aria-label': 'Physical or human geography' }, [['physical', 'Physical geography'], ['human', 'Human geography']].map(([k, l]) => h('button', { role: 'tab', 'aria-selected': theme === k, class: theme === k ? 'on' : '', onclick: () => setTheme(k) }, l))),
+      h('div', { class: 'tabs wrap', role: 'tablist', 'aria-label': 'Kind of map' }, [['physical', 'Physical geography'], ['human', 'Human geography'], ['civic', 'Government, buildings and people']].map(([k, l]) => h('button', { role: 'tab', 'aria-selected': theme === k, class: theme === k ? 'on' : '', onclick: () => setTheme(k) }, l))),
       h('div', { class: 'tabs wrap', role: 'tablist', 'aria-label': 'Which geography' }, Object.entries(SCOPES).map(([k, v]) => h('button', { role: 'tab', 'aria-selected': scope === k, class: scope === k ? 'on' : '', onclick: () => { scope = localStorage.mapScope = k; chosen = null; q = ''; drawPickers(); view(); learn(); } }, v.label))),
-      h('div', { class: 'set-chips' }, theme === 'human' ? null : h('button', { class: 'chip ' + (!chosen ? 'info' : ''), onclick: () => { chosen = null; drawPickers(); learn(); } }, `All sets (${inScope.reduce((a, s) => a + s.count, 0)})`),
-        theme === 'human' && !inScope.length ? h('span', { class: 'small muted' }, 'No human geography sets here yet. Pick Haryana, India or World.') : null,
-        inScope.map(s => h('button', { class: 'chip ' + (chosen === s.id ? 'info' : ''), title: s.note || s.source, onclick: () => { chosen = s.id; drawPickers(); learn(); } }, `${s.title} (${s.count})`))),
+      h('div', { class: 'set-chips' }, theme !== 'physical' ? null : h('button', { class: 'chip ' + (!chosen ? 'info' : ''), onclick: () => { chosen = null; drawPickers(); learn(); } }, `All sets (${inScope.reduce((a, s) => a + s.count, 0)})`),
+        theme !== 'physical' && !inScope.length ? h('span', { class: 'small muted' }, 'No sets here yet. Pick Haryana, India or World.') : null,
+        inScope.map(s => h('button', { class: 'chip ' + (chosen === s.id ? 'info' : ''), title: s.note || s.source, onclick: () => { chosen = s.id; drawPickers(); view(); learn(); } }, `${s.title} (${s.count})`))),
       (() => { const notes = inScope.filter(s => !chosen || s.id === chosen).map(s => s.note).filter(Boolean); return notes.length ? h('p', { class: 'small muted' }, notes.join(' ')) : null; })());
   };
   drawPickers();
   el.append(
-    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Maps'), h('h1', {}, 'Map practice and map tools'), h('p', { class: 'muted' }, 'Choose physical or human geography, then Haryana, India or the world, and a set. Pick any feature from the index to study it on its own, with its facts. Then practise on a map with no names, or answer questions from the facts.'))),
+    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Maps'), h('h1', {}, 'Map practice and map tools'), h('p', { class: 'muted' }, 'Choose physical geography, human geography, or government, buildings and people, then Haryana, India or the world, and a set. Pick any feature from the index to study it on its own, with its facts. Then practise on a map with no names, or answer questions from the facts.'))),
     h('div', { class: 'warn-text small card' }, 'Boundaries: the base map comes from OpenStreetMap and its international boundaries may not match the Government of India\'s official boundary. For exams, learn boundaries from Survey of India maps (#13 below).'),
     pickers,
     h('div', { class: 'map-wrap' }, mapEl, panel),
-    h('p', { class: 'small muted' }, 'Rivers, regions, peaks, seas, ports, airports and capitals: Natural Earth (public domain), simplified, so lines and areas are approximate. Haryana cities: approximate town centres. Learning map: © OpenStreetMap contributors. Practice map: NASA Blue Marble via NASA EOSDIS GIBS (no place names).'),
+    h('p', { class: 'small muted' }, 'Rivers, lakes, oceans, regions, peaks, seas, ports, airports and capitals: Natural Earth (public domain), simplified, so lines and areas are approximate. Haryana cities: approximate town centres. Learning map: © OpenStreetMap contributors. Practice map: NASA Blue Marble via NASA EOSDIS GIBS (no place names).'),
     h('section', { class: 'card' }, h('h2', {}, 'Map collections and portals'), h('p', { class: 'small muted' }, 'From your checked list; they open on their own sites.'),
       h('div', { class: 'tool-chips' }, MAP_TOOLS.map(n => TOOLS.find(t => t.n === n)).filter(Boolean).map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener' }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, (t.status !== 'Works' ? t.status + ' · ' : '') + t.cost), icon('ext', 14))))));
   let ro;
@@ -194,7 +201,7 @@ export function render() {
       blank.on('tileload', () => { oks++; });
       blank.on('tileerror', () => { if (oks) return; if (++errs >= 4) { errs = 0; gi++; if (gi < GIBS.length) blank.setUrl(GIBS[gi]); else { mapEl.style.background = '#DCE3E8'; toast('The practice background could not load, so the map is plain. Practice still works.'); } } });
       layer = L.layerGroup().addTo(map);
-      if (theme === 'human') { await humanSets(); drawPickers(); }
+      if (theme !== 'physical') { await loadTheme(theme); drawPickers(); }
       learn();
       map.on('click', e => { if (mode === 'quiz' && quiz === 'tap' && cur) tapAnswer([e.latlng.lat, e.latlng.lng]); });
       ro = new ResizeObserver(() => map.invalidateSize()); ro.observe(mapEl);

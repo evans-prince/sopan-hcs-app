@@ -7,6 +7,8 @@ export const barW = frac => frac > 0 ? `max(3px, ${(Math.min(1, frac) * 100).toF
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+// The browser prints the word "null" when a missing part is handed to replaceChildren or append. Leave such parts out, on every screen.
+if (typeof HTMLElement !== 'undefined') { const E = Object.getPrototypeOf(HTMLElement.prototype); for (const m of ['replaceChildren', 'append', 'prepend']) { const old = E[m]; if (old && !old.skipsNull) { E[m] = function (...a) { return old.apply(this, a.filter(x => x !== null && x !== undefined && x !== false)); }; E[m].skipsNull = true; } } }
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -60,6 +62,8 @@ export const statusChip = s => ({ done: chip('Done', 'ok'), known: chip('Known a
 export const srcLink = (s, label) => s?.url ? h('a', { class: 'src-link', href: s.url, target: '_blank', rel: 'noopener' }, label || s.label || s.name) : h('span', { class: 'src-link' }, label || s?.label || s?.name || '');
 
 const ICONS = {
+  calc: 'M5 3h14v18H5zM8 7h8v3H8zM8.500 14h.01M12 14h.01M15.500 14h.01M8.500 17.500h.01M12 17.500h.01M15.500 17.500h.01', dict: 'M5 4a2 2 0 012-2h12v18H7a2 2 0 00-2 2zM9 14l3-8 3 8M10 11.500h4', wiki: 'M3 6l5 13 4-10 4 10 5-13M1.500 6h4M10 6h4M18.500 6h4',
+  cal: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4', theme: 'M12 3a9 9 0 100 18c1.500 0 2-1 1.500-2-.8-1.500.2-3 1.800-3H18a3 3 0 003-3c0-5.500-4-10-9-10zM7.500 11h.01M10 7.500h.01M14.500 7.500h.01M17 11h.01', moon: 'M20 14.500A8.500 8.500 0 119.500 4a7 7 0 0010.500 10.500z', sun: 'M12 8a4 4 0 110 8 4 4 0 010-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M19 5l-1.400 1.400M6.400 17.600L5 19',
   folder: 'M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z',
   home: 'M3 11l9-8 9 8M5 10v10h14V10', book: 'M4 4h11a3 3 0 013 3v13H7a3 3 0 01-3-3zM4 17a3 3 0 013-3h11', tree: 'M6 3v18M6 7h8M6 13h8M6 19h8M14 5h6v4h-6zM14 11h6v4h-6zM14 17h6v4h-6z',
   graph: 'M5 5h4v4H5zM15 5h4v4h-4zM10 15h4v4h-4zM7 9l5 6M17 9l-5 6', timer: 'M12 8v5l3 2M9 2h6M12 4a9 9 0 110 18 9 9 0 010-18z', repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3',
@@ -127,7 +131,7 @@ export function mindMap(data, { onNode } = {}) {
   });
   const lines = wrapText(data.center, 18);
   const cw = Math.max(...lines.map(l => l.length)) * 9 + 30, ch = lines.length * 20 + 20;
-  g.append(svg('rect', { x: cx - cw / 2, y: cy - ch / 2, width: cw, height: ch, rx: 14, fill: '#16181D' }));
+  g.append(svg('rect', { x: cx - cw / 2, y: cy - ch / 2, width: cw, height: ch, rx: 14, fill: 'var(--solid)' }));
   const ct = svg('text', { x: cx, y: cy - (lines.length - 1) * 10 + 6, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700, 'font-size': 16 });
   lines.forEach((l, li) => ct.append(svg('tspan', { x: cx, dy: li ? 20 : 0 }, l)));
   g.append(ct);
@@ -143,26 +147,26 @@ export function timeline(events, { onEvent, fmtYear } = {}) {
   // place events evenly by order, but show true years; a proportional bar shows the real spacing
   const xs = ev.map((e, i) => pad + (i / Math.max(ev.length - 1, 1)) * (W - pad * 2));
   const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'timeline', role: 'img', 'aria-label': 'Timeline' });
-  g.append(svg('line', { x1: pad - 30, y1: axis, x2: W - pad + 30, y2: axis, stroke: '#30343B', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  g.append(svg('line', { x1: pad - 30, y1: axis, x2: W - pad + 30, y2: axis, stroke: 'var(--ink2)', 'stroke-width': 3, 'stroke-linecap': 'round' }));
   ev.forEach((e, i) => {
     const x = xs[i], up = i % 2 === 0, col = PALETTE[i % PALETTE.length];
     const grp = svg('g', { class: 'tl-ev', tabindex: 0, onclick: () => onEvent?.(e) });
     grp.append(svg('line', { x1: x, y1: axis, x2: x, y2: up ? axis - 50 : axis + 50, stroke: col, 'stroke-width': 2 }));
-    grp.append(svg('circle', { cx: x, cy: axis, r: 8, fill: '#fff', stroke: col, 'stroke-width': 3 }));
+    grp.append(svg('circle', { cx: x, cy: axis, r: 8, fill: 'var(--card)', stroke: col, 'stroke-width': 3 }));
     const yl = svg('text', { x, y: up ? axis - 58 : axis + 70, 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 14, fill: col }, fy(e.y) + (e.end != null ? '–' + fy(e.end) : ''));
     const lines = wrapText(e.label, 22);
-    const t = svg('text', { x, y: up ? axis - 76 - (lines.length - 1) * 15 : axis + 88, 'text-anchor': 'middle', 'font-size': 12.5, fill: '#30343B' });
+    const t = svg('text', { x, y: up ? axis - 76 - (lines.length - 1) * 15 : axis + 88, 'text-anchor': 'middle', 'font-size': 12.5, fill: 'var(--ink2)' });
     lines.forEach((l, li) => t.append(svg('tspan', { x, dy: li ? 15 : 0 }, l)));
     grp.append(yl, t); g.append(grp);
   });
   // proportional strip
   const sy = H - 22, span = (maxY - minY) || 1;
-  g.append(svg('line', { x1: pad, y1: sy, x2: W - pad, y2: sy, stroke: '#CFCFC8', 'stroke-width': 6, 'stroke-linecap': 'round' }));
+  g.append(svg('line', { x1: pad, y1: sy, x2: W - pad, y2: sy, stroke: 'var(--line2)', 'stroke-width': 6, 'stroke-linecap': 'round' }));
   ev.forEach((e, i) => {
     const x1 = pad + ((e.y - minY) / span) * (W - pad * 2), x2 = pad + (((e.end ?? e.y) - minY) / span) * (W - pad * 2);
     g.append(svg('line', { x1, y1: sy, x2: Math.max(x2, x1 + 3), y2: sy, stroke: PALETTE[i % PALETTE.length], 'stroke-width': 6, 'stroke-linecap': 'round' }));
   });
-  g.append(svg('text', { x: pad, y: sy - 10, 'font-size': 11, fill: '#5E626B' }, 'True spacing in years: ' + fy(minY) + ' to ' + fy(maxY)));
+  g.append(svg('text', { x: pad, y: sy - 10, 'font-size': 11, fill: 'var(--mute)' }, 'True spacing in years: ' + fy(minY) + ' to ' + fy(maxY)));
   return g;
 }
 
@@ -177,8 +181,8 @@ export function bars(rows, { max } = {}) {
 export function ring(pct, label, size = 120) {
   const r = size / 2 - 10, c = 2 * Math.PI * r;
   return svg('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, role: 'img', 'aria-label': `${label}: ${pc(pct)}` },
-    svg('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#ECECE7', 'stroke-width': 12 }),
-    svg('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#1F5FBF', 'stroke-width': 12, 'stroke-dasharray': `${pct > 0 ? Math.max(c * pct, 3) : 0} ${c}`, transform: `rotate(-90 ${size / 2} ${size / 2})`, 'stroke-linecap': 'round' }),
-    svg('text', { x: size / 2, y: size / 2 + 7, 'text-anchor': 'middle', 'font-size': size < 120 ? 17 : 20, 'font-weight': 700, fill: '#16181D' }, pc(pct)));
+    svg('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: 'var(--track)', 'stroke-width': 12 }),
+    svg('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: 'var(--blue)', 'stroke-width': 12, 'stroke-dasharray': `${pct > 0 ? Math.max(c * pct, 3) : 0} ${c}`, transform: `rotate(-90 ${size / 2} ${size / 2})`, 'stroke-linecap': 'round' }),
+    svg('text', { x: size / 2, y: size / 2 + 7, 'text-anchor': 'middle', 'font-size': size < 120 ? 17 : 20, 'font-weight': 700, fill: 'var(--ink)' }, pc(pct)));
 }
 export { PALETTE };

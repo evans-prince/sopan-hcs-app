@@ -3,6 +3,7 @@ import { addMistake } from '../mistakes.js';
 import { h, icon, chip, toast } from '../ui.js';
 import * as C from '../csatgen.js';
 import * as G from '../gemini.js';
+import { aiExplain } from '../aiexplain.js';
 import { levelFor, levelChip, levelPicker, recordLevel, LABEL } from '../levels.js';
 
 // Practice-first drills (update 14). A practice-first topic opens here: questions straight away, a timer, a hint
@@ -84,6 +85,7 @@ export function render([id, type]) {
         h('p', { class: ok ? 'good-text' : 'warn-text' }, ok ? `Right, in ${Math.round(secs)} s` : `Not quite. The answer is ${q.ans}.`, h('span', { class: 'small muted' }, ` Target about ${info.target} s.`)),
         h('div', { class: 'worked' }, h('b', {}, q.ai ? 'Why' : 'Worked solution'), h('ol', {}, q.steps.filter(Boolean).map(s => h('li', {}, s)))),
         ok ? null : methodCard(q.type),
+        aiExplain({ q: q.q + (q.table ? '\nTable: ' + JSON.stringify(q.table) : ''), options: q.opts, answer: q.opts.indexOf(q.ans), passage: q.passage, explain: q.steps.filter(Boolean).join(' ') }, q.opts.indexOf(o)),
         h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: next }, 'Next question'), ok ? h('button', { class: 'link-btn small', onclick: e => { e.currentTarget.replaceWith(methodCard(q.type)); } }, 'See the method') : null));
       drawSide();
     }

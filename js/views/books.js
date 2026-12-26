@@ -33,6 +33,7 @@ export function render([id]) {
       h('section', { class: 'card' }, h('h2', {}, 'Free places to find books'), h('ul', { class: 'src-list' }, FREE.map(f => h('li', {}, h('a', { href: f.url, target: '_blank', rel: 'noopener' }, f.name), h('span', { class: 'small muted' }, ' · ' + f.note), ' ', h('button', { class: 'link-btn', onclick: () => addLink({ title: f.name.replace(/ \(.*/, ''), url: f.url }) }, 'add to library'))))),
       h('section', { class: 'card' }, h('h2', {}, 'Where your books are kept'),
         h('p', { class: 'small' }, 'PDFs are stored inside this app\'s storage on this device only. They are not uploaded anywhere and do not sync to your other devices.'),
+        h('p', { class: 'small' }, h('b', {}, 'Your own notes: '), 'use Add a PDF for notes you wrote, bought or were given, such as a book you own. The app never includes copies of paid or copyrighted books (R.S. Sharma, Laxmikanth and others), because this site is public. For free history reading, use the NCERT chapters, NIOS History and IGNOU below.'),
         h('p', { class: 'small' }, `Using ${mb(info.usage)} of about ${mb(info.quota)} available to the app. Storage is ${info.persisted ? 'marked as persistent, so the browser should not clear it' : 'not yet marked persistent: on iPad, add the app to your Home Screen so Safari does not clear it after weeks without use'}.`),
         h('p', { class: 'small muted' }, 'Large PDFs (hundreds of MB) can hit the limit. Keep the originals in Files or iCloud Drive too.')));
   };

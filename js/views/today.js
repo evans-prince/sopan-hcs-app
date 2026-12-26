@@ -1,6 +1,7 @@
 import { phaseInfo } from '../state.js';
 import { S, buildPlan, change, today, timeDay, fmt, coverage, IDX, topicsUnder, papers, cardsDue, daysBetween, weightTable, st, prompts, sectionOf, secondsFor } from '../state.js';
 import { h, icon, chip, ring, bars, pc } from '../ui.js';
+import { attendanceCard } from './attendance.js';
 
 export function render() {
   const s = S.data.settings;
@@ -57,6 +58,7 @@ export function render() {
           h('div', { class: 'big-row' }, h('div', {}, h('small', {}, 'In app'), h('b', {}, fmt(td.app))), h('div', {}, h('small', {}, 'Studying'), h('b', {}, fmt(studying)))),
           Object.keys(byKind).length ? bars(Object.entries(byKind).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l, v]) => ({ label: l, value: v, display: fmt(v) }))) : h('p', { class: 'small muted' }, 'Open a topic, quiz, book or revision and the time is counted there.'),
           h('a', { class: 'btn2 sm', href: '#/timer' }, 'Open timer')),
+        attendanceCard(),
         h('section', { class: 'card' }, h('div', { class: 'k' }, 'Revision due'), h('div', { class: 'stat' }, cardsDue().length + ' cards'),
           h('p', { class: 'small muted' }, 'Spaced repetition picks each card\'s next date from how well you remembered it.'),
           h('a', { class: 'btn sm', href: '#/revision' }, 'Revise now')),

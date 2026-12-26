@@ -1,6 +1,6 @@
 // Mistake notebook (update 18): every wrong answer, from any part of the app, in one place.
 import { S, change, uid } from './state.js';
-export const SOURCES = { quiz: 'Quiz', ai: 'AI quiz', mock: 'Mock test', pyq: 'Past paper', subject: 'Subject quiz', drill: 'CSAT drill', map: 'Maps', card: 'Flashcard' };
+export const SOURCES = { quiz: 'Quiz', ai: 'AI quiz', mock: 'Mock test', pyq: 'Past paper', subject: 'Subject quiz', drill: 'CSAT drill', map: 'Maps', card: 'Flashcard', lab: 'Earth lab' };
 export const needed = () => S.data.settings.mistakeRetries || 2;
 // m: { source, topicId, q, options?, answer? (index), answerText?, given?, explain?, src? }
 export function addMistake(m) {

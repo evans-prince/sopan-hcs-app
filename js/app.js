@@ -3,15 +3,17 @@ import { S, load, emit, prompts, change, search, IDX, crumbs, timeDay, fmt, fmtC
 import { h, $, icon, esc, toast, pc } from './ui.js';
 import { startTimer, setContext, timer, resumeTimer } from './timer.js';
 import { startNotifier } from './notify.js';
+import { startTheme, flip, dayNight } from './theme.js';
+import { backfill } from './attendance.js';
 
 const NAV = [
-  ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['explore', 'Explore syllabus', 'folder'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['revision', 'Revision', 'repeat'], ['mistakes', 'Mistake notebook', 'mistake'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['examples', 'Examples & quotes', 'quote'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],
-  ['EXPLORE', [['timeline', 'Timelines', 'clock'], ['earth', 'Earth lab', 'globe'], ['maps', 'Maps', 'map'], ['news', 'News', 'news'], ['tools', 'Tool library', 'tools']]],
-  ['SETUP', [['settings', 'Settings', 'gear']]],
+  ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['explore', 'Explore syllabus', 'folder'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['attendance', 'Attendance', 'cal'], ['revision', 'Revision', 'repeat'], ['mistakes', 'Mistake notebook', 'mistake'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['examples', 'Examples & quotes', 'quote'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],
+  ['EXPLORE', [['timeline', 'Timelines', 'clock'], ['earth', 'Earth lab', 'globe'], ['maps', 'Maps', 'map'], ['news', 'News', 'news'], ['wiki', 'Wikipedia', 'wiki'], ['dictionary', 'Dictionary', 'dict'], ['calc', 'Calculator', 'calc'], ['tools', 'Tool library', 'tools']]],
+  ['SETUP', [['theme', 'Theme', 'theme'], ['settings', 'Settings', 'gear']]],
 ];
 const VIEWS = {
   today: () => import('./views/today.js'), syllabus: () => import('./views/syllabus.js'), explore: () => import('./views/explore.js'), graph: () => import('./views/graph.js'),
-  topic: () => import('./views/topic.js'), timer: () => import('./views/timer.js'), revision: () => import('./views/revision.js'),
+  topic: () => import('./views/topic.js'), timer: () => import('./views/timer.js'), attendance: () => import('./views/attendance.js'), theme: () => import('./views/theme.js'), calc: () => import('./views/calc.js'), wiki: () => import('./views/wiki.js'), dictionary: () => import('./views/dictionary.js'), revision: () => import('./views/revision.js'),
   quiz: () => import('./views/quiz.js'), notes: () => import('./views/notes.js'), books: () => import('./views/books.js'),
   progress: () => import('./views/progress.js'), timeline: () => import('./views/timeline.js'), earth: () => import('./views/earth.js'),
   maps: () => import('./views/maps.js'), drill: () => import('./views/drill.js'), examples: () => import('./views/examples.js'), mistakes: () => import('./views/mistakes.js'), news: () => import('./views/news.js'), tools: () => import('./views/tools.js'), settings: () => import('./views/settings.js'),
@@ -39,6 +41,10 @@ function bottomBar() {
     items.map(([id, l, ic]) => h('a', { href: '#/' + id, 'data-nav': id }, icon(ic, 22), h('span', {}, l))),
     h('button', { onclick: () => document.body.classList.toggle('menu-open') }, icon('menu', 22), h('span', {}, 'More')));
 }
+function themeBtn() {
+  const b = h('button', { class: 'icon-btn look-btn', onclick: flip }), set = () => { const d = dayNight(); b.replaceChildren(icon(d ? 'sun' : 'moon', 18)); b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); b.title = b.getAttribute('aria-label'); };
+  set(); document.addEventListener('look-change', set); return b;
+}
 function topbar() {
   const box = h('input', { type: 'search', placeholder: 'Search syllabus, notes, books, cards', 'aria-label': 'Search', id: 'q' });
   const results = h('div', { class: 'search-results', id: 'qres' });
@@ -52,6 +58,7 @@ function topbar() {
     h('button', { class: 'btn2 syl-btn', onclick: openDrawer, 'aria-label': 'Open syllabus navigator' }, icon('tree'), h('span', {}, 'Syllabus')),
     h('div', { class: 'crumbs', id: 'crumbs' }),
     h('div', { class: 'search' }, icon('search', 18), box, results),
+    themeBtn(),
     h('a', { class: 'timer-pill', href: '#/timer', id: 'timer-pill', title: 'Automatic timer' }, h('span', { class: 'dot' }), h('span', { id: 'timer-pill-val' }, '0:00:00')));
 }
 
@@ -114,19 +121,22 @@ function updateTimerUI() {
 
 let rerenderT;
 function rerender() { clearTimeout(rerenderT); rerenderT = setTimeout(() => { const y = window.scrollY; route(true).then(() => window.scrollTo(0, y)); }, 50); }
+let routeNo = 0;
 async function route(soft = false) {
+  const mine = ++routeNo; // if he moves on while a screen is still loading, the older one must not draw over the newer one
   const hash = location.hash.replace(/^#\/?/, '') || 'today';
   const [name, ...rest] = hash.split('/');
   const params = rest.map(decodeURIComponent);
   const viewName = VIEWS[name] ? name : 'today';
   document.body.classList.remove('menu-open', 'side-open');
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === viewName || (viewName === 'topic' && a.dataset.nav === 'syllabus')));
-  current.cleanup?.();
+  current.cleanup?.(); current.cleanup = null;
   const main = $('#main');
   try {
     const mod = await VIEWS[viewName]();
     setCrumbs(null);
     const out = await mod.render(params);
+    if (mine !== routeNo) { out.cleanup?.(); return; }
     main.replaceChildren(out.el || out);
     current = { name: viewName, cleanup: out.cleanup || null, topic: out.topic || null, live: !!out.live };
     setContext(out.ctx || (viewName === 'revision' ? 'revision' : viewName === 'quiz' ? 'quiz' : 'app'));
@@ -134,14 +144,19 @@ async function route(soft = false) {
     document.title = (out.title ? out.title + ' · ' : '') + 'Sopan';
     if (!soft) window.scrollTo(0, 0);
   } catch (e) {
+    if (mine !== routeNo) return;
     console.error(e);
-    main.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Something went wrong on this screen'), h('pre', { class: 'small' }, String(e.stack || e))));
+    const net = /import|fetch|load failed|module/i.test(String(e?.message)); // the file did not arrive (offline, or an update was half loaded)
+    main.replaceChildren(h('div', { class: 'card' }, h('h2', {}, net ? 'This screen did not load' : 'Something went wrong on this screen'),
+      h('p', {}, net ? 'The connection dropped or the app was updating. Your data is safe on this device.' : 'Your data is safe on this device. Reload to try again; if it comes back, send me the details below.'),
+      h('button', { class: 'btn', onclick: () => location.reload() }, 'Reload the app'), h('details', {}, h('summary', {}, 'Details'), h('pre', { class: 'small' }, String(e.stack || e)))));
   }
   promptBar();
 }
 
 async function boot() {
   await load();
+  startTheme(); backfill();
   maybeAskKnown();
   if (localStorage.sideCollapsed) document.body.classList.add('side-collapsed');
   const app = $('#app');

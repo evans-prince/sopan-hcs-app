@@ -33,7 +33,7 @@ function miniRing(p) {
   const size = 46, r = 18, c = 2 * Math.PI * r;
   const ns = 'http://www.w3.org/2000/svg', el = document.createElementNS(ns, 'svg');
   el.setAttribute('viewBox', `0 0 ${size} ${size}`); el.setAttribute('width', size); el.setAttribute('height', size); el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<circle cx="23" cy="23" r="${r}" fill="none" stroke="#ECECE7" stroke-width="6"/><circle cx="23" cy="23" r="${r}" fill="none" stroke="#1F5FBF" stroke-width="6" stroke-linecap="round" stroke-dasharray="${p > 0 ? Math.max(c * p, 2.5) : 0} ${c}" transform="rotate(-90 23 23)"/>`;
+  el.innerHTML = `<circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--blue)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${p > 0 ? Math.max(c * p, 2.5) : 0} ${c}" transform="rotate(-90 23 23)"/>`;
   return el;
 }
 function matches(id, f) {

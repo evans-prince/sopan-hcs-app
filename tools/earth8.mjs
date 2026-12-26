@@ -3,7 +3,7 @@ import { JSDOM } from 'jsdom';
 import { readFileSync } from 'fs';
 const APP = process.argv[2];
 const dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8'), { url: 'http://localhost/#/earth', pretendToBeVisual: true });
-const w = dom.window; const errors = [];
+const w = dom.window; w.HTMLCanvasElement.prototype.getContext = () => null; /* jsdom cannot draw; s21.mjs tests the canvas labs */ const errors = [];
 for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
 globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = () => {}; globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
 console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));

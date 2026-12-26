@@ -3,6 +3,7 @@ import { addMistake } from '../mistakes.js';
 import { levelOf, levelChip, recordLevel } from '../levels.js';
 import { h, icon, chip, srcLink, toast, bars, pc } from '../ui.js';
 import { questionForm, addNote } from './topic.js';
+import { aiExplain, noWhy } from '../aiexplain.js';
 
 const ORIGIN = { starter: ['Starter fact', 'Written by the app builder; check the source'], user: ['Your question', ''], pyq: ['Past paper', 'Real exam question you added'], gemini: ['AI-made', 'AI-made; check before trusting'] };
 
@@ -22,8 +23,8 @@ function overview() {
     h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Quiz and practice'), h('h1', {}, 'Test yourself'),
       h('p', { class: 'muted' }, 'Every question belongs to a syllabus topic and shows where it came from. Quizzes follow the dependency order: the mixed quiz only uses topics you have started or finished.'))),
     h('div', { class: 'grid-3' },
-      h('a', { class: 'card action', href: '#/quiz/mock' }, icon('timer', 28), h('b', {}, 'Mock tests'), h('span', { class: 'small muted' }, 'Timed, exam format: HCS and UPSC Prelims 2026 papers, your bank, or an AI mock')),
-      h('a', { class: 'card action', href: '#/quiz/pyq' }, icon('note', 28), h('b', {}, 'Past year questions'), h('span', { class: 'small muted' }, 'Filter by paper, year, subject; timed answer writing for Mains')),
+      h('a', { class: 'card action', href: '#/quiz/mock' }, icon('timer', 28), h('b', {}, 'Mock tests'), h('span', { class: 'small muted' }, 'Timed, exam format: HCS Prelims 2022, 2024 and 2026, UPSC Prelims 2026, your bank, or an AI mock')),
+      h('a', { class: 'card action', href: '#/quiz/pyq' }, icon('note', 28), h('b', {}, 'Past year questions'), h('span', { class: 'small muted' }, 'Filter by paper, year, subject; Prelims with answers, timed answer writing for Mains')),
       h('a', { class: 'card action', href: '#subjects' , onclick: e => { e.preventDefault(); el.querySelector('#subjects')?.scrollIntoView({ behavior: 'smooth' }); } }, icon('tree', 28), h('b', {}, 'Subject quizzes'), h('span', { class: 'small muted' }, 'Only from topics you have studied in that subject')),
       h('a', { class: 'card action', href: '#/quiz/mixed' }, icon('quiz', 28), h('b', {}, 'Mixed quiz'), h('span', { class: 'small muted' }, '10 questions from topics you have started or finished')),
       h('a', { class: 'card action', href: '#/quiz/weak' }, icon('repeat', 28), h('b', {}, 'Weak spots'), h('span', { class: 'small muted' }, weak.length ? `${weak.length} topics under 60%` : 'Questions you got wrong before')),
@@ -100,7 +101,7 @@ function run(mode) {
           change(d => d.attempts.push({ qid: q.id, topicId: q.topicId, correct: ok, at: Date.now(), ms: Date.now() - t0, level: levelOf(q) })); if (q.origin === 'gemini' || q.level) recordLevel(q.topicId, ok); if (!ok) addMistake({ source: q.origin === 'gemini' ? 'ai' : q.origin === 'pyq' ? 'pyq' : 'quiz', topicId: q.topicId, q: q.q, options: q.options, answer: q.answer, given: k, explain: q.explain, level: levelOf(q), src: q.src });
           draw();
         } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
-        chosen != null ? h('div', { class: 'explain' }, h('b', {}, chosen === q.answer ? 'Correct. ' : 'Not quite. '), q.explain || '', h('div', { class: 'small' }, 'Source: ', srcLink(q.src || { label: 'not given' })),
+        chosen != null ? h('div', { class: 'explain' }, h('b', {}, chosen === q.answer ? 'Correct. ' : `Not quite. The answer is ${'ABCD'[q.answer]}) ${q.options[q.answer]}. `), q.explain || h('span', { class: 'small muted' }, noWhy), h('div', { class: 'small' }, 'Source: ', srcLink(q.src || { label: 'not given' })), aiExplain(q, chosen),
           h('div', { class: 'row gap' }, h('button', { class: 'btn', onclick: () => { i++; chosen = null; t0 = Date.now(); draw(); } }, i + 1 < qs.length ? 'Next' : 'See score'),
             h('button', { class: 'btn2 sm', onclick: () => { change(d => d.cards.push({ id: uid(), topicId: q.topicId, front: q.q, back: q.options[q.answer] + (q.explain ? '. ' + q.explain : ''), src: q.src, due: today() })); toast('Saved as a flashcard.'); } }, 'Make flashcard'),
             h('button', { class: 'btn2 sm', onclick: () => addNote(q.topicId, { title: q.q.slice(0, 80), body: `${q.q}\n\nAnswer: ${q.options[q.answer]}\n${q.explain || ''}`, src: { type: 'quiz', label: q.src?.label || 'Quiz', url: q.src?.url } }) }, 'Add to notes'))) : null));

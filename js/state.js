@@ -196,7 +196,7 @@ export function topicWeight(id) {
 }
 
 // ---------- Time ----------
-export function timeDay(day = today()) { return S.data.time[day] || { app: 0, ctx: {} }; }
+export function timeDay(day = today()) { const d = S.data.time?.[day]; return { app: +d?.app || 0, ctx: d?.ctx || {} }; } // always complete, even if a backup had gaps
 export function secondsFor(prefix, days = null) {
   let sum = 0;
   for (const [d, v] of Object.entries(S.data.time)) {

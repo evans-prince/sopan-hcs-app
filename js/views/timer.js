@@ -16,7 +16,7 @@ export function render() {
     const ctxs = Object.entries(d.ctx).sort((a, b) => b[1] - a[1]);
     const studying = ctxs.reduce((a, [, v]) => a + v, 0);
     const bySubject = {};
-    for (const [k, v] of ctxs) { const t = k.split(':')[1]; const sec = IDX.nodes[t] ? sectionOf(t).title : (k.startsWith('revision') ? 'Revision (all subjects)' : k.startsWith('quiz') ? 'Quizzes' : 'Other'); bySubject[sec] = (bySubject[sec] || 0) + v; }
+    for (const [k, v] of ctxs) { const t = k.split(':')[1]; const sec = IDX.nodes[t] ? (sectionOf(t) || IDX.nodes[t]).title : (k.startsWith('revision') ? 'Revision (all subjects)' : k.startsWith('quiz') ? 'Quizzes' : 'Other'); bySubject[sec] = (bySubject[sec] || 0) + v; }
     const days = [...Array(14)].map((_, i) => addDays(today(), i - 13));
     const paused = S.data.timerPaused;
     el.replaceChildren(

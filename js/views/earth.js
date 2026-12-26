@@ -1,7 +1,7 @@
 import { EARTH_LAYERS, EARTH_SRC, GEO_TIME, GEO_EVENTS, GEO_TIME_SRC } from '../data/content.js';
 import { TOOLS } from '../data/tools.js';
 import { h, svg, icon, srcLink } from '../ui.js';
-import { MODULES, moduleQuiz } from '../earthmods.js';
+import { MODULES, LAB_GROUPS, moduleQuiz, dragSlider } from '../earthmods.js';
 import { IDX } from '../state.js';
 
 // Earth lab: two built-in teaching visuals (interior, deep time) plus several outside globes to choose from.
@@ -13,7 +13,11 @@ const GLOBES = [
   { name: 'earth.nullschool (#16)', url: 'https://earth.nullschool.net/', what: 'Live winds, ocean currents and pollution on a globe.', how: 'Opens on its own site' },
   { name: 'Zoom Earth (#18)', url: 'https://zoom.earth/', what: 'Live weather, cyclones and fires.', how: 'Opens on its own site' },
   { name: 'PhET Plate Tectonics (#56)', url: 'https://phet.colorado.edu/en/simulations/plate-tectonics', what: 'Move plates and watch mountains, trenches and volcanoes form.', how: 'Opens on PhET; check it runs in your browser' },
-  { name: 'NASA\'s Eyes (#58)', url: 'https://science.nasa.gov/eyes', what: 'Earth and the solar system in 3D from NASA.', how: 'Opens on its own site' },
+  { name: 'NASA\'s Eyes (#58)', url: 'https://science.nasa.gov/eyes', what: 'Earth, the solar system, spacecraft and exoplanets in 3D from NASA.', how: 'Opens on its own site' },
+  { name: 'Stellarium Web (#59)', url: 'https://stellarium.com/sky', what: 'The live night sky with planets, for any place and time.', how: 'Opens on its own site' },
+  { name: 'Astronomy simulations (University of Nebraska)', url: 'https://astro.unl.edu/animationsLinks.html', what: 'Dozens of small free simulations: seasons, moon phases, eclipses, orbits.', how: 'Opens on its own site; the ones at astro.unl.edu/smartphone suit a tablet' },
+  { name: 'Bhuvan, ISRO (#10)', url: 'https://bhuvan.nrsc.gov.in/home', what: 'India\'s own satellite maps: land use, soil, disasters.', how: 'Opens on its own site' },
+  { name: 'OLabs (#57)', url: 'https://olabs.edu.in', what: 'Free Indian school science labs: physics, chemistry, biology.', how: 'Opens on its own site' },
 ];
 
 export function render([mod] = []) {
@@ -71,12 +75,15 @@ export function render([mod] = []) {
     if (ma <= from && ma >= to) s.append(svg('line', { x1: x(ma), y1: top - 2, x2: x(ma), y2: top + 38, stroke: '#1F5FBF', 'stroke-width': 3 }));
     return s;
   };
+  // The slider sits outside the parts that are redrawn, so a drag is not cut off.
+  const timeTop = h('div', { class: 'stack' }), timeEnd = h('div', { class: 'stack' }), sMa = dragSlider({ min: 0, max: 750, value: ma, 'aria-label': 'Millions of years ago' }, v => { ma = v; drawTime(); });
+  timeBox.append(timeTop, sMa.el, timeEnd);
   const drawTime = () => {
     const era = GEO_TIME.find(e => ma <= e.from && ma >= e.to);
-    const slider = h('input', { type: 'range', min: 0, max: 750, value: ma, 'aria-label': 'Millions of years ago', oninput: e => { ma = +e.target.value; drawTime(); } });
-    timeBox.replaceChildren(h('div', { class: 'h-scroll' }, bar("All of Earth's history (4,567 million years)", 4567, 0, GEO_EVENTS.filter(e => e.ma > 600), GEO_TIME)),
-      h('div', { class: 'h-scroll' }, bar('Zoomed in: the last 600 million years', 600, 0, GEO_EVENTS.filter(e => e.ma <= 600), GEO_TIME)),
-      h('div', { class: 'row gap wrap' }, h('label', { class: 'small' }, `Pick a time: ${ma} million years ago (${era?.name || ''}) `, slider),
+    sMa.sync(ma, `Pick a time: ${ma} million years ago (${era?.name || ''}) `);
+    timeTop.replaceChildren(h('div', { class: 'h-scroll' }, bar("All of Earth's history (4,567 million years)", 4567, 0, GEO_EVENTS.filter(e => e.ma > 600), GEO_TIME)),
+      h('div', { class: 'h-scroll' }, bar('Zoomed in: the last 600 million years', 600, 0, GEO_EVENTS.filter(e => e.ma <= 600), GEO_TIME)));
+    timeEnd.replaceChildren(h('div', { class: 'row gap wrap' },
       h('a', { class: 'btn sm', href: `https://dinosaurpictures.org/ancient-earth#${Math.round(ma / 10) * 10}`, target: '_blank', rel: 'noopener' }, icon('globe', 16), ` See Earth ${ma} Ma on the Ancient Earth globe`)),
       h('div', { class: 'small muted' }, 'Era boundaries: ', srcLink(GEO_TIME_SRC), '. Event dates: ', GEO_EVENTS.map((e, i) => [i ? ', ' : '', srcLink(e.src, e.label.split(' (')[0])])));
   };
@@ -93,8 +100,8 @@ export function render([mod] = []) {
 
 // ---- Earth lab modules (update 8) ----
 function moduleGrid() {
-  return h('section', { class: 'card' }, h('h2', {}, 'Lab modules'), h('p', { class: 'small muted' }, 'Each module starts with something to move or tap, then the key points, sources and three check questions. The interior of the Earth and deep time are below.'),
-    h('div', { class: 'ex-grid' }, MODULES.map(m => h('a', { class: 'ex-tile', href: '#/earth/' + m.id }, h('div', { class: 'ex-title' }, m.title), h('div', { class: 'small muted' }, IDX.nodes[m.topic]?.title || '')))));
+  return h('section', { class: 'card' }, h('h2', {}, 'Lab modules'), h('p', { class: 'small muted' }, 'Turn the 3D ones with a finger, pinch to zoom, and move the time knob. Each has a card for everything you tap, practice questions, key points and sources. The interior of the Earth and deep time are below.'),
+    LAB_GROUPS.map(([g, list]) => [h('h3', { class: 'lab-group' }, g), h('div', { class: 'ex-grid' }, list.map(m => h('a', { class: 'ex-tile', href: '#/earth/' + m.id }, h('div', { class: 'ex-title' }, m.title), h('div', { class: 'small muted' }, IDX.nodes[m.topic]?.title || ''))))]));
 }
 export function moduleView(m) {
   const el = h('div', { class: 'page' });
@@ -102,9 +109,9 @@ export function moduleView(m) {
   el.append(
     h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, h('a', { href: '#/earth' }, 'Earth lab'), ' › module'), h('h1', {}, m.title),
       IDX.nodes[m.topic] ? h('p', { class: 'muted' }, 'Syllabus topic: ', h('a', { href: '#/topic/' + m.topic }, IDX.nodes[m.topic].title)) : null)),
-    h('div', { class: 'grid-2' }, h('section', { class: 'card center' }, m.visual()),
+    h('div', { class: m.wide ? 'stack' : 'grid-2' }, h('section', { class: 'card' + (m.wide ? '' : ' center') }, m.visual()),
       h('section', { class: 'card' }, h('h2', {}, 'Key points'), h('ul', {}, m.points.map(p => h('li', {}, p))), h('div', { class: 'small' }, 'Check these in: ', m.src.map((x, k) => [k ? ' · ' : '', srcLink(x)]), ' and your NCERT geography books.'))),
     h('section', { class: 'card' }, h('h2', {}, 'Check yourself'), moduleQuiz(m)),
-    h('div', { class: 'row between' }, prev ? h('a', { class: 'btn2 sm', href: '#/earth/' + prev.id }, '‹ ' + prev.title) : h('span'), next ? h('a', { class: 'btn2 sm', href: '#/earth/' + next.id }, next.title + ' ›') : h('span')));
+    h('div', { class: 'row between wrap gap' }, prev ? h('a', { class: 'btn2 sm', href: '#/earth/' + prev.id }, '‹ ' + prev.title) : h('span'), next ? h('a', { class: 'btn2 sm', href: '#/earth/' + next.id }, next.title + ' ›') : h('span')));
   return { el, title: m.title + ' · Earth lab', crumb: 'Earth lab', ctx: 'tool:' + m.topic + ':earth' };
 }

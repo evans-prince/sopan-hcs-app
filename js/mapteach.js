@@ -45,7 +45,7 @@ export function card(p, info, { onBack, onPrev, onNext, topicLink } = {}) {
     info.rows ? null : h('dl', { class: 'facts' }, ROWS.filter(([k]) => info[k] != null && info[k] !== '' && !(Array.isArray(info[k]) && !info[k].length)).flatMap(([k, label, f]) => [h('dt', {}, label), h('dd', {}, f ? f(info[k]) : String(info[k]))])),
     info.facts?.length ? h('div', {}, h('b', { class: 'small' }, info.rows ? 'Notes' : 'Worth remembering'), h('ul', { class: 'small' }, info.facts.map(f => h('li', {}, f)))) : null,
     topicLink || null,
-    info.src ? h('p', { class: 'small muted' }, 'Source: ', ...[info.src, info.src2].filter(Boolean).flatMap((s, i) => [i ? '; ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label), `, copy dated ${s.checked}`]), '. Check key figures against the Census of India tables before quoting them.')
+    info.src ? h('p', { class: 'small muted' }, 'Source: ', ...[info.src, info.src2].filter(Boolean).flatMap((s, i) => [i ? '; ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label), `, copy dated ${s.checked}`]), '. ' + (info.check || 'Check key figures against the Census of India tables before quoting them.'))
     : h('p', { class: 'small muted' }, 'Source: ', h('a', { href: wikiUrl(info.wiki), target: '_blank', rel: 'noopener' }, 'Wikipedia, ' + info.wiki.replace(/_/g, ' ')), `, copy dated ${info.checked}. Lists show the main items only. Check against NCERT Class 11 "India: Physical Environment".`));
 }
 
@@ -57,7 +57,8 @@ function mcq(q, ans, pool, place, why) {
 }
 // Questions from the facts of the given places. Distractors come from the other places of the same kind.
 export function factQuestions(places) {
-  if (places.some(p => p.info?.rows)) return humanQuestions(places);
+  const rowed = places.filter(p => p.info?.rows); // sets that carry their own facts and questions
+  if (rowed.length) return shuffle([...humanQuestions(rowed), ...(rowed.length < places.length ? factQuestions(places.filter(p => !p.info?.rows)) : [])]);
   const withInfo = places.map(p => ({ p, i: infoFor(p) })).filter(x => x.i);
   const out = [];
   const rivers = withInfo.filter(x => x.p.kind === 'line');
@@ -119,6 +120,7 @@ export function breaks(set, key) {
 export function choroColor(p) {
   const c = p.set?.choro; if (!c) return null;
   const ind = c.inds[c.cur];
+  if (ind.cats) return ind.cats[p.f?.[c.cur]]?.[1] || '#C9CDD3';
   if (ind.cat) return CATS[p.income] || '#CCCCCC';
   const v = p.vals?.[c.cur]; if (v == null) return '#DDDDDD';
   const b = c.br[c.cur] ||= breaks(p.set, c.cur); let k = 0; while (k < b.length && v >= b[k]) k++; return PALETTE[k];
@@ -128,9 +130,10 @@ export function legend(set, onChange) {
   const ind = c.inds[c.cur];
   const sel = h('select', { 'aria-label': 'What the colours show', onchange: e => { c.cur = e.target.value; onChange(); } }, Object.entries(c.inds).map(([k, v]) => h('option', { value: k, selected: k === c.cur }, v.label)));
   let rows;
-  if (ind.cat) rows = Object.entries(CATS).map(([k, col]) => [col, k]);
+  if (ind.cats) { const n = {}; set.places.forEach(p => { const k = p.f?.[c.cur]; if (k) n[k] = (n[k] || 0) + 1; }); rows = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => [ind.cats[k]?.[1], `${ind.cats[k]?.[0] || k}: ${v}`]); rows.push(['#C9CDD3', 'Union Territory without an elected government']); }
+  else if (ind.cat) rows = Object.entries(CATS).map(([k, col]) => [col, k]);
   else { const b = c.br[c.cur] ||= breaks(set, c.cur), f = ind.fmt; rows = PALETTE.map((col, i) => [col, i === 0 ? 'under ' + f(b[0]) : i === 4 ? f(b[3]) + ' and above' : f(b[i - 1]) + ' to under ' + f(b[i])]); }
-  return h('div', { class: 'legend' }, h('label', { class: 'small' }, 'Colours show ', sel), h('div', { class: 'legend-rows' }, rows.map(([col, t]) => h('div', { class: 'small' }, h('span', { class: 'sw', style: 'background:' + col }), ' ' + t))), h('p', { class: 'small muted' }, 'Grey: no figure. Colours split the places into five equal-sized groups.'));
+  return h('div', { class: 'legend' }, h('label', { class: 'small' }, 'Colours show ', sel), h('div', { class: 'legend-rows' }, rows.map(([col, t]) => h('div', { class: 'small' }, h('span', { class: 'sw', style: 'background:' + col }), ' ' + t))), ind.cats ? h('p', { class: 'small muted' }, 'Coloured by the chief minister\'s party or alliance. Coalition partners are not shown.') : h('p', { class: 'small muted' }, 'Grey: no figure. Colours split the places into five equal-sized groups.'));
 }
 export function buildHuman(H) {
   const src = k => ({ label: H.src[k][0], url: H.src[k][1], checked: H.src[k][2] });
@@ -147,13 +150,32 @@ export function buildHuman(H) {
     places: H.countries.map(c => ({ ...c, info: { src: src('ne'), f: { income: c.income, continent: c.continent }, rows: [['Population', fmtN(c.vals.pop) + ' (' + c.popYear + ' estimate)'], ['GDP', '$' + fmtN(c.vals.gdp) + ' million (' + c.gdpYear + ' estimate)'], ['Income group', c.income], ['Continent', c.continent], ['Region', c.sub]], ask: [{ q: `Which income group is ${c.name} in (as Natural Earth records it)?`, field: 'income' }] } })) };
   return [dist, states, uas, zones, countries].map(s => { s.places.forEach(p => { p.set = s; }); return { ...s, count: s.places.length }; });
 }
+// ---------- Government, buildings and people (update 22) ----------
+export const daysOld = d => Math.floor((Date.now() - new Date(d + 'T12:00')) / 864e5);
+const CHANGES = 'Office-holders change. Check the official website before the exam.';
+export function buildCivic(G, H) {
+  const wp = (page, checked) => ({ label: 'Wikipedia, ' + decodeURIComponent(page).replace(/_/g, ' '), url: 'https://en.wikipedia.org/wiki/' + page, checked });
+  const old = daysOld(G.GOV_DATE), aged = (old > 45 ? `This list is ${old} days old, so some names may have changed. ` : '') + 'As of 25 Dec 2026 for chief ministers and 12 Dec 2026 for governors.';
+  const point = (name, lat, lon, info) => ({ name, kind: 'point', ll: [lat, lon], info });
+  const head = n => /^(Delhi|Jammu|Puducherry|Ladakh|Andaman)/.test(n) ? 'Lieutenant Governor' : /^(Chandigarh|Dadra|Lakshadweep)/.test(n) ? 'Administrator' : 'Governor';
+  const states = { id: 'civ-govt', scope: 'india', title: 'States: government and party', topic: 'pol-5', source: G.STATE_SRC.label, note: aged + ' Party means the chief minister\'s party. Coalition partners are not listed. Names and parties of chief ministers were checked against a second list (LotusArise, 14 Nov 2026).',
+    choro: { cur: 'party', br: {}, inds: { party: { label: 'Party of the chief minister', cats: Object.fromEntries(Object.entries(G.PARTIES).map(([k, v]) => [k, [`${v[0]} (${k})`, v[1]]])) }, alliance: { label: 'National alliance', cats: Object.fromEntries(Object.entries(G.ALLIANCES).map(([k, c]) => [k, [k === 'Neither' ? 'Neither alliance' : k, c]])) } } },
+    places: H.states.filter(s => G.GOVT[s.name]).map(s => { const [cm, since, party, al, el, gov, gs] = G.GOVT[s.name], hd = head(s.name), f = cm ? { cm, party, alliance: al, gov } : { gov };
+      return { name: s.name, kind: s.kind, ll: s.ll, rings: s.rings, f, info: { src: G.STATE_SRC, src2: G.GOV_SRC, f: { ...f, partyName: party && G.PARTIES[party][0] }, rows: [...(cm ? [['Chief Minister', `${cm} (since ${since})`], ['Party', `${G.PARTIES[party][0]} (${party})`], ['National alliance', al === 'Neither' ? 'Not in NDA or INDIA' : al], ['Last Assembly election', String(el)]] : [['Government', 'Run by the Union through the ' + hd + '; no elected Assembly']]), [hd, gov + (gs ? ` (since ${gs})` : '')]],
+        facts: cm ? [] : ['Union Territories are run by the President through an administrator (Article 239).'], check: CHANGES, ask: cm ? [{ q: `Who is the Chief Minister of ${s.name} (Dec 2026)?`, field: 'cm' }, { q: `Which party does the Chief Minister of ${s.name} belong to (Dec 2026)?`, field: 'partyName' }, { q: `Who is the ${hd} of ${s.name} (Dec 2026)?`, field: 'gov' }] : [{ q: `Who is the ${hd} of ${s.name} (Dec 2026)?`, field: 'gov' }] } }; }) };
+  const offices = { id: 'civ-offices', scope: 'india', title: 'India: high offices and who holds them', topic: 'pol-8', source: 'Wikipedia', note: 'Names read on 27 Dec 2026. Points are approximate.', places: G.OFFICES.map(([n, a, b, where, what, who, pg, d, note]) => point(n, a, b, { src: wp(pg, d), f: { what }, rows: [['Where', where], ['What', what], ...(who ? [['Who', who]] : [])], facts: [note], check: CHANGES, ask: [{ q: `What is ${n}?`, field: 'what' }] })) };
+  const mon = (id, scope, title, list, har) => ({ id, scope, title, topic: har ? 'har-his' : 'his-med2', source: 'Wikipedia', note: 'Points are approximate. ' + (har ? 'Rakhigarhi and Asigarh Fort are now in Hansi district.' : ''), places: list.map(([n, a, b, st, by, what, pg, d, note, who]) => point(n, a, b, { src: wp(pg, d), f: { st, what, by }, rows: [[har ? 'District' : 'State or UT', st], ['Built by or age', by], ['What', what], ...(who ? [['Who works here', who]] : [])], facts: [note], check: har ? 'Check against Haryana Tourism or the Archaeological Survey of India.' : 'Check against the Archaeological Survey of India or NCERT.', ask: [{ q: `${n} is in which ${har ? 'district' : 'state or UT'}?`, field: 'st' }, { q: `Who built ${n}, or how old is it?`, field: 'by' }] })) });
+  const people = (id, scope, title, list) => ({ id, scope, title, topic: scope === 'haryana' ? 'har-ppl' : 'his-mod5', source: 'Wikipedia and Wikidata', note: 'Each point is the birthplace, approximate. Some birth dates and places are disputed.', places: list.map(([n, a, b, bp, st, born, died, known, pg, d, note]) => point(n, a, b, { src: wp(pg, d), f: { known, bp: bp + (scope === 'india' ? ', ' + st : '') }, rows: [['Born at', bp + ', ' + st], ['Born', born], ...(died ? [['Died', died]] : []), ['Known for', known]], facts: note ? [note] : [], check: 'Check dates against NCERT history books.', ask: [{ q: `Where was ${n} born?`, field: 'bp' }, { q: `What is ${n} known for?`, field: 'known' }] })) });
+  const hq = { id: 'civ-hq', scope: 'world', title: 'World: headquarters of organisations', topic: 'cur-int', source: 'Wikipedia', note: 'Points are approximate; several offices in Geneva, Paris and London sit close together, so zoom in or use the index.', places: G.WORLD_HQ.map(([n, a, b, city, c, what, pg, d, note]) => point(n, a, b, { src: wp(pg, d), f: { city: `${city}, ${c}`, what }, rows: [['Headquarters', `${city}, ${c}`], ['Work', what]], facts: note ? [note] : [], check: 'Check the organisation\'s own website.', ask: [{ q: `Where is the headquarters of ${n}?`, field: 'city' }, { q: `What does ${n} do?`, field: 'what' }] })) };
+  return [states, offices, mon('civ-har-build', 'haryana', 'Haryana: important buildings and sites', G.HARYANA, true), people('civ-har-people', 'haryana', 'Haryana: important people', G.HAR_PEOPLE), mon('civ-build', 'india', 'India: monuments and important buildings', G.MONUMENTS, false), people('civ-people', 'india', 'India: important people (birthplaces)', G.PEOPLE), hq].map(s => { s.places.forEach(p => { p.set = s; }); return { ...s, count: s.places.length }; });
+}
 // Questions for human-geography sets: compare figures, and ask the facts each place lists.
 export function humanQuestions(places) {
   const out = [], bySet = {};
   places.filter(p => p.info?.rows).forEach(p => (bySet[p.set.id] ||= []).push(p));
   for (const ps of Object.values(bySet)) {
     const set = ps[0].set;
-    const inds = set.choro ? Object.entries(set.choro.inds).filter(([, v]) => !v.cat) : ps[0].size ? [['size', { label: 'population (2011)', fmt: v => Number(v).toLocaleString('en-IN') }]] : [];
+    const inds = set.choro ? Object.entries(set.choro.inds).filter(([, v]) => !v.cat && !v.cats) : ps[0].size ? [['size', { label: 'population (2011)', fmt: v => Number(v).toLocaleString('en-IN') }]] : [];
     for (const [k, ind] of inds) for (let i = 0; i < 4; i++) {
       const pool = shuffle(ps.filter(p => (k === 'size' ? p.size : p.vals?.[k]) != null)).slice(0, 4); if (pool.length < 4) break;
       const val = p => k === 'size' ? p.size : p.vals[k], hi = Math.random() < .6, best = pool.reduce((a, b) => (hi ? val(b) > val(a) : val(b) < val(a)) ? b : a);

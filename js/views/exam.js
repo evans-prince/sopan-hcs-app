@@ -1,7 +1,7 @@
 // Subject quizzes, timed mock tests and past-year-question (PYQ) practice.
 // Graded questions: only those with a known answer (starter facts, his own, saved Gemini ones).
-// Past papers from his syllabus file come without answer keys (the file says the official keys could not be
-// checked), so Prelims papers are attempted under time and then self-marked, and Mains questions are
+// Past Prelims papers are marked from the answer keys in js/data/papers.js (update 20); each answer names its key.
+// A question with no key can be answered by his own AI (labelled) or marked by himself. Mains questions are
 // practised as timed answer writing.
 import { S, IDX, change, save, uid, today, st, questionsFor, sectionOf, papers, topicsUnder, fmt, fmtClock } from '../state.js';
 import { addMistake } from '../mistakes.js';
@@ -9,6 +9,8 @@ import { MAINS_Q, MAINS_SECTIONS } from '../data/mains.js';
 import { h, icon, chip, toast, md, bars, srcLink, confirmBox, pc } from '../ui.js';
 import { setContext } from '../timer.js';
 import * as G from '../gemini.js';
+import { pastPrelims, paperQs, PAPER_LIST, aiAnswer, markAnswer, askAI } from '../pastpapers.js';
+import { aiExplain, noWhy } from '../aiexplain.js';
 import { insertPicker } from './examples.js';
 import { levelFor, LEVEL_PROMPT, styleExamples, levelOf, levelChip } from '../levels.js';
 
@@ -16,17 +18,16 @@ const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).
 const studied = t => st(t) !== 'todo';
 export const subjects = () => papers().flatMap(p => IDX.children[p.id]).map(s => IDX.nodes[s]);
 
-// ---------- Prelims papers from the file (no answer key) ----------
-function splitOptions(text) {
-  const A = /\(A\)/.test(text) ? 'ABCD' : 'abcd';
-  const re = new RegExp(`\\(${A[0]}\\)([\\s\\S]*?)\\(${A[1]}\\)([\\s\\S]*?)\\(${A[2]}\\)([\\s\\S]*?)\\(${A[3]}\\)([\\s\\S]*)$`);
-  const m = text.match(re);
-  if (!m) return { q: text, options: ['A', 'B', 'C', 'D'] };
-  return { q: text.slice(0, m.index).trim(), options: m.slice(1, 5).map(x => x.trim()) };
+// ---------- Past Prelims papers (answer keys in js/data/papers.js) ----------
+export const paperQuestions = paperQs;
+// Where a shown answer comes from, and any doubt about it.
+function keyLine(q) {
+  const ai = q.answer == null && !q.drop ? aiAnswer(q) : null;
+  if (ai) return h('div', { class: 'small warn-text' }, 'AI answer, not checked (' + ai.by + '). ', ai.why, ai.verify ? ' Check: ' + ai.verify : '');
+  if (!q.key) return null;
+  return h('div', { class: 'small muted' }, 'Answer from: ', srcLink(q.key), q.key.check ? ' ' + q.key.check : '', q.note ? h('div', { class: 'warn-text' }, q.note) : null);
 }
-export function paperQuestions(exam) { // e.g. 'HCS Prelims 2026'
-  return MAINS_Q.map((q, i) => ({ ...q, i })).filter(q => `${q.exam} ${q.year}` === exam).map(q => ({ id: 'pyq' + q.i, pyq: q.i, topicId: q.topic, ...splitOptions(q.q), answer: null, src: { label: q.tag + ' (your syllabus file, p. ' + q.page + ')' }, origin: 'pyq-file' }));
-}
+const explainBtn = (q, given) => aiExplain({ ...q, answer: q.drop ? null : q.origin === 'pyq-file' ? markAnswer(q) : q.answer ?? null }, given);
 
 // ---------- Subject score card ----------
 export function subjectCard(sid) {
@@ -55,16 +56,26 @@ function topicPyq(id) {
   if (!IDX.nodes[id]) return { el: h('p', {}, 'Topic not found') };
   let cleanup;
   import('./topic.js').then(({ linkedPYQ }) => {
-    const L = linkedPYQ(id), qs = L.prelims.map(q => ({ id: 'pyq' + q.i, pyq: q.i, topicId: id, ...splitOptions(q.q), answer: null, level: 'exam', src: { label: q.tag + ' (your syllabus file, p. ' + q.page + ')' } })).filter(q => q.options?.length >= 2);
+    const qs = linkedPYQ(id).prelims.map(q => ({ ...q, topicId: id }));
     if (!qs.length) { el.append(h('p', { class: 'muted' }, 'No past Prelims questions are linked to this topic.')); return; }
-    cleanup = runner(el, { title: 'Past Prelims questions: ' + IDX.nodes[id].title, qs, seconds: qs.length * 72, feedback: 'end', kind: 'pyq' });
+    const go = instant => { cleanup?.(); el.replaceChildren(); cleanup = runner(el, { title: 'Past Prelims questions: ' + IDX.nodes[id].title, qs, seconds: instant ? 0 : qs.length * 72, feedback: instant ? 'instant' : 'end', kind: 'pyq' }); };
+    el.append(modePick(qs, go));
   });
   return { el, title: 'Past Prelims questions', crumb: 'Past questions', topic: id, ctx: 'quiz:' + id + ':pyq', cleanup: () => cleanup?.() };
 }
 
+// Choose how a set of past questions runs: answers after each question, or a timed paper marked at the end.
+function modePick(qs, go) {
+  const keyed = qs.filter(q => markAnswer(q) != null).length, dropped = qs.filter(q => q.drop).length;
+  const papersIn = [...new Set(qs.map(q => q.exam))].join(', ');
+  return h('section', { class: 'card' }, h('h2', {}, qs.length + ' past question' + (qs.length === 1 ? '' : 's')), h('p', { class: 'small muted' }, `From ${papersIn}. ${keyed} have an answer` + (dropped ? `, ${dropped} dropped by the commission` : '') + '. Each answer names the key it came from.'),
+    h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: () => go(true) }, 'Show the answer after each question'), h('button', { class: 'btn2', onclick: () => go(false) }, `Timed (${Math.round(qs.length * 1.2)} min), marked at the end`)));
+}
+
 // ---------- Generic timed runner ----------
 // opts: { title, qs, seconds, graded: bool, feedback: 'instant'|'end', onDone(result) }
-function runner(el, { title, qs, seconds, feedback = 'end', kind, sid }) {
+function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) {
+  const key = q => q.drop ? null : q.origin === 'pyq-file' ? markAnswer(q) : q.answer ?? null;
   const ans = qs.map(() => null), timeSpent = qs.map(() => 0), marked = new Set();
   let i = 0, t0 = Date.now(), left = seconds, iv, finished = false, self = qs.map(() => null);
   const tick = () => { if (finished) return; left--; const c = el.querySelector('.countdown'); if (c) { c.textContent = fmtClock(Math.max(0, left)); c.classList.toggle('low', left < 60); } if (left <= 0) submit(true); };
@@ -84,45 +95,54 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid }) {
           h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topicId, target: '_blank' }, IDX.nodes[q.topicId]?.title || ''), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null),
           levelOf(q) ? h('div', { class: 'small' }, levelChip(levelOf(q))) : null,
           h('h2', { class: 'q' }, q.q),
-          h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (ans[i] === k ? ' picked' : '') + (feedback === 'instant' && ans[i] != null && q.answer != null ? (k === q.answer ? ' right' : k === ans[i] ? ' wrong' : '') : ''), disabled: feedback === 'instant' && ans[i] != null, onclick: () => { ans[i] = ans[i] === k && feedback !== 'instant' ? null : k; draw(); } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
-          feedback === 'instant' && ans[i] != null ? h('div', { class: 'explain' }, h('b', {}, ans[i] === q.answer ? 'Correct. ' : 'Not quite. '), q.explain || '', h('div', { class: 'small' }, 'Source: ', srcLink(q.src || {}))) : null,
+          h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (ans[i] === k ? ' picked' : '') + (feedback === 'instant' && ans[i] != null && key(q) != null ? (k === key(q) ? ' right' : k === ans[i] ? ' wrong' : '') : ''), disabled: feedback === 'instant' && ans[i] != null, onclick: () => { ans[i] = ans[i] === k && feedback !== 'instant' ? null : k; draw(); } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
+          feedback === 'instant' && ans[i] != null ? h('div', { class: 'explain' }, h('b', {}, q.drop ? 'This question was dropped by the commission, so it is not marked.' : key(q) == null ? 'No answer key for this one.' : ans[i] === key(q) ? 'Correct. ' : `Not quite. The answer is ${'ABCD'[key(q)]}) ${q.options[key(q)]}. `), q.explain || h('span', { class: 'small muted' }, noWhy), keyLine(q), h('div', { class: 'small' }, 'Source: ', srcLink(q.src || {})), q.origin === 'pyq-file' && key(q) == null && !q.drop ? aiBtn([q], draw) : null, explainBtn(q, ans[i])) : null,
           h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2', disabled: i === 0, onclick: () => go(i - 1) }, 'Previous'), h('button', { class: 'btn2', onclick: () => { marked.has(i) ? marked.delete(i) : marked.add(i); draw(); } }, marked.has(i) ? 'Unmark review' : 'Mark for review'),
             i < qs.length - 1 ? h('button', { class: 'btn', onclick: () => go(i + 1) }, 'Next') : h('button', { class: 'btn', onclick: () => submit() }, 'Finish'))),
         h('aside', { class: 'card palette' }, h('div', { class: 'k' }, 'Questions'), h('div', { class: 'pal' }, qs.map((_, k) => h('button', { class: 'pal-b' + (k === i ? ' cur' : '') + (ans[k] != null ? ' ans' : '') + (marked.has(k) ? ' mk' : ''), onclick: () => go(k) }, k + 1))),
           h('div', { class: 'small muted' }, `${ans.filter(a => a != null).length} answered · ${marked.size} marked`))));
   };
+  // Ask the user's own AI for the answers that have no key, one after another.
+  const aiBtn = (list, after) => h('button', { class: 'btn2 sm', onclick: async e => {
+    if (!G.hasKey()) { toast('Add an AI key in Settings first.'); return; }
+    const b = e.currentTarget; b.disabled = true; let n = 0;
+    try { for (const q of list) { b.textContent = `Asking the AI… ${++n} of ${list.length}`; await askAI(q); } } catch (x) { toast(x.message, 4000); }
+    after();
+  } }, icon('spark', 14), list.length === 1 ? ' Answer with AI' : ` Answer these ${list.length} with AI`);
   const result = () => {
     setContext('quiz');
-    const graded = qs.map((q, k) => q.answer != null);
-    const right = qs.map((q, k) => q.answer != null ? ans[k] === q.answer : self[k]);
+    let right;
     const drawResult = () => {
-      const known = qs.map((q, k) => q.answer != null || self[k] != null);
+      right = qs.map((q, k) => key(q) != null ? ans[k] === key(q) : self[k]);
+      const blank = qs.map((q, k) => ans[k] == null), noKey = qs.filter(q => key(q) == null && !q.drop && q.origin === 'pyq-file');
+      const known = qs.map((q, k) => key(q) != null || self[k] != null);
       const nKnown = known.filter(Boolean).length, nRight = right.filter((r, k) => known[k] && r).length;
       const bySub = {}; qs.forEach((q, k) => { if (!known[k]) return; const s = sectionOf(q.topicId)?.title || 'Other'; (bySub[s] ||= [0, 0]); bySub[s][1]++; if (right[k]) bySub[s][0]++; });
       el.replaceChildren(
         h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, title + ' · result'), h('h1', {}, nKnown ? `${nRight} / ${nKnown} correct` : 'Answers recorded'),
-          h('p', { class: 'muted' }, `Time taken ${fmt(timeSpent.reduce((a, b) => a + b, 0) / 1000)} · average ${Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000 / qs.length)} s per question` + (graded.some(g => !g) ? ' · Questions without an answer key: mark each yourself below.' : '')))),
+          h('p', { class: 'muted' }, `Time taken ${fmt(timeSpent.reduce((a, b) => a + b, 0) / 1000)} · average ${Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000 / qs.length)} s per question` + (blank.some(Boolean) ? ` · ${blank.filter(Boolean).length} left blank` : '') + (noKey.length ? ` · ${noKey.length} without an answer key: use your AI or mark them yourself below.` : '')),
+          marks ? (() => { const w = qs.filter((q, k) => known[k] && ans[k] != null && !right[k]).length, out = marks.mark * qs.filter(q => !q.drop).length; return h('p', {}, h('b', {}, `Marks: ${(marks.mark * nRight - marks.neg * w).toFixed(2)} of ${out}`), h('span', { class: 'small muted' }, ` · ${nRight} right, ${w} wrong at -${marks.neg.toFixed(2)} each; blanks count 0 (in the HCS paper, that means you marked option E)`)); })() : null, noKey.length ? aiBtn(noKey, drawResult) : null)),
         Object.keys(bySub).length ? h('section', { class: 'card' }, h('h2', {}, 'Accuracy by subject'), bars(Object.entries(bySub).map(([s, [r, n]]) => ({ label: s + ` (${n})`, value: r / n, display: pc(r / n), color: r / n < 0.6 ? '#C23B5A' : r / n < 0.8 ? '#B5651D' : '#0F8A6A' })), { max: 1 })) : null,
         h('section', { class: 'card' }, h('h2', {}, 'Every question'), h('div', { class: 'list' }, qs.map((q, k) => h('div', { class: 'list-row col' },
-          h('div', { class: 'row gap wrap' }, h('b', {}, (k + 1) + '.'), h('span', { class: 'small' }, q.q.slice(0, 220) + (q.q.length > 220 ? '…' : ''))),
+          h('div', { class: 'row gap wrap' }, h('b', {}, (k + 1) + '.'), q.q.length > 220 ? h('details', { class: 'small' }, h('summary', {}, q.q.slice(0, 160) + '…'), h('div', { class: 'pre' }, q.q)) : h('span', { class: 'small pre' }, q.q)),
           h('div', { class: 'row gap wrap small' }, h('span', {}, 'Your answer: ' + (ans[k] != null ? 'ABCD'[ans[k]] + ') ' + q.options[ans[k]].slice(0, 60) : 'none')),
-            q.answer != null ? chip(right[k] ? 'Correct' : 'Answer: ' + 'ABCD'[q.answer], right[k] ? 'ok' : 'warn') :
+            q.drop ? chip('Dropped, not marked', 'mute') : key(q) != null ? [chip(right[k] ? 'Correct' : ans[k] == null ? 'Blank' : 'Wrong', right[k] ? 'ok' : 'warn'), right[k] ? null : h('b', {}, `Answer: ${'ABCD'[key(q)]}) ${q.options[key(q)]}`)] :
               [h('span', { class: 'muted' }, 'No answer key:'), h('button', { class: 'btn2 sm' + (self[k] === true ? ' on' : ''), onclick: () => { self[k] = true; right[k] = true; drawResult(); } }, 'I got it right'), h('button', { class: 'btn2 sm' + (self[k] === false ? ' on' : ''), onclick: () => { self[k] = false; right[k] = false; drawResult(); } }, 'I got it wrong')],
-            h('span', { class: 'muted' }, Math.round(timeSpent[k] / 1000) + ' s'), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null))))),
+            h('span', { class: 'muted' }, Math.round(timeSpent[k] / 1000) + ' s'), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null), q.origin === 'pyq-file' ? keyLine(q) : null, q.explain ? h('div', { class: 'small muted' }, q.explain) : null, explainBtn(q, ans[k]))))),
         h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: () => { record(true); } }, 'Save result and add mistakes to revision'), h('button', { class: 'btn2', onclick: () => { record(false); } }, 'Save result (mistakes still go to the notebook)')));
     };
     let recorded = false;
     const record = addCards => {
       if (recorded) { toast('Already saved.'); return; }
       recorded = true;
-      const known = qs.map((q, k) => q.answer != null || self[k] != null);
+      const known = qs.map((q, k) => (key(q) != null || self[k] != null) && ans[k] != null); // blanks are not counted as mistakes
       change(d => {
         qs.forEach((q, k) => { if (known[k]) d.attempts.push({ qid: q.id, topicId: q.topicId, correct: !!right[k], at: Date.now(), ms: timeSpent[k], mode: kind, level: levelOf(q) }); });
         const run = { id: uid(), kind, sid: sid || null, title, at: Date.now(), n: qs.length, known: known.filter(Boolean).length, right: right.filter((r, k) => known[k] && r).length, secs: Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000) };
         if (kind === 'subject') d.subjectRuns = [...(d.subjectRuns || []), run]; else d.mocks = [...(d.mocks || []), run];
-        if (addCards) qs.forEach((q, k) => { if (known[k] && !right[k]) d.cards.push({ id: uid(), topicId: q.topicId, front: q.q.slice(0, 400), back: q.answer != null ? 'ABCD'[q.answer] + ') ' + q.options[q.answer] + (q.explain ? '. ' + q.explain : '') : 'Check the answer in your source: ' + (q.src?.label || ''), src: q.src, due: today() }); });
+        if (addCards) qs.forEach((q, k) => { if (known[k] && !right[k]) d.cards.push({ id: uid(), topicId: q.topicId, front: q.q.slice(0, 700), back: key(q) != null ? 'ABCD'[key(q)] + ') ' + q.options[key(q)] + (q.explain ? '. ' + q.explain : '') : 'Check the answer in your source: ' + (q.src?.label || ''), src: q.src, due: today() }); });
       });
-      qs.forEach((q, k) => { if (known[k] && !right[k]) addMistake({ source: q.origin === 'gemini' || q.ai ? 'ai' : kind === 'subject' ? 'subject' : kind === 'pyq' ? 'pyq' : 'mock', topicId: q.topicId, q: q.q, options: q.options, answer: q.answer, answerText: q.answer != null ? q.options[q.answer] : '', given: ans[k], explain: q.explain, level: levelOf(q), src: q.src }); });
+      qs.forEach((q, k) => { if (known[k] && !right[k]) addMistake({ source: q.origin === 'gemini' || q.ai ? 'ai' : kind === 'subject' ? 'subject' : kind === 'pyq' ? 'pyq' : 'mock', topicId: q.topicId, q: q.q, options: q.options, answer: key(q), answerText: key(q) != null ? q.options[key(q)] : '', given: ans[k], explain: q.explain, level: levelOf(q), src: q.src }); });
       toast((addCards ? 'Saved. Mistakes are now flashcards due today' : 'Result saved') + ' and in your mistake notebook.');
     };
     drawResult();
@@ -137,7 +157,8 @@ function subjectQuiz(sid) {
   const el = h('div', { class: 'page' });
   if (!sec) return { el: h('p', {}, 'Subject not found') };
   const tops = topicsUnder(sid).filter(studied);
-  const bank = shuffle(tops.flatMap(t => questionsFor(t))).slice(0, 10);
+  const past = pastPrelims().filter(q => tops.includes(q.topicId) && markAnswer(q) != null);
+  const bank = shuffle([...tops.flatMap(t => questionsFor(t)), ...past]).slice(0, 10);
   const card = subjectCard(sid);
   let cleanup = null;
   const start = qs => { cleanup = runner(el, { title: sec.title + ' quiz', qs, seconds: 0, feedback: 'instant', kind: 'subject', sid }); };
@@ -157,7 +178,7 @@ function subjectQuiz(sid) {
       h('p', { class: 'muted' }, `Drawn only from the ${tops.length} topic${tops.length === 1 ? '' : 's'} you have started or finished here (of ${topicsUnder(sid).length}). Answers show straight away.`))),
     scoreCardEl(sid, card),
     h('section', { class: 'card' }, h('div', { class: 'row gap wrap' },
-      bank.length ? h('button', { class: 'btn', onclick: () => start(bank) }, `Start quiz (${bank.length} questions from your bank)`) : h('span', { class: 'muted' }, tops.length ? 'No graded questions saved for these topics yet.' : 'Start or finish a topic in this subject first.'),
+      bank.length ? h('button', { class: 'btn', onclick: () => start(bank) }, `Start quiz (${bank.length} questions: your bank and ${past.length} past Prelims questions)`) : h('span', { class: 'muted' }, tops.length ? 'No graded questions saved for these topics yet.' : 'Start or finish a topic in this subject first.'),
       tops.length ? h('button', { class: 'btn2', onclick: e => gemini(e.currentTarget) }, icon('spark', 16), ' Make a 10-question quiz with AI') : null),
       h('p', { class: 'small muted' }, 'Your bank grows when you save questions: your own, past-paper ones with an answer, and AI quizzes you keep.')));
   return { el, title: sec.title + ' quiz', node: sid, crumb: 'Subject quiz', ctx: 'quiz:-:subject', cleanup: () => cleanup?.() };
@@ -179,19 +200,17 @@ function mockSetup() {
   const el = h('div', { class: 'page' });
   const graded = S.data.questions.filter(q => q.answer != null && IDX.nodes[q.topicId]);
   const studiedGraded = graded.filter(q => studied(q.topicId));
-  const hcs = paperQuestions('HCS Prelims 2026'), upsc = paperQuestions('UPSC Prelims 2026');
   const opt = (id, title, desc, n, mins, extra) => h('section', { class: 'card' }, h('h2', {}, title), h('p', { class: 'small' }, desc),
     h('div', { class: 'row gap wrap' }, h('span', { class: 'chip' }, n + ' questions'), mins ? h('span', { class: 'chip' }, mins + ' minutes') : null, extra),
-    h('button', { class: 'btn', disabled: !n, onclick: () => { sessionStorage[MOCK_KEY] = JSON.stringify({ id, mins }); location.hash = '#/quiz/mock/' + id; } }, 'Start'));
+    h('button', { class: 'btn', disabled: !n, onclick: () => { sessionStorage[MOCK_KEY] = JSON.stringify({ id, mins }); location.hash = '#/quiz/mock/' + encodeURIComponent(id); } }, 'Start'));
   const mocks = (S.data.mocks || []).slice(-8).reverse();
   el.append(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Mock tests'), h('h1', {}, 'Timed tests in exam format'),
       h('p', { class: 'muted' }, 'A countdown runs, nothing is marked until you submit, then you see score, accuracy by subject and time per question. Mistakes can go straight into revision.'))),
     h('div', { class: 'grid-2' },
-      opt('hcs2026', 'HCS Prelims 2026 GS paper', 'The real paper from your syllabus file (StudyIQ\'s reproduction; question 20 was missing there). No official answer key was checked, so after submitting you mark each answer yourself against the official HPSC key.', hcs.length, Math.round(hcs.length * 1.2), chip('real paper', 'ok')),
-      opt('upsc2026', 'UPSC Prelims 2026 GS paper 1', 'From your file (KPIAS reproduction, 96 of 100 questions). No answer key, so you self-mark after submitting.', upsc.length, Math.round(upsc.length * 1.2), chip('real paper', 'ok')),
+      ...PAPER_LIST.map(x => { const qs = paperQs(x), k = qs.find(q => q.key)?.key; return opt('p:' + x, x + ' GS paper', `The real paper, marked automatically with negative marking. Answers: ${k.label}.${k.check ? ' ' + k.check : ''}`, qs.length, Math.round(qs.length * 1.2), chip('real paper', 'ok')); }),
       opt('bank', 'Mock from your question bank', `Questions with a known answer from topics you have studied: ${studiedGraded.length} available (of ${graded.length} in the bank). Marked automatically.`, Math.min(50, studiedGraded.length), Math.round(Math.min(50, studiedGraded.length) * 1.2), null),
       opt('gemini', 'AI mock (made now)', 'The AI writes a 25-question mock across the topics you have studied, weighted towards the bigger subjects. Marked automatically, but the questions are unchecked.', G.hasKey() ? 25 : 0, 30, G.hasKey() ? chip('AI-made', 'warn') : chip('needs an AI key', 'mute'))),
-    h('p', { class: 'small muted' }, `Real past Prelims questions available: ${hcs.length} (HCS 2026) and ${upsc.length} (UPSC 2026). No earlier HCS Prelims paper is in your file, so a full graded HCS mock needs the official answer key or more papers.`),
+    h('p', { class: 'small muted' }, `Real past Prelims questions available: ${pastPrelims().length}. To see each answer straight away instead, use a topic's "Past Prelims questions" button.`),
     mocks.length ? h('section', { class: 'card' }, h('h2', {}, 'Your recent mocks'), h('div', { class: 'list' }, mocks.map(m => h('div', { class: 'list-row' }, h('span', {}, m.title), h('span', { class: 'small muted' }, new Date(m.at).toLocaleDateString()), chip(m.known ? `${m.right}/${m.known}` : 'unmarked'), h('span', { class: 'small muted' }, fmt(m.secs)))))) : null);
   return { el, title: 'Mock tests', crumb: 'Mock tests', ctx: 'quiz' };
 }
@@ -199,9 +218,9 @@ function runMockFromSetup(id) {
   const el = h('div', { class: 'page' });
   const cfg = JSON.parse(sessionStorage[MOCK_KEY] || '{}');
   let cleanup = null;
-  const go = (title, qs, mins) => { cleanup = runner(el, { title, qs, seconds: Math.max(60, Math.round(mins * 60)), feedback: 'end', kind: 'mock' }); };
-  if (id === 'hcs2026') go('HCS Prelims 2026 GS (mock)', paperQuestions('HCS Prelims 2026'), cfg.mins || 119);
-  else if (id === 'upsc2026') go('UPSC Prelims 2026 GS 1 (mock)', paperQuestions('UPSC Prelims 2026'), cfg.mins || 115);
+  const go = (title, qs, mins, marks) => { cleanup = runner(el, { title, qs, seconds: Math.max(60, Math.round(mins * 60)), feedback: 'end', kind: 'mock', marks }); };
+  id = decodeURIComponent(id);
+  if (id.startsWith('p:')) { const x = id.slice(2), qs = paperQs(x); go(x + ' GS (mock)', qs, cfg.mins || qs.length * 1.2, qs.find(q => q.key)?.key); }
   else if (id === 'bank') { const qs = shuffle(S.data.questions.filter(q => q.answer != null && IDX.nodes[q.topicId] && studied(q.topicId))).slice(0, 50); go('Question-bank mock', qs, qs.length * 1.2); }
   else if (id === 'gemini') {
     el.append(h('p', { class: 'muted' }, 'The AI is writing your mock…'));
@@ -218,26 +237,29 @@ function pyqBrowser() {
   const el = h('div', { class: 'page' });
   const F = JSON.parse(sessionStorage.pyqF || '{}');
   const topicSec = {}; MAINS_SECTIONS.forEach(s => s.topics.forEach(t => { topicSec[t.id] = s.id; }));
-  const all = MAINS_Q.map((q, i) => ({ ...q, i }));
+  const P = pastPrelims(), byI = Object.fromEntries(P.filter(q => q.pyq != null).map(q => [q.pyq, q]));
+  const all = [...MAINS_Q.map((q, i) => ({ ...q, i, pp: byI[i] })), ...P.filter(q => q.pyq == null).map(q => ({ q: q.q, exam: q.exam.replace(/ \d+$/, ''), year: +q.exam.slice(-4), topic: q.topicId, tag: q.src.label, i: null, pp: q }))];
+  let cleanup;
   const exams = [...new Set(all.map(q => q.exam))].sort(), years = [...new Set(all.map(q => q.year))].sort().reverse();
   const draw = () => {
     sessionStorage.pyqF = JSON.stringify(F);
     const list = all.filter(q => (!F.paper || q.topic.split('-')[1] === F.paper) && (!F.exam || q.exam === F.exam) && (!F.year || q.year === +F.year) && (!F.sec || topicSec[q.topic] === F.sec) && (!F.left || !(S.data.pyqDone || {})[q.i]));
     const sel = (key, label, opts) => h('select', { 'aria-label': label, onchange: e => { F[key] = e.target.value; if (key === 'paper') F.sec = ''; draw(); } }, h('option', { value: '' }, label), opts.map(([v, l]) => h('option', { value: v, selected: String(F[key] || '') === String(v) }, l)));
     el.replaceChildren(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Past year questions'), h('h1', {}, 'Practise past questions'),
-        h('p', { class: 'muted' }, `${MAINS_Q.length} questions from your syllabus file, each with its tag. Mains questions are written answers: practise them against a timer. Prelims questions can be attempted as a timed paper in Mock tests.`))),
+        h('p', { class: 'muted' }, `${all.length} questions, each with its tag. Mains questions are written answers: practise them against a timer. Prelims questions show their answer and where it came from.`))),
       h('div', { class: 'row gap wrap' }, sel('paper', 'All papers', [['eng', 'English'], ['hin', 'Hindi'], ['gs1', 'GS I'], ['gs2', 'GS II'], ['gs3', 'GS III'], ['gs4', 'GS IV']]), sel('exam', 'All exams', exams.map(x => [x, x])), sel('year', 'All years', years.map(y => [y, y])),
         sel('sec', 'All subjects', MAINS_SECTIONS.filter(s => !F.paper || s.paper === F.paper).map(s => [s.id, s.title.replace(/^Paper [IVX]+: /, '')])),
         h('label', { class: 'inline small' }, h('input', { type: 'checkbox', checked: !!F.left, onchange: e => { F.left = e.target.checked; draw(); } }), ' Not attempted yet'),
-        h('a', { class: 'btn2 sm', href: '#/quiz/mock' }, 'Prelims papers as mocks')),
+        h('a', { class: 'btn2 sm', href: '#/quiz/mock' }, 'Prelims papers as mocks'),
+        (() => { const n = list.filter(q => q.pp && markAnswer(q.pp) != null); return n.length ? h('button', { class: 'btn sm', onclick: () => { cleanup = runner(el, { title: 'Past Prelims questions', qs: shuffle(n.map(q => q.pp)).slice(0, 25), seconds: 0, feedback: 'instant', kind: 'pyq' }); } }, `Practise ${Math.min(25, n.length)} with answers`) : null; })()),
       h('section', { class: 'card' }, h('div', { class: 'small muted' }, `${list.length} questions`), h('div', { class: 'pyq-list' }, list.slice(0, 80).map(q => h('div', { class: 'pyq' + ((S.data.pyqDone || {})[q.i] ? ' done' : '') },
-        q.hindi ? h('div', { class: 'muted' }, `Hindi question: see page ${q.page} of your PDF.`) : h('div', { class: 'pyq-q' }, q.q.slice(0, 420) + (q.q.length > 420 ? '…' : '')),
+        q.hindi ? h('div', { class: 'muted' }, `Hindi question: see page ${q.page} of your PDF.`) : h('div', { class: 'pyq-q pre' }, q.pp ? q.pp.q : q.q.slice(0, 420) + (q.q.length > 420 ? '…' : '')),
         h('div', { class: 'row gap wrap small' }, h('span', { class: 'chip ' + (q.exam.startsWith('HCS') ? 'ok' : 'info') }, q.tag), h('a', { href: '#/topic/' + q.topic }, IDX.nodes[q.topic]?.title || ''),
-          /Mains/.test(q.exam) ? h('a', { class: 'btn sm', href: '#/quiz/write/' + q.i }, 'Write an answer (timed)') : h('span', { class: 'muted' }, 'Prelims: attempt it in the timed paper'),
+          /Mains/.test(q.exam) ? h('a', { class: 'btn sm', href: '#/quiz/write/' + q.i }, 'Write an answer (timed)') : q.pp ? h('details', {}, h('summary', {}, 'Options and answer'), h('ol', { class: 'abcd' }, q.pp.options.map((o, k) => h('li', { class: k === markAnswer(q.pp) ? 'good-text' : '' }, o))), q.pp.drop ? h('p', {}, 'Dropped by the commission.') : markAnswer(q.pp) != null ? h('b', {}, 'Answer: ' + 'ABCD'[markAnswer(q.pp)]) : null, keyLine(q.pp)) : null,
           (S.data.pyqDone || {})[q.i] ? chip('attempted', 'ok') : null)))), list.length > 80 ? h('p', { class: 'small muted' }, 'Showing 80. Narrow the filters to see the rest.') : null));
   };
   draw();
-  return { el, title: 'Past year questions', crumb: 'Past year questions', ctx: 'quiz' };
+  return { el, title: 'Past year questions', crumb: 'Past year questions', ctx: 'quiz', cleanup: () => cleanup?.() };
 }
 
 // ---------- Timed answer writing ----------
