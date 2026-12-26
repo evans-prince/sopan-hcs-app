@@ -20,12 +20,17 @@ let current = { name: null, cleanup: null, topic: null };
 
 function sidebar() {
   return h('nav', { class: 'side', 'aria-label': 'Main' },
+    h('button', { class: 'side-toggle', 'aria-label': 'Show or hide menu labels', title: 'Show or hide menu labels', onclick: toggleSide }, icon('menu', 20)),
     h('a', { class: 'brand', href: '#/today' },
       h('span', { class: 'brand-mark', html: '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#7FB0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 24h6v-6h6v-6h6V4"/><path d="M18 4h4v4"/></svg>' }),
       h('span', { class: 'brand-text' }, h('b', {}, 'Sopan'), h('small', {}, 'HCS study app'))),
     NAV.map(([g, items]) => h('div', { class: 'nav-group' }, h('div', { class: 'nav-h' }, g),
       items.map(([id, label, ic]) => h('a', { href: '#/' + id, 'data-nav': id, title: label }, icon(ic), h('span', {}, label))))),
     h('a', { class: 'side-timer', href: '#/timer', id: 'side-timer' }, h('small', {}, 'In the app today'), h('b', { id: 'side-timer-val' }, '0 m'), h('small', { id: 'side-timer-state' }, 'Timer runs on its own')));
+}
+function toggleSide() {
+  if (window.matchMedia('(min-width: 1024px)').matches) { const c = !document.body.classList.contains('side-collapsed'); document.body.classList.toggle('side-collapsed', c); localStorage.sideCollapsed = c ? '1' : ''; }
+  else document.body.classList.toggle('side-open');
 }
 function bottomBar() {
   const items = [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['revision', 'Revise', 'repeat'], ['notes', 'Notes', 'note']];
@@ -113,7 +118,7 @@ async function route(soft = false) {
   const [name, ...rest] = hash.split('/');
   const params = rest.map(decodeURIComponent);
   const viewName = VIEWS[name] ? name : 'today';
-  document.body.classList.remove('menu-open');
+  document.body.classList.remove('menu-open', 'side-open');
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === viewName || (viewName === 'topic' && a.dataset.nav === 'syllabus')));
   current.cleanup?.();
   const main = $('#main');
@@ -136,9 +141,10 @@ async function route(soft = false) {
 
 async function boot() {
   await load();
+  if (localStorage.sideCollapsed) document.body.classList.add('side-collapsed');
   const app = $('#app');
   app.replaceChildren(sidebar(), h('div', { class: 'shell' }, topbar(), h('div', { id: 'prompts', class: 'prompts' }), h('main', { id: 'main', tabindex: -1 })), bottomBar(),
-    h('div', { class: 'menu-scrim', onclick: () => document.body.classList.remove('menu-open') }));
+    h('div', { class: 'menu-scrim', onclick: () => document.body.classList.remove('menu-open', 'side-open') }));
   window.addEventListener('hashchange', () => route());
   document.addEventListener('timer-tick', updateTimerUI);
   S.listeners.add(() => { updateTimerUI(); promptBar(); if (current.live && !document.querySelector('.modal-wrap,.drawer-wrap,.reader') && !document.activeElement?.matches?.('input,textarea,select')) rerender(); });

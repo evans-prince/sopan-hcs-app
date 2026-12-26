@@ -1,0 +1,256 @@
+// Subject quizzes, timed mock tests and past-year-question (PYQ) practice.
+// Graded questions: only those with a known answer (starter facts, his own, saved Gemini ones).
+// Past papers from his syllabus file come without answer keys (the file says the official keys could not be
+// checked), so Prelims papers are attempted under time and then self-marked, and Mains questions are
+// practised as timed answer writing.
+import { S, IDX, change, save, uid, today, st, questionsFor, sectionOf, papers, topicsUnder, fmt, fmtClock } from '../state.js';
+import { MAINS_Q, MAINS_SECTIONS } from '../data/mains.js';
+import { h, icon, chip, toast, md, bars, srcLink, confirmBox } from '../ui.js';
+import { setContext } from '../timer.js';
+import * as G from '../gemini.js';
+
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const studied = t => st(t) !== 'todo';
+export const subjects = () => papers().flatMap(p => IDX.children[p.id]).map(s => IDX.nodes[s]);
+
+// ---------- Prelims papers from the file (no answer key) ----------
+function splitOptions(text) {
+  const A = /\(A\)/.test(text) ? 'ABCD' : 'abcd';
+  const re = new RegExp(`\\(${A[0]}\\)([\\s\\S]*?)\\(${A[1]}\\)([\\s\\S]*?)\\(${A[2]}\\)([\\s\\S]*?)\\(${A[3]}\\)([\\s\\S]*)$`);
+  const m = text.match(re);
+  if (!m) return { q: text, options: ['A', 'B', 'C', 'D'] };
+  return { q: text.slice(0, m.index).trim(), options: m.slice(1, 5).map(x => x.trim()) };
+}
+export function paperQuestions(exam) { // e.g. 'HCS Prelims 2026'
+  return MAINS_Q.map((q, i) => ({ ...q, i })).filter(q => `${q.exam} ${q.year}` === exam).map(q => ({ id: 'pyq' + q.i, pyq: q.i, topicId: q.topic, ...splitOptions(q.q), answer: null, src: { label: q.tag + ' (your syllabus file, p. ' + q.page + ')' }, origin: 'pyq-file' }));
+}
+
+// ---------- Subject score card ----------
+export function subjectCard(sid) {
+  const runs = (S.data.subjectRuns || []).filter(r => r.sid === sid);
+  const tops = topicsUnder(sid);
+  const at = S.data.attempts.filter(a => tops.includes(a.topicId));
+  const acc = at.length ? at.filter(a => a.correct).length / at.length : null;
+  const byTopic = tops.map(t => { const a = at.filter(x => x.topicId === t); return { t, n: a.length, pct: a.length ? a.filter(x => x.correct).length / a.length : null }; }).filter(x => x.n >= 2).sort((a, b) => a.pct - b.pct);
+  const last = runs[runs.length - 1];
+  return { runs, acc, n: at.length, last, weakest: byTopic.filter(x => x.pct < 0.7).slice(0, 3), studied: tops.filter(studied).length, total: tops.length, bank: tops.filter(studied).reduce((a, t) => a + questionsFor(t).length, 0) };
+}
+
+export function render(params) {
+  const [mode, arg] = params;
+  if (mode === 'subject') return subjectQuiz(arg);
+  if (mode === 'mock') return arg ? runMockFromSetup(arg) : mockSetup();
+  if (mode === 'pyq') return pyqBrowser();
+  if (mode === 'write') return writeAnswer(+arg);
+  return { el: h('div', {}, 'Unknown') };
+}
+
+// ---------- Generic timed runner ----------
+// opts: { title, qs, seconds, graded: bool, feedback: 'instant'|'end', onDone(result) }
+function runner(el, { title, qs, seconds, feedback = 'end', kind, sid }) {
+  const ans = qs.map(() => null), timeSpent = qs.map(() => 0), marked = new Set();
+  let i = 0, t0 = Date.now(), left = seconds, iv, finished = false, self = qs.map(() => null);
+  const tick = () => { if (finished) return; left--; const c = el.querySelector('.countdown'); if (c) { c.textContent = fmtClock(Math.max(0, left)); c.classList.toggle('low', left < 60); } if (left <= 0) submit(true); };
+  if (seconds) iv = setInterval(tick, 1000);
+  const go = n => { timeSpent[i] += Date.now() - t0; t0 = Date.now(); i = n; draw(); };
+  const submit = async (auto = false) => {
+    if (!auto && ans.some(a => a == null) && !(await confirmBox('Submit now?', `${ans.filter(a => a == null).length} question(s) are unanswered.`, 'Submit'))) return;
+    finished = true; clearInterval(iv); timeSpent[i] += Date.now() - t0; result();
+  };
+  const draw = () => {
+    if (finished) return;
+    const q = qs[i];
+    el.replaceChildren(
+      h('div', { class: 'exam-bar' }, h('b', {}, title), h('span', { class: 'small muted' }, `Question ${i + 1} of ${qs.length}`), seconds ? h('span', { class: 'countdown' }, fmtClock(left)) : null, h('button', { class: 'btn sm', onclick: () => submit() }, 'Submit')),
+      h('div', { class: 'exam-grid' },
+        h('section', { class: 'card quiz-card' },
+          h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topicId, target: '_blank' }, IDX.nodes[q.topicId]?.title || ''), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null),
+          h('h2', { class: 'q' }, q.q),
+          h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (ans[i] === k ? ' picked' : '') + (feedback === 'instant' && ans[i] != null && q.answer != null ? (k === q.answer ? ' right' : k === ans[i] ? ' wrong' : '') : ''), disabled: feedback === 'instant' && ans[i] != null, onclick: () => { ans[i] = ans[i] === k && feedback !== 'instant' ? null : k; draw(); } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
+          feedback === 'instant' && ans[i] != null ? h('div', { class: 'explain' }, h('b', {}, ans[i] === q.answer ? 'Correct. ' : 'Not quite. '), q.explain || '', h('div', { class: 'small' }, 'Source: ', srcLink(q.src || {}))) : null,
+          h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2', disabled: i === 0, onclick: () => go(i - 1) }, 'Previous'), h('button', { class: 'btn2', onclick: () => { marked.has(i) ? marked.delete(i) : marked.add(i); draw(); } }, marked.has(i) ? 'Unmark review' : 'Mark for review'),
+            i < qs.length - 1 ? h('button', { class: 'btn', onclick: () => go(i + 1) }, 'Next') : h('button', { class: 'btn', onclick: () => submit() }, 'Finish'))),
+        h('aside', { class: 'card palette' }, h('div', { class: 'k' }, 'Questions'), h('div', { class: 'pal' }, qs.map((_, k) => h('button', { class: 'pal-b' + (k === i ? ' cur' : '') + (ans[k] != null ? ' ans' : '') + (marked.has(k) ? ' mk' : ''), onclick: () => go(k) }, k + 1))),
+          h('div', { class: 'small muted' }, `${ans.filter(a => a != null).length} answered · ${marked.size} marked`))));
+  };
+  const result = () => {
+    setContext('quiz');
+    const graded = qs.map((q, k) => q.answer != null);
+    const right = qs.map((q, k) => q.answer != null ? ans[k] === q.answer : self[k]);
+    const drawResult = () => {
+      const known = qs.map((q, k) => q.answer != null || self[k] != null);
+      const nKnown = known.filter(Boolean).length, nRight = right.filter((r, k) => known[k] && r).length;
+      const bySub = {}; qs.forEach((q, k) => { if (!known[k]) return; const s = sectionOf(q.topicId)?.title || 'Other'; (bySub[s] ||= [0, 0]); bySub[s][1]++; if (right[k]) bySub[s][0]++; });
+      el.replaceChildren(
+        h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, title + ' · result'), h('h1', {}, nKnown ? `${nRight} / ${nKnown} correct` : 'Answers recorded'),
+          h('p', { class: 'muted' }, `Time taken ${fmt(timeSpent.reduce((a, b) => a + b, 0) / 1000)} · average ${Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000 / qs.length)} s per question` + (graded.some(g => !g) ? ' · Questions without an answer key: mark each yourself below.' : '')))),
+        Object.keys(bySub).length ? h('section', { class: 'card' }, h('h2', {}, 'Accuracy by subject'), bars(Object.entries(bySub).map(([s, [r, n]]) => ({ label: s + ` (${n})`, value: r / n, display: Math.round(100 * r / n) + '%', color: r / n < 0.6 ? '#C23B5A' : r / n < 0.8 ? '#B5651D' : '#0F8A6A' })), { max: 1 })) : null,
+        h('section', { class: 'card' }, h('h2', {}, 'Every question'), h('div', { class: 'list' }, qs.map((q, k) => h('div', { class: 'list-row col' },
+          h('div', { class: 'row gap wrap' }, h('b', {}, (k + 1) + '.'), h('span', { class: 'small' }, q.q.slice(0, 220) + (q.q.length > 220 ? '…' : ''))),
+          h('div', { class: 'row gap wrap small' }, h('span', {}, 'Your answer: ' + (ans[k] != null ? 'ABCD'[ans[k]] + ') ' + q.options[ans[k]].slice(0, 60) : 'none')),
+            q.answer != null ? chip(right[k] ? 'Correct' : 'Answer: ' + 'ABCD'[q.answer], right[k] ? 'ok' : 'warn') :
+              [h('span', { class: 'muted' }, 'No answer key:'), h('button', { class: 'btn2 sm' + (self[k] === true ? ' on' : ''), onclick: () => { self[k] = true; right[k] = true; drawResult(); } }, 'I got it right'), h('button', { class: 'btn2 sm' + (self[k] === false ? ' on' : ''), onclick: () => { self[k] = false; right[k] = false; drawResult(); } }, 'I got it wrong')],
+            h('span', { class: 'muted' }, Math.round(timeSpent[k] / 1000) + ' s'), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null))))),
+        h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: () => { record(true); } }, 'Save result and add mistakes to revision'), h('button', { class: 'btn2', onclick: () => { record(false); } }, 'Save result only')));
+    };
+    let recorded = false;
+    const record = addCards => {
+      if (recorded) { toast('Already saved.'); return; }
+      recorded = true;
+      const known = qs.map((q, k) => q.answer != null || self[k] != null);
+      change(d => {
+        qs.forEach((q, k) => { if (known[k]) d.attempts.push({ qid: q.id, topicId: q.topicId, correct: !!right[k], at: Date.now(), ms: timeSpent[k], mode: kind }); });
+        const run = { id: uid(), kind, sid: sid || null, title, at: Date.now(), n: qs.length, known: known.filter(Boolean).length, right: right.filter((r, k) => known[k] && r).length, secs: Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000) };
+        if (kind === 'subject') d.subjectRuns = [...(d.subjectRuns || []), run]; else d.mocks = [...(d.mocks || []), run];
+        if (addCards) qs.forEach((q, k) => { if (known[k] && !right[k]) d.cards.push({ id: uid(), topicId: q.topicId, front: q.q.slice(0, 400), back: q.answer != null ? 'ABCD'[q.answer] + ') ' + q.options[q.answer] + (q.explain ? '. ' + q.explain : '') : 'Check the answer in your source: ' + (q.src?.label || ''), src: q.src, due: today() }); });
+      });
+      toast(addCards ? 'Saved. Mistakes are now flashcards due today.' : 'Result saved.');
+    };
+    drawResult();
+  };
+  draw();
+  return () => clearInterval(iv);
+}
+
+// ---------- Subject quiz ----------
+function subjectQuiz(sid) {
+  const sec = IDX.nodes[sid];
+  const el = h('div', { class: 'page' });
+  if (!sec) return { el: h('p', {}, 'Subject not found') };
+  const tops = topicsUnder(sid).filter(studied);
+  const bank = shuffle(tops.flatMap(t => questionsFor(t))).slice(0, 10);
+  const card = subjectCard(sid);
+  let cleanup = null;
+  const start = qs => { cleanup = runner(el, { title: sec.title + ' quiz', qs, seconds: 0, feedback: 'instant', kind: 'subject', sid }); };
+  const gemini = async btn => {
+    if (!G.hasKey()) { toast('Add your Gemini key in Settings first.'); return; }
+    btn.disabled = true; btn.textContent = 'Asking Gemini…';
+    try {
+      const list = tops.map(t => `${t}: ${IDX.nodes[t].title}`).join('\n');
+      const j = await G.ask(`The student studies for the HCS exam. Subject: ${sec.title}. Topics he has studied (id: title):\n${list}\n\nWrite 10 multiple-choice questions at HCS Prelims level spread across these topics. Put the topic id in "subtopic". Exactly 4 options, one correct (answer index 0-3), a one-line explanation and in "verify" a reliable source to check.`, { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 });
+      const qs = G.cleanQuiz(j).map(q => ({ id: 'g' + uid(), topicId: tops.includes(q.subtopic) ? q.subtopic : tops[0], q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'Gemini-made, unchecked' + (q.verify ? '; check: ' + q.verify : '') }, origin: 'gemini' }));
+      if (!qs.length) throw new Error('Gemini returned no usable questions.');
+      start(qs);
+    } catch (e) { toast(e.message, 4000); btn.disabled = false; btn.textContent = 'Make a 10-question quiz with Gemini'; }
+  };
+  el.append(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Subject quiz'), h('h1', {}, sec.title),
+      h('p', { class: 'muted' }, `Drawn only from the ${tops.length} topic${tops.length === 1 ? '' : 's'} you have started or finished here (of ${topicsUnder(sid).length}). Answers show straight away.`))),
+    scoreCardEl(sid, card),
+    h('section', { class: 'card' }, h('div', { class: 'row gap wrap' },
+      bank.length ? h('button', { class: 'btn', onclick: () => start(bank) }, `Start quiz (${bank.length} questions from your bank)`) : h('span', { class: 'muted' }, tops.length ? 'No graded questions saved for these topics yet.' : 'Start or finish a topic in this subject first.'),
+      tops.length ? h('button', { class: 'btn2', onclick: e => gemini(e.currentTarget) }, icon('spark', 16), ' Make a 10-question quiz with Gemini') : null),
+      h('p', { class: 'small muted' }, 'Your bank grows when you save questions: your own, past-paper ones with an answer, and Gemini quizzes you keep.')));
+  return { el, title: sec.title + ' quiz', node: sid, crumb: 'Subject quiz', ctx: 'quiz:-:subject', cleanup: () => cleanup?.() };
+}
+export function scoreCardEl(sid, card = subjectCard(sid)) {
+  const trend = card.runs.slice(-6);
+  return h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', {}, 'Score card'), h('a', { class: 'btn sm', href: '#/quiz/subject/' + sid }, 'Take subject quiz')),
+    h('div', { class: 'grid-4' },
+      h('div', {}, h('div', { class: 'k' }, 'Last quiz'), h('div', { class: 'stat sm' }, card.last ? `${card.last.right}/${card.last.known}` : '–')),
+      h('div', {}, h('div', { class: 'k' }, 'Accuracy'), h('div', { class: 'stat sm' }, card.acc != null ? Math.round(card.acc * 100) + '%' : '–'), h('div', { class: 'small muted' }, card.n + ' answers')),
+      h('div', {}, h('div', { class: 'k' }, 'Studied'), h('div', { class: 'stat sm' }, `${card.studied}/${card.total}`), h('div', { class: 'small muted' }, 'topics started or done')),
+      h('div', {}, h('div', { class: 'k' }, 'Trend'), trend.length ? h('div', { class: 'spark' }, trend.map(r => h('i', { style: { height: Math.max(8, 100 * r.right / Math.max(1, r.known)) + '%' }, title: `${r.right}/${r.known} on ${new Date(r.at).toLocaleDateString()}` }))) : h('div', { class: 'small muted' }, 'No quizzes yet'))),
+    card.weakest.length ? h('p', { class: 'small' }, 'Pulling the score down: ', card.weakest.map((w, i) => [i ? ', ' : '', h('a', { href: '#/topic/' + w.t }, IDX.nodes[w.t].title), ` (${Math.round(w.pct * 100)}%)`])) : null);
+}
+
+// ---------- Mock tests ----------
+const MOCK_KEY = 'mockSetup';
+function mockSetup() {
+  const el = h('div', { class: 'page' });
+  const graded = S.data.questions.filter(q => q.answer != null && IDX.nodes[q.topicId]);
+  const studiedGraded = graded.filter(q => studied(q.topicId));
+  const hcs = paperQuestions('HCS Prelims 2026'), upsc = paperQuestions('UPSC Prelims 2026');
+  const opt = (id, title, desc, n, mins, extra) => h('section', { class: 'card' }, h('h2', {}, title), h('p', { class: 'small' }, desc),
+    h('div', { class: 'row gap wrap' }, h('span', { class: 'chip' }, n + ' questions'), mins ? h('span', { class: 'chip' }, mins + ' minutes') : null, extra),
+    h('button', { class: 'btn', disabled: !n, onclick: () => { sessionStorage[MOCK_KEY] = JSON.stringify({ id, mins }); location.hash = '#/quiz/mock/' + id; } }, 'Start'));
+  const mocks = (S.data.mocks || []).slice(-8).reverse();
+  el.append(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Mock tests'), h('h1', {}, 'Timed tests in exam format'),
+      h('p', { class: 'muted' }, 'A countdown runs, nothing is marked until you submit, then you see score, accuracy by subject and time per question. Mistakes can go straight into revision.'))),
+    h('div', { class: 'grid-2' },
+      opt('hcs2026', 'HCS Prelims 2026 GS paper', 'The real paper from your syllabus file (StudyIQ\'s reproduction; question 20 was missing there). No official answer key was checked, so after submitting you mark each answer yourself against the official HPSC key.', hcs.length, Math.round(hcs.length * 1.2), chip('real paper', 'ok')),
+      opt('upsc2026', 'UPSC Prelims 2026 GS paper 1', 'From your file (KPIAS reproduction, 96 of 100 questions). No answer key, so you self-mark after submitting.', upsc.length, Math.round(upsc.length * 1.2), chip('real paper', 'ok')),
+      opt('bank', 'Mock from your question bank', `Questions with a known answer from topics you have studied: ${studiedGraded.length} available (of ${graded.length} in the bank). Marked automatically.`, Math.min(50, studiedGraded.length), Math.round(Math.min(50, studiedGraded.length) * 1.2), null),
+      opt('gemini', 'Gemini mock (made now)', 'Gemini writes a 25-question mock across the topics you have studied, weighted towards the bigger subjects. Marked automatically, but the questions are unchecked.', G.hasKey() ? 25 : 0, 30, G.hasKey() ? chip('Gemini-made', 'warn') : chip('needs your Gemini key', 'mute'))),
+    h('p', { class: 'small muted' }, `Real past Prelims questions available: ${hcs.length} (HCS 2026) and ${upsc.length} (UPSC 2026). No earlier HCS Prelims paper is in your file, so a full graded HCS mock needs the official answer key or more papers.`),
+    mocks.length ? h('section', { class: 'card' }, h('h2', {}, 'Your recent mocks'), h('div', { class: 'list' }, mocks.map(m => h('div', { class: 'list-row' }, h('span', {}, m.title), h('span', { class: 'small muted' }, new Date(m.at).toLocaleDateString()), chip(m.known ? `${m.right}/${m.known}` : 'unmarked'), h('span', { class: 'small muted' }, fmt(m.secs)))))) : null);
+  return { el, title: 'Mock tests', crumb: 'Mock tests', ctx: 'quiz' };
+}
+function runMockFromSetup(id) {
+  const el = h('div', { class: 'page' });
+  const cfg = JSON.parse(sessionStorage[MOCK_KEY] || '{}');
+  let cleanup = null;
+  const go = (title, qs, mins) => { cleanup = runner(el, { title, qs, seconds: Math.max(60, Math.round(mins * 60)), feedback: 'end', kind: 'mock' }); };
+  if (id === 'hcs2026') go('HCS Prelims 2026 GS (mock)', paperQuestions('HCS Prelims 2026'), cfg.mins || 119);
+  else if (id === 'upsc2026') go('UPSC Prelims 2026 GS 1 (mock)', paperQuestions('UPSC Prelims 2026'), cfg.mins || 115);
+  else if (id === 'bank') { const qs = shuffle(S.data.questions.filter(q => q.answer != null && IDX.nodes[q.topicId] && studied(q.topicId))).slice(0, 50); go('Question-bank mock', qs, qs.length * 1.2); }
+  else if (id === 'gemini') {
+    el.append(h('p', { class: 'muted' }, 'Gemini is writing your mock…'));
+    const tops = IDX.topics.filter(studied);
+    G.ask(`Write a 25-question HCS Prelims-style mock test for a student who has studied these topics:\n${tops.map(t => `${t}: ${IDX.nodes[t].title}`).join('\n')}\n\nSpread questions across the topics, more for history, polity, geography and economy. Put the topic id in "subtopic". Exactly 4 options, one correct (answer index 0-3), a one-line explanation, and in "verify" a reliable source.`, { json: true, schema: G.QUIZ_SCHEMA, system: G.SYSTEM, temperature: 0.6 })
+      .then(j => { const qs = G.cleanQuiz(j).map(q => ({ id: 'g' + uid(), topicId: tops.includes(q.subtopic) ? q.subtopic : tops[0], q: q.q, options: q.options, answer: q.answer, explain: q.explain, src: { label: 'Gemini-made, unchecked' + (q.verify ? '; check: ' + q.verify : '') } })); if (!qs.length) throw new Error('Gemini returned no usable questions.'); go('Gemini mock', qs, qs.length * 1.2); })
+      .catch(e => el.replaceChildren(h('p', { class: 'warn-text' }, e.message), h('a', { class: 'btn2', href: '#/quiz/mock' }, 'Back')));
+  }
+  return { el, title: 'Mock test', crumb: 'Mock test', ctx: 'quiz:-:mock', cleanup: () => cleanup?.() };
+}
+
+// ---------- PYQ browser ----------
+function pyqBrowser() {
+  const el = h('div', { class: 'page' });
+  const F = JSON.parse(sessionStorage.pyqF || '{}');
+  const topicSec = {}; MAINS_SECTIONS.forEach(s => s.topics.forEach(t => { topicSec[t.id] = s.id; }));
+  const all = MAINS_Q.map((q, i) => ({ ...q, i }));
+  const exams = [...new Set(all.map(q => q.exam))].sort(), years = [...new Set(all.map(q => q.year))].sort().reverse();
+  const draw = () => {
+    sessionStorage.pyqF = JSON.stringify(F);
+    const list = all.filter(q => (!F.paper || q.topic.split('-')[1] === F.paper) && (!F.exam || q.exam === F.exam) && (!F.year || q.year === +F.year) && (!F.sec || topicSec[q.topic] === F.sec) && (!F.left || !(S.data.pyqDone || {})[q.i]));
+    const sel = (key, label, opts) => h('select', { 'aria-label': label, onchange: e => { F[key] = e.target.value; if (key === 'paper') F.sec = ''; draw(); } }, h('option', { value: '' }, label), opts.map(([v, l]) => h('option', { value: v, selected: String(F[key] || '') === String(v) }, l)));
+    el.replaceChildren(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Past year questions'), h('h1', {}, 'Practise past questions'),
+        h('p', { class: 'muted' }, `${MAINS_Q.length} questions from your syllabus file, each with its tag. Mains questions are written answers: practise them against a timer. Prelims questions can be attempted as a timed paper in Mock tests.`))),
+      h('div', { class: 'row gap wrap' }, sel('paper', 'All papers', [['eng', 'English'], ['hin', 'Hindi'], ['gs1', 'GS I'], ['gs2', 'GS II'], ['gs3', 'GS III'], ['gs4', 'GS IV']]), sel('exam', 'All exams', exams.map(x => [x, x])), sel('year', 'All years', years.map(y => [y, y])),
+        sel('sec', 'All subjects', MAINS_SECTIONS.filter(s => !F.paper || s.paper === F.paper).map(s => [s.id, s.title.replace(/^Paper [IVX]+: /, '')])),
+        h('label', { class: 'inline small' }, h('input', { type: 'checkbox', checked: !!F.left, onchange: e => { F.left = e.target.checked; draw(); } }), ' Not attempted yet'),
+        h('a', { class: 'btn2 sm', href: '#/quiz/mock' }, 'Prelims papers as mocks')),
+      h('section', { class: 'card' }, h('div', { class: 'small muted' }, `${list.length} questions`), h('div', { class: 'pyq-list' }, list.slice(0, 80).map(q => h('div', { class: 'pyq' + ((S.data.pyqDone || {})[q.i] ? ' done' : '') },
+        q.hindi ? h('div', { class: 'muted' }, `Hindi question: see page ${q.page} of your PDF.`) : h('div', { class: 'pyq-q' }, q.q.slice(0, 420) + (q.q.length > 420 ? '…' : '')),
+        h('div', { class: 'row gap wrap small' }, h('span', { class: 'chip ' + (q.exam.startsWith('HCS') ? 'ok' : 'info') }, q.tag), h('a', { href: '#/topic/' + q.topic }, IDX.nodes[q.topic]?.title || ''),
+          /Mains/.test(q.exam) ? h('a', { class: 'btn sm', href: '#/quiz/write/' + q.i }, 'Write an answer (timed)') : h('span', { class: 'muted' }, 'Prelims: attempt it in the timed paper'),
+          (S.data.pyqDone || {})[q.i] ? chip('attempted', 'ok') : null)))), list.length > 80 ? h('p', { class: 'small muted' }, 'Showing 80. Narrow the filters to see the rest.') : null));
+  };
+  draw();
+  return { el, title: 'Past year questions', crumb: 'Past year questions', ctx: 'quiz' };
+}
+
+// ---------- Timed answer writing ----------
+function writeAnswer(i) {
+  const q = MAINS_Q[i];
+  const el = h('div', { class: 'page' });
+  if (!q) return { el: h('p', {}, 'Question not found') };
+  let left = 7 * 60, iv = null, started = false;
+  const ta = h('textarea', { rows: 16, placeholder: 'Write your answer here. Intro, body with headings or points, conclusion.', 'aria-label': 'Your answer', oninput: () => { if (!started) startAt = Date.now(); wc.textContent = (ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0) + ' words'; if (!started) startT(); } });
+  const wc = h('span', { class: 'small muted' }, '0 words');
+  const cd = h('span', { class: 'countdown' }, fmtClock(left));
+  const fb = h('div', { class: 'gem-out' });
+  const startT = () => { started = true; iv = setInterval(() => { left--; cd.textContent = fmtClock(Math.max(0, left)); cd.classList.toggle('low', left < 60); if (left === 0) toast('Time is up. Finish your sentence and save.', 4000); }, 1000); };
+  const saveNote = () => {
+    if (!ta.value.trim()) { toast('Write something first.'); return; }
+    change(d => { d.pyqDone = { ...(d.pyqDone || {}), [i]: Date.now() }; d.notes.unshift({ id: uid(), title: 'Answer: ' + (q.q || 'Hindi question').slice(0, 70), body: (q.q ? q.q + '\n\n' : '') + 'My answer (' + wc.textContent + ', ' + fmt(timeUsed()) + '):\n\n' + ta.value.trim() + (fb.dataset.text ? '\n\nGemini feedback:\n' + fb.dataset.text : ''), topicIds: [q.topic], src: { type: 'pyq', label: q.tag + ' (your syllabus file, p. ' + q.page + ')' }, created: Date.now() }); });
+    toast('Answer saved to Notes on this topic.');
+  };
+  let startAt = Date.now(); const timeUsed = () => (Date.now() - startAt) / 1000;
+  const feedback = async () => {
+    if (!G.hasKey()) { toast('Add your Gemini key in Settings first.'); return; }
+    if (ta.value.trim().length < 40) { toast('Write more of the answer first.'); return; }
+    fb.replaceChildren(h('p', { class: 'muted' }, 'Gemini is reading your answer…'));
+    try {
+      const r = await G.ask(`HCS/UPSC Mains question (${q.tag}):\n"${q.q}"\n\nStudent's answer:\n"""${ta.value.slice(0, 8000)}"""\n\nGive examiner-style feedback: 1) does it answer the directive word (discuss, examine, critically analyse…), 2) structure (intro, body, conclusion), 3) important points missing, 4) facts that look wrong or need a source, 5) one way to improve. Be specific and brief. Do not write a full model answer.`, { system: G.SYSTEM });
+      fb.dataset.text = r;
+      fb.replaceChildren(h('div', { class: 'ai-label' }, 'Gemini feedback · check it, it can be wrong'), h('div', { class: 'md', html: md(r) }), h('p', { class: 'small muted' }, 'Saving the answer also saves this feedback with it.'));
+    } catch (e) { fb.replaceChildren(h('p', { class: 'warn-text' }, e.message)); }
+  };
+  el.append(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Answer writing · ' + q.tag), h('h1', { class: 'q' }, q.hindi ? `Hindi question (see page ${q.page} of your PDF)` : q.q),
+      h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topic }, IDX.nodes[q.topic]?.title || ''), h('span', { class: 'muted' }, 'From your syllabus file, page ' + q.page)))),
+    h('section', { class: 'card' }, h('div', { class: 'row gap wrap' }, h('label', { class: 'inline small' }, 'Time ', h('select', { onchange: e => { left = +e.target.value * 60; cd.textContent = fmtClock(left); } }, [[7, '7 min (10 marks)'], [11, '11 min (15 marks)'], [15, '15 min'], [30, '30 min (essay part)']].map(([v, l]) => h('option', { value: v }, l)))), cd, wc,
+        h('span', { class: 'small muted' }, 'The countdown starts when you begin typing.')),
+      ta, h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: saveNote }, 'Save answer to notes'), h('button', { class: 'btn2', onclick: feedback }, icon('spark', 16), ' Feedback from Gemini'), h('a', { class: 'btn2', href: '#/quiz/pyq' }, 'Back to questions')), fb));
+  return { el, title: 'Answer writing', crumb: 'Answer writing', topic: q.topic, ctx: `quiz:${q.topic}:write`, cleanup: () => clearInterval(iv) };
+}

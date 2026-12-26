@@ -4,7 +4,8 @@ import { questionForm, addNote } from './topic.js';
 
 const ORIGIN = { starter: ['Starter fact', 'Written by the app builder; check the source'], user: ['Your question', ''], pyq: ['Past paper', 'Real exam question you added'], gemini: ['Gemini', 'AI-made; check before trusting'] };
 
-export function render([id]) {
+export async function render([id, ...rest]) {
+  if (['subject', 'mock', 'pyq', 'write'].includes(id)) return (await import('./exam.js')).render([id, ...rest]);
   if (id === 'mixed' || id === 'weak') return run(id);
   if (id && IDX.nodes[id]) return run(id);
   return overview();
@@ -19,15 +20,33 @@ function overview() {
     h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Quiz and practice'), h('h1', {}, 'Test yourself'),
       h('p', { class: 'muted' }, 'Every question belongs to a syllabus topic and shows where it came from. Quizzes follow the dependency order: the mixed quiz only uses topics you have started or finished.'))),
     h('div', { class: 'grid-3' },
+      h('a', { class: 'card action', href: '#/quiz/mock' }, icon('timer', 28), h('b', {}, 'Mock tests'), h('span', { class: 'small muted' }, 'Timed, exam format: HCS and UPSC Prelims 2026 papers, your bank, or a Gemini mock')),
+      h('a', { class: 'card action', href: '#/quiz/pyq' }, icon('note', 28), h('b', {}, 'Past year questions'), h('span', { class: 'small muted' }, 'Filter by paper, year, subject; timed answer writing for Mains')),
+      h('a', { class: 'card action', href: '#subjects' , onclick: e => { e.preventDefault(); el.querySelector('#subjects')?.scrollIntoView({ behavior: 'smooth' }); } }, icon('tree', 28), h('b', {}, 'Subject quizzes'), h('span', { class: 'small muted' }, 'Only from topics you have studied in that subject')),
       h('a', { class: 'card action', href: '#/quiz/mixed' }, icon('quiz', 28), h('b', {}, 'Mixed quiz'), h('span', { class: 'small muted' }, '10 questions from topics you have started or finished')),
       h('a', { class: 'card action', href: '#/quiz/weak' }, icon('repeat', 28), h('b', {}, 'Weak spots'), h('span', { class: 'small muted' }, weak.length ? `${weak.length} topics under 60%` : 'Questions you got wrong before')),
       h('div', { class: 'card' }, h('div', { class: 'k' }, 'Overall'), h('div', { class: 'stat' }, total.n ? Math.round(total.pct * 100) + '%' : '–'), h('div', { class: 'small muted' }, `${total.n} answers · ${S.data.questions.length} questions in the bank`))),
+    h('section', { class: 'card', id: 'subjects' }, h('h2', {}, 'By subject'), h('p', { class: 'small muted' }, 'A subject quiz uses only the topics you have started or finished in it.'),
+      h('div', { class: 'list' }, subjectsList())),
     h('section', { class: 'card' }, h('h2', {}, 'By topic'),
       h('p', { class: 'small muted' }, 'Add your own or past-paper questions from any topic page. Real HPSC papers are at hpsc.gov.in.'),
       rows.length ? h('div', { class: 'list' }, rows.map(r => h('div', { class: 'list-row' }, h('a', { href: '#/topic/' + r.t }, IDX.nodes[r.t].title), h('span', { class: 'small muted' }, r.n + ' q'),
         chip(r.a.n ? Math.round(r.a.pct * 100) + '%' : 'new', r.a.n && r.a.pct < 0.6 ? 'warn' : r.a.n ? 'ok' : ''), h('a', { class: 'btn2 sm', href: '#/quiz/' + r.t }, 'Start')))) : h('p', { class: 'muted' }, 'No questions yet.')),
     h('section', { class: 'card' }, h('h2', {}, 'Where the questions come from'), bars(Object.entries(S.data.questions.reduce((a, q) => (a[q.origin] = (a[q.origin] || 0) + 1, a), {})).map(([k, v]) => ({ label: ORIGIN[k]?.[0] || k, value: v, display: String(v) })))));
   return { el, title: 'Quiz', crumb: 'Quiz and practice', ctx: 'quiz' };
+}
+
+function subjectsList() {
+  const rows = [];
+  for (const p of papers()) for (const sid of IDX.children[p.id]) {
+    const tops = topicsUnder(sid), studied = tops.filter(t => st(t) !== 'todo');
+    if (!studied.length) continue;
+    const at = S.data.attempts.filter(a => tops.includes(a.topicId)), acc = at.length ? at.filter(a => a.correct).length / at.length : null;
+    const runs = (S.data.subjectRuns || []).filter(r => r.sid === sid), last = runs[runs.length - 1];
+    rows.push(h('div', { class: 'list-row' }, h('a', { href: '#/syllabus/' + sid }, IDX.nodes[sid].title), h('span', { class: 'small muted' }, `${studied.length}/${tops.length} studied`),
+      chip(last ? `last ${last.right}/${last.known}` : 'no quiz yet', last && last.right / Math.max(1, last.known) < 0.6 ? 'warn' : last ? 'ok' : ''), acc != null ? h('span', { class: 'small muted' }, Math.round(acc * 100) + '% overall') : null, h('a', { class: 'btn2 sm', href: '#/quiz/subject/' + sid }, 'Subject quiz')));
+  }
+  return rows.length ? rows : [h('p', { class: 'muted' }, 'Start a topic and its subject appears here.')];
 }
 
 function pick(mode) {

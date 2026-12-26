@@ -264,6 +264,15 @@ export function prompts() {
   for (const [id] of justDone.slice(0, 1)) out.push({ key: 'quiz-' + id, kind: 'quiz', text: `You finished ${IDX.nodes[id].title}. Take the quiz now to lock it in.`, href: '#/quiz/' + id, cta: 'Take quiz' });
   const since = S.data.lastNewsReview ? daysBetween(S.data.lastNewsReview, today()) : 999;
   if (since >= 30 && S.data.news.length) out.push({ key: 'news-' + today().slice(0, 7), kind: 'news', text: 'It has been a month since you reviewed news for the syllabus.', href: '#/news', cta: 'Review news' });
+  // subject quiz and mock prompts
+  for (const p of SYLLABUS) for (const c of p.children || []) {
+    const tops = topicsUnder(c.id), doneN = tops.filter(t => st(t) === 'done').length;
+    if (doneN < 3) continue;
+    const runs = (S.data.subjectRuns || []).filter(r => r.sid === c.id), last = runs[runs.length - 1];
+    if (!last || Date.now() - last.at > 7 * 86400000) { out.push({ key: 'subj-' + c.id + '-' + doneN, kind: 'quiz', text: `You have finished ${doneN} topics in ${IDX.nodes[c.id].title}. Take the subject quiz now to see where you stand.`, href: '#/quiz/subject/' + c.id, cta: 'Subject quiz' }); break; }
+  }
+  const doneAll = IDX.topics.filter(t => st(t) === 'done').length, lastMock = (S.data.mocks || []).slice(-1)[0];
+  if (doneAll >= 12 && (!lastMock || Date.now() - lastMock.at > 14 * 86400000)) out.push({ key: 'mock-' + Math.floor(doneAll / 6), kind: 'quiz', text: `${doneAll} topics done and no mock test in two weeks. A timed mock now shows how it holds under exam pressure.`, href: '#/quiz/mock', cta: 'Take a mock' });
   // weekly backup reminder: everything lives on this device, so a lost or cleared iPad loses it all
   const hasWork = Object.keys(S.data.status).length || S.data.notes.length || S.data.cards.length || S.data.books.length;
   const last = S.data.settings.lastExport;

@@ -34,8 +34,16 @@ function section(sid, focus) {
   const det = h('details', { class: 'sec', open: !focus || s.path.includes(focus) || tops.includes(focus), 'data-id': sid },
     h('summary', {}, h('span', { class: 'sec-title' }, s.title, s.official ? h('span', { class: 'tag-off', title: 'Heading follows the syllabus sources' }, 'syllabus') : null),
       h('span', { class: 'mini-bar' }, h('i', { style: { width: Math.round(pct * 100) + '%' } })), h('span', { class: 'small muted' }, Math.round(pct * 100) + '%')),
+    subjQuizLine(sid, tops),
     h('div', { class: 'topic-rows' }, tops.map(tid => topicRow(tid, focus))));
   return det;
+}
+function subjQuizLine(sid, tops) {
+  const studied = tops.filter(t => st(t) !== 'todo').length;
+  if (!studied) return null;
+  const at = S.data.attempts.filter(a => tops.includes(a.topicId)), acc = at.length ? at.filter(a => a.correct).length / at.length : null;
+  const runs = (S.data.subjectRuns || []).filter(r => r.sid === sid), last = runs[runs.length - 1];
+  return h('div', { class: 'subj-line small' }, h('span', { class: 'muted' }, `Score card: ${last ? 'last quiz ' + last.right + '/' + last.known : 'no subject quiz yet'}${acc != null ? ' · ' + Math.round(acc * 100) + '% of ' + at.length + ' answers' : ''}`), h('a', { class: 'btn2 sm', href: '#/quiz/subject/' + sid }, 'Subject quiz'));
 }
 function topicRow(tid, focus) {
   const n = IDX.nodes[tid];

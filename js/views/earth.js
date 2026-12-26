@@ -40,16 +40,39 @@ export function render() {
   const drawInfo = () => { const l = EARTH_LAYERS.find(x => x.id === sel); info.replaceChildren(h('h3', {}, l.name), h('div', { class: 'row gap wrap' }, h('span', { class: 'chip' }, l.label), h('span', { class: 'chip info' }, l.state)), h('p', {}, l.detail), h('div', { class: 'small' }, 'Sources: ', EARTH_SRC.map((s, i) => [i ? ' · ' : '', srcLink(s)])), h('a', { class: 'small', href: '#/topic/geo-earth' }, 'Topic: The Earth: interior, rocks and plate tectonics')); };
   // deep time bar
   const timeBox = h('div', {});
+  // Labels are placed in rows so they never overlap: each label goes into the first row where it fits.
+  const place = (labels, W) => {
+    const rows = [];
+    return labels.map(l => {
+      const w = l.text.length * 6.8 + 12;
+      const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, l.x));
+      let r = rows.findIndex(end => end < x - w / 2);
+      if (r < 0) { rows.push(0); r = rows.length - 1; }
+      rows[r] = x + w / 2;
+      return { ...l, lx: x, row: r };
+    });
+  };
+  const bar = (title, from, to, events, eras, W = 900) => {
+    const x = m => 20 + ((from - m) / (from - to)) * (W - 40);
+    const evs = place(events.filter(e => e.ma <= from && e.ma >= to).sort((a, b) => b.ma - a.ma).map(e => ({ x: x(e.ma), text: e.label, ma: e.ma, src: e.src })), W);
+    const narrow = place(eras.filter(e => x(e.to) - x(e.from) < e.name.length * 7 + 12).map(e => ({ x: (x(Math.min(e.from, from)) + x(Math.max(e.to, to))) / 2, text: e.name })), W);
+    const top = 28 + narrow.reduce((a, l) => Math.max(a, (l.row + 1) * 16), 0);
+    const H = top + 40 + 16 + evs.reduce((a, l) => Math.max(a, (l.row + 1) * 18), 0) + 10;
+    const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'geo-time', role: 'img', 'aria-label': title });
+    s.append(svg('text', { x: 20, y: 14, 'font-size': 12, 'font-weight': 700, fill: '#30343B' }, title));
+    eras.forEach(e => { const a = x(Math.min(e.from, from)), b = x(Math.max(e.to, to)); if (b <= a) return; s.append(svg('rect', { x: a, y: top, width: Math.max(2, b - a), height: 36, fill: e.color })); if (b - a >= e.name.length * 7 + 12) s.append(svg('text', { x: (a + b) / 2, y: top + 23, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#16181D' }, e.name)); });
+    narrow.forEach(l => { s.append(svg('text', { x: l.lx, y: top - 6 - l.row * 16, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, fill: '#30343B' }, l.text)); s.append(svg('line', { x1: l.x, y1: top - 4 - l.row * 16 + 2, x2: l.x, y2: top, stroke: '#9A9EA6' })); });
+    s.append(svg('text', { x: 20, y: top + 50, 'font-size': 10.5, fill: '#5E626B' }, from.toLocaleString() + ' Ma'), svg('text', { x: W - 20, y: top + 50, 'text-anchor': 'end', 'font-size': 10.5, fill: '#5E626B' }, to ? to + ' Ma' : 'today'));
+    evs.forEach(l => { const y = top + 70 + l.row * 18; s.append(svg('line', { x1: l.x, y1: top + 36, x2: l.x, y2: y - 11, stroke: '#30343B', 'stroke-width': 1 })); s.append(svg('text', { x: l.lx, y, 'text-anchor': 'middle', 'font-size': 11, fill: '#16181D' }, l.text)); });
+    if (ma <= from && ma >= to) s.append(svg('line', { x1: x(ma), y1: top - 2, x2: x(ma), y2: top + 38, stroke: '#1F5FBF', 'stroke-width': 3 }));
+    return s;
+  };
   const drawTime = () => {
-    const W = 900, x = m => 20 + (1 - m / 4567) * (W - 40);
-    const s = svg('svg', { viewBox: `0 0 ${W} 150`, class: 'geo-time', role: 'img', 'aria-label': 'Geologic time scale' });
-    GEO_TIME.forEach(e => { s.append(svg('rect', { x: x(e.from), y: 30, width: Math.max(2, x(e.to) - x(e.from)), height: 40, fill: e.color })); if (x(e.to) - x(e.from) > 60) s.append(svg('text', { x: (x(e.from) + x(e.to)) / 2, y: 55, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#16181D' }, e.name)); });
-    s.append(svg('text', { x: x(4567), y: 22, 'font-size': 11, fill: '#5E626B' }, '4,567 million years ago'), svg('text', { x: x(0), y: 22, 'text-anchor': 'end', 'font-size': 11, fill: '#5E626B' }, 'today'));
-    GEO_EVENTS.forEach((e, i) => { s.append(svg('line', { x1: x(e.ma), y1: 70, x2: x(e.ma), y2: 90 + (i % 2) * 22, stroke: '#30343B' })); s.append(svg('text', { x: x(e.ma), y: 102 + (i % 2) * 22, 'font-size': 10.5, 'text-anchor': i === GEO_EVENTS.length - 1 ? 'end' : 'middle', fill: '#30343B' }, e.label)); });
-    s.append(svg('line', { x1: x(ma), y1: 24, x2: x(ma), y2: 76, stroke: '#1F5FBF', 'stroke-width': 3 }));
     const era = GEO_TIME.find(e => ma <= e.from && ma >= e.to);
     const slider = h('input', { type: 'range', min: 0, max: 750, value: ma, 'aria-label': 'Millions of years ago', oninput: e => { ma = +e.target.value; drawTime(); } });
-    timeBox.replaceChildren(h('div', { class: 'h-scroll' }, s), h('div', { class: 'row gap wrap' }, h('label', { class: 'small' }, `Pick a time: ${ma} million years ago (${era?.name || ''}) `, slider),
+    timeBox.replaceChildren(h('div', { class: 'h-scroll' }, bar("All of Earth's history (4,567 million years)", 4567, 0, GEO_EVENTS.filter(e => e.ma > 600), GEO_TIME)),
+      h('div', { class: 'h-scroll' }, bar('Zoomed in: the last 600 million years', 600, 0, GEO_EVENTS.filter(e => e.ma <= 600), GEO_TIME)),
+      h('div', { class: 'row gap wrap' }, h('label', { class: 'small' }, `Pick a time: ${ma} million years ago (${era?.name || ''}) `, slider),
       h('a', { class: 'btn sm', href: `https://dinosaurpictures.org/ancient-earth#${Math.round(ma / 10) * 10}`, target: '_blank', rel: 'noopener' }, icon('globe', 16), ` See Earth ${ma} Ma on the Ancient Earth globe`)),
       h('div', { class: 'small muted' }, 'Era boundaries: ', srcLink(GEO_TIME_SRC), '. Event dates: ', GEO_EVENTS.map((e, i) => [i ? ', ' : '', srcLink(e.src, e.label.split(' (')[0])])));
   };

@@ -55,6 +55,14 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - "Find study sources with Gemini": google_search grounding; shows ONLY groundingChunks URIs (Google redirect links), labelled "Suggested by Gemini, not checked"; Save -> data.userMaterials. Google pricing page (26 Dec 2026): grounding NOT available on free tier (paid: 5,000/month free then $14/1,000) -> on refusal shows the reason and Gemini search ideas (no URLs) with Google/YouTube search links. "Add a source" for his own links. Settings explains.
 - Files in update zip: js/data/materials.js, js/data/mains.js, js/data/syllabus.js, js/state.js, js/gemini.js, js/reader.js, js/views/topic.js, js/views/syllabus.js, js/views/progress.js, js/views/settings.js, css/app.css, sw.js (sopan-v5), tools/parse_pyq.py, tools/build_mains.py, PROGRESS.md
 
+## Update 4 (26 Dec, 18:35 UTC) - DONE (files changed since update 3 only)
+- js/views/exam.js (new): subject quiz (quiz/subject/<sectionId>, only studied topics, instant feedback, Gemini 10-question option), score card (last quiz, accuracy, studied, trend, weakest topics); mock tests (quiz/mock): HCS Prelims 2026 (99 q) and UPSC Prelims 2026 (96 q) papers from his file with countdown + palette + mark for review, no feedback until submit, self-marking because no answer key; bank mock (graded); Gemini 25-q mock (schema). Result: score, accuracy by subject, time per question, save + add mistakes as flashcards. data.mocks, data.subjectRuns.
+- PYQ browser (quiz/pyq): filter paper/exam/year/subject/not attempted; Mains -> timed answer writing (quiz/write/<i>): countdown 7/11/15/30 min, word count, save answer as note citing the tag, Gemini examiner feedback.
+- quiz.js overview links + By subject list; syllabus subject rows show score-card line; progress lists mocks/subject quizzes; prompts: subject quiz after 3 done topics (weekly), mock after 12 done topics (fortnightly). sw.js -> sopan-v6.
+- Earth lab deep time: rebuilt as two bars (all 4,567 Ma + zoomed last 600 Ma); labels placed in rows by a collision check so they never overlap (tested: 0 overlaps); narrow era names sit above with leader lines.
+- Collapsible sidebar: toggle button at top of sidebar; on >=1024px shrinks to an icons-only rail (remembered in localStorage.sideCollapsed); on 700-1023px (rail by default) it opens labels as an overlay. Icons keep title tooltips. sw.js -> sopan-v7.
+- Update 4 files: js/views/exam.js, js/views/quiz.js, js/views/syllabus.js, js/views/progress.js, js/views/earth.js, js/app.js, js/state.js, css/app.css, sw.js, PROGRESS.md
+
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
 2. Ask Prince where to host. Then check on iPad/Mac/phone and fix layout issues.
