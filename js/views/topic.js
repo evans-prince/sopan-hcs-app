@@ -7,6 +7,9 @@ const mainsTopic = id => { for (const s of MAINS_SECTIONS) for (const t of s.top
 import { h, icon, chip, statusChip, md, toast, modal, mindMap, timeline, srcLink, esc, pc } from '../ui.js';
 import * as G from '../gemini.js';
 import { openReader } from '../reader.js';
+import { openPdf } from '../pdfview.js';
+import { fileGet } from '../db.js';
+import * as YT from '../youtube.js';
 import { setContext } from '../timer.js';
 
 export function render([id]) {
@@ -177,10 +180,15 @@ function build(id) {
   const vids = (S.data.videos || []).filter(v => v.topicId === id);
   const q = encodeURIComponent(n.title.replace(/\(.*?\)/g, '').trim());
   const player = h('div', { class: 'player' });
+  const vidOut = h('div', { class: 'vid-found' });
   const play = v => { player.replaceChildren(h('div', { class: 'yt-wrap' }, h('iframe', { src: `https://www.youtube-nocookie.com/embed/${v.yt}?rel=0`, title: v.title || 'Video', allow: 'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' })),
     h('div', { class: 'row gap wrap small' }, h('b', {}, v.title || 'Saved video'), h('span', { class: 'muted' }, 'Watching here counts in the timer for this topic.'), h('button', { class: 'link-btn', onclick: () => addNote(id, { title: 'Video notes: ' + (v.title || ''), body: '', src: { type: 'video', label: 'YouTube: ' + (v.title || v.yt), url: 'https://www.youtube.com/watch?v=' + v.yt } }) }, 'Start a note on this video'), h('button', { class: 'link-btn', onclick: () => player.replaceChildren() }, 'Close'))); player.scrollIntoView({ block: 'nearest' }); };
   const label = { ncert: 'NCERT', official: 'Official / reference', course: 'Course' };
+  const findBtn = (cls = 'btn2 sm') => h('button', { class: cls, onclick: () => { findSources(id, found); found.scrollIntoView({ block: 'nearest' }); } }, icon('spark', 16), ' Find study sources with AI');
+  const thin = own.length + mine.length < 2 || NEEDS_MATERIAL.includes(id);
   const materialsCard = h('section', { class: 'card' }, h('h2', {}, 'Study materials'),
+    thin ? h('div', { class: 'prompt quiz' }, icon('spark'), h('span', {}, G.hasKey() ? 'Few checked materials for this topic. Ask the AI where to study it.' : 'Few checked materials for this topic. Add an AI key in Settings and the AI can suggest where to study it.'), G.hasKey() ? findBtn('btn sm') : h('a', { class: 'btn sm', href: '#/settings' }, 'Settings')) : null,
+    h('p', { class: 'small muted' }, 'NCERT links open the exact chapter for this topic, not the whole book.'),
     h('div', { class: 'k' }, 'Read'),
     mats.length ? h('div', { class: 'mat-list' }, mats.map(m => h('div', { class: 'mat' }, h('span', { class: 'chip ' + (m.type === 'ncert' ? 'ok' : m.type === 'official' ? 'info' : '') }, label[m.type]),
       h('div', { class: 'mat-main' }, h('a', { href: m.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(m.url, { title: m.title, topicId: id }); } }, m.title), ' ', h('a', { class: 'small', href: m.url, target: '_blank', rel: 'noopener', title: 'Open outside the app' }, icon('ext', 12)), h('div', { class: 'small muted' }, (m.note ? m.note + ' · ' : '') + 'link checked ' + m.checked)),
@@ -190,9 +198,12 @@ function build(id) {
     mine.length ? [h('div', { class: 'k' }, 'Your sources'), h('div', { class: 'mat-list' }, mine.map(m => h('div', { class: 'mat' }, h('span', { class: 'chip ' + (m.origin === 'gemini' ? 'warn' : '') }, m.origin === 'gemini' ? 'AI, not checked' : 'Added by you'),
       h('div', { class: 'mat-main' }, h('a', { href: m.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(m.url, { title: m.title, topicId: id }); } }, m.title), h('div', { class: 'small muted' }, [m.note, 'added ' + new Date(m.added).toLocaleDateString()].filter(Boolean).join(' · '))),
       h('button', { class: 'link-btn', onclick: () => change(d => { d.userMaterials = d.userMaterials.filter(x => x.id !== m.id); }) }, 'remove'))))] : null,
-    h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2 sm', onclick: () => addSource(id) }, icon('plus', 16), ' Add a source'), h('button', { class: 'btn2 sm', onclick: () => findSources(id, found) }, icon('spark', 16), ' Find study sources with Gemini')),
+    h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2 sm', onclick: () => addSource(id) }, icon('plus', 16), ' Add a source'), findBtn()),
+    h('p', { class: 'small muted' }, G.hasSearchKey() ? 'With a Gemini key that has billing on, the AI searches Google and shows real links. Otherwise it suggests what to search for; it never makes up web addresses.' : 'Your keys cannot search the web, so the AI suggests what to search for and you pick the results. It never makes up web addresses.'),
     found,
-    books.length ? h('div', { class: 'small' }, 'Your books: ', books.map((b, i) => [i ? ', ' : '', h('a', { href: '#/books/' + b.id }, b.title), b.chapters?.[id] ? ' (' + b.chapters[id] + ')' : ''])) : null,
+    books.length ? [h('div', { class: 'k' }, 'Your books'), h('div', { class: 'mat-list' }, books.map(b => { const pg = pagesOf(b, id); return h('div', { class: 'mat' }, h('span', { class: 'chip' }, b.kind === 'pdf' ? 'PDF' : 'Online'),
+      h('div', { class: 'mat-main' }, h('a', { href: '#/books/' + b.id }, b.title), h('div', { class: 'small muted' }, pg ? `This topic: pages ${pg.from}${pg.to ? '–' + pg.to : ''}` : (b.chapters?.[id] || 'No pages set for this topic'))),
+      h('div', { class: 'row gap' }, h('button', { class: 'btn2 sm', onclick: () => openBook(b, id) }, pg ? 'Open at page ' + pg.from : 'Open book'), h('button', { class: 'link-btn', onclick: () => setPages(b, id) }, pg ? 'change pages' : 'set pages'))); }))] : null,
     h('div', { class: 'k' }, 'Watch'),
     vids.length ? h('div', { class: 'vid-list' }, vids.map(v => h('div', { class: 'vid' },
       h('button', { class: 'vid-thumb', onclick: () => play(v), 'aria-label': 'Play ' + (v.title || 'video') }, h('img', { src: `https://i.ytimg.com/vi/${v.yt}/mqdefault.jpg`, alt: '', loading: 'lazy' }), icon('play', 26)),
@@ -202,7 +213,10 @@ function build(id) {
     h('div', { class: 'row gap wrap' },
       h('a', { class: 'btn2 sm', href: `https://www.youtube.com/results?search_query=${q}+lecture+HCS+UPSC`, target: '_blank', rel: 'noopener' }, icon('search', 16), ' Lectures on YouTube'),
       h('a', { class: 'btn2 sm', href: `https://www.youtube.com/results?search_query=${q}+NCERT`, target: '_blank', rel: 'noopener' }, icon('search', 16), ' NCERT explainers'),
+      YT.hasYtKey() ? h('button', { class: 'btn2 sm', onclick: () => findVids(id, n.title, vidOut, play) }, icon('play', 16), ' Find videos here') : null,
       h('button', { class: 'btn sm', onclick: () => saveVideo(id) }, icon('plus', 16), ' Save a video')),
+    vidOut,
+    YT.hasYtKey() ? null : h('p', { class: 'small muted' }, 'Add a free YouTube key in Settings to see real video results here, with titles, channels and lengths, and play them inside the app.'),
     h('p', { class: 'small muted' }, 'Videos play through YouTube\'s privacy-enhanced player. Search results are YouTube\'s, not checked by the app.'));
 
   // ---- Order editor ----
@@ -352,4 +366,44 @@ function editPrereq(id) {
   modal('Prerequisites of ' + n.title, h('div', {}, h('p', { class: 'small muted' }, 'Tick the topics that must be done first. A change that would make a loop is refused.'), box),
     [{ label: 'Cancel' }, { label: 'Reset to default', on: () => { change(d => { delete d.syllabusEdits.prereq[id]; }); rebuildIndex(); emit(); } },
       { label: 'Save', primary: true, on: () => { const next = Object.keys(checks).filter(t => checks[t].checked); if (wouldCycle(id, next)) { toast('That would create a loop in the order, so it was not saved.'); return false; } S.data.syllabusEdits.prereq[id] = next; rebuildIndex(); save(); emit(); toast('Order updated.'); } }]);
+}
+
+// ---- Books: open at the pages for this topic (update 6) ----
+function pagesOf(b, id) {
+  if (b.pages?.[id]?.from) return b.pages[id];
+  const m = String(b.chapters?.[id] || '').match(/pages?\s*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?/i);
+  return m ? { from: +m[1], to: m[2] ? +m[2] : null } : null;
+}
+async function openBook(b, id) {
+  const pg = pagesOf(b, id);
+  if (b.kind === 'pdf') {
+    const blob = await fileGet(b.fileId).catch(() => null);
+    if (!blob) { toast('The PDF is missing from this device.'); return; }
+    openPdf(blob, { title: b.title, bookId: b.id, topicIds: [id], startPage: pg?.from || b.lastPage || 1 });
+  } else openReader(b.url + (pg && /\.pdf($|\?)/i.test(b.url) ? '#page=' + pg.from : ''), { title: b.title + (pg ? ', page ' + pg.from : ''), topicId: id });
+}
+function setPages(b, id) {
+  const cur = pagesOf(b, id);
+  const from = h('input', { type: 'number', min: 1, value: cur?.from || '', placeholder: 'From page' }), to = h('input', { type: 'number', min: 1, value: cur?.to || '', placeholder: 'To page (optional)' });
+  modal('Pages for this topic', h('div', { class: 'form' }, h('p', { class: 'small' }, b.title + ' › ' + IDX.nodes[id].title), from, to, h('p', { class: 'small muted' }, 'Use the page numbers the PDF viewer shows. "Open book" then jumps straight there.')), [{ label: 'Cancel' }, { label: 'Save', primary: true, on: () => {
+    const f = parseInt(from.value, 10), t = parseInt(to.value, 10);
+    if (!(f > 0)) { toast('Type the first page.'); return false; }
+    change(d => { const x = d.books.find(y => y.id === b.id); x.pages = { ...(x.pages || {}), [id]: { from: f, to: t > f ? t : null } }; });
+    toast('Saved. Open book now jumps to page ' + f + '.');
+  } }]);
+}
+// ---- Videos found by the student's own YouTube key (update 6) ----
+async function findVids(id, title, out, play) {
+  out.replaceChildren(h('p', { class: 'small muted' }, 'Searching YouTube…'));
+  try {
+    const q = title.replace(/\(.*?\)/g, '').trim() + ' ' + (IDX.nodes[id].mains ? 'UPSC mains' : 'UPSC HCS') + ' lecture';
+    const vs = await YT.findVideos(q);
+    if (!vs.length) { out.replaceChildren(h('p', { class: 'small' }, 'YouTube found no videos for this topic. Try the search buttons.')); return; }
+    out.replaceChildren(h('div', { class: 'ai-label' }, 'Found by YouTube search, not checked. Judge each one before saving.'),
+      h('div', { class: 'vid-list' }, vs.map(v => h('div', { class: 'vid' },
+        h('button', { class: 'vid-thumb', onclick: () => play({ yt: v.yt, title: v.title }), 'aria-label': 'Play ' + v.title }, h('img', { src: v.thumb, alt: '', loading: 'lazy' }), icon('play', 26), v.length ? h('span', { class: 'vid-len' }, v.length) : null),
+        h('div', { class: 'small' }, h('b', {}, v.title), h('div', { class: 'muted' }, v.channel),
+          h('button', { class: 'link-btn', onclick: e => { if ((S.data.videos || []).some(x => x.topicId === id && x.yt === v.yt)) { toast('Already saved.'); return; } S.data.videos = [...(S.data.videos || []), { id: uid(), topicId: id, yt: v.yt, title: v.title, note: v.channel + (v.length ? ' · ' + v.length : '') + ' · found by search ' + today(), added: Date.now() }]; save(); e.currentTarget.replaceWith(h('span', { class: 'muted' }, 'Saved to this topic')); } }, 'Save to topic'))))),
+      h('p', { class: 'small muted' }, 'Each search uses about 1% of the free daily YouTube allowance.'));
+  } catch (e) { out.replaceChildren(h('p', { class: 'small warn-text' }, e.message)); }
 }

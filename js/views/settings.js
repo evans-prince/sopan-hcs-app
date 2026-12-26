@@ -24,6 +24,17 @@ export function render() {
           h('button', { class: 'btn2 sm', onclick: () => knownPicker() }, 'Mark topics I already know'), h('p', { class: 'small muted' }, 'Tick subjects or topics you knew before using the app. They count towards your progress and open the topics after them, shown apart as Known already.')),
         aiCard(draw)),
       h('div', { class: 'grid-2' },
+        h('section', { class: 'card' }, h('h2', {}, 'YouTube videos (optional key)'),
+          h('p', { class: 'small' }, 'With your own free YouTube Data API key, each topic can show real videos (title, channel, length) that play inside the app. Without it, the app gives YouTube search buttons instead.'),
+          (() => { const yIn = h('input', { type: 'password', placeholder: s.ytKey ? 'Saved (' + '••••' + s.ytKey.slice(-4) + '). Paste a new one to replace it' : 'Paste your YouTube Data API v3 key', autocomplete: 'off', 'aria-label': 'YouTube key' }); const yOut = h('div', { class: 'small' });
+            return [yIn, h('div', { class: 'row gap' }, h('button', { class: 'btn sm', onclick: () => { if (!yIn.value.trim()) return; change(d => { d.settings.ytKey = yIn.value.trim(); }); draw(); toast('YouTube key saved on this device.'); } }, 'Save key'),
+              s.ytKey ? h('button', { class: 'btn2 sm', onclick: async () => { yOut.textContent = 'Testing…'; try { const { findVideos } = await import('../youtube.js'); const v = await findVideos('NCERT polity preamble', 1); yOut.textContent = v.length ? 'Works. First result: ' + v[0].title : 'Works, but no results came back.'; } catch (e) { yOut.textContent = 'Did not work: ' + e.message; } } }, 'Test key') : null,
+              s.ytKey ? h('button', { class: 'btn2 sm', onclick: () => { change(d => { d.settings.ytKey = ''; }); draw(); toast('YouTube key removed.'); } }, 'Remove key') : null), yOut]; })(),
+          h('p', { class: 'small muted' }, 'Get one in Google Cloud Console: create a project, turn on "YouTube Data API v3", then Credentials > Create API key. Google gives 10,000 units a day free and a search costs 100, so about 100 topic searches a day. The key stays on this device and is not put in backups. Video results are YouTube\'s, not checked.')),
+        h('section', { class: 'card' }, h('h2', {}, 'Topic preview'),
+          h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: !s.skipPreview, onchange: e => change(d => { d.settings.skipPreview = !e.target.checked; }) }), ' Show a quick preview when I tap a topic in the Syllabus list or Explore'),
+          h('p', { class: 'small muted' }, 'The preview shows progress, time, questions and materials, with an Open to study button. Turn it off to go straight to the topic page.'))),
+      h('div', { class: 'grid-2' },
         h('section', { class: 'card' }, h('h2', {}, 'Reminders'),
           h('p', { class: 'small' }, 'In the app, banners already tell you to revise or take a quiz at the right moment.'),
           h('p', { class: 'small' }, 'System notifications work while the app is open in the background, after you allow them. On iPad this needs the app on the Home Screen (iPadOS 16.4 or later).'),
@@ -72,7 +83,7 @@ const MODELS = [
 const mb = b => b ? (b / 1048576 > 1024 ? (b / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1048576)) + ' MB') : 'unknown';
 
 export async function exportAll(withFiles) {
-  const out = { app: 'sopan-hcs', exported: new Date().toISOString(), state: { ...S.data, settings: { ...S.data.settings, geminiKey: '', aiKeys: [] } }, files: {} };
+  const out = { app: 'sopan-hcs', exported: new Date().toISOString(), state: { ...S.data, settings: { ...S.data.settings, geminiKey: '', aiKeys: [], ytKey: '' } }, files: {} };
   if (withFiles) {
     for (const k of await fileKeys()) { const b = await fileGet(k); out.files[k] = { type: b.type, data: await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }) }; }
   }
@@ -80,7 +91,7 @@ export async function exportAll(withFiles) {
   const a = h('a', { href: URL.createObjectURL(blob), download: `sopan-backup-${today()}${withFiles ? '-with-files' : ''}.json` });
   document.body.append(a); a.click(); a.remove();
   change(d => { d.settings.lastExport = Date.now(); });
-  toast('Backup saved. Your AI keys are not included. Keep the file in Files or iCloud Drive.', 3500);
+  toast('Backup saved. Your AI and YouTube keys are not included. Keep the file in Files or iCloud Drive.', 3500);
 }
 function importAll() {
   const inp = h('input', { type: 'file', accept: 'application/json,.json' });
@@ -89,9 +100,9 @@ function importAll() {
       const j = JSON.parse(await inp.files[0].text());
       if (j.app !== 'sopan-hcs' || !j.state) throw new Error('This is not a Sopan backup.');
       if (!(await confirmBox('Replace this device\'s data?', `The backup from ${j.exported?.slice(0, 10)} replaces everything here. Your AI keys on this device are kept.`, 'Replace'))) return;
-      const myKeys = S.data.settings.aiKeys || [];
+      const myKeys = S.data.settings.aiKeys || [], myYt = S.data.settings.ytKey || '';
       for (const [k, f] of Object.entries(j.files || {})) { const blob = await (await fetch(f.data)).blob(); await filePut(k, blob); }
-      j.state.settings = { ...(j.state.settings || {}), geminiKey: '', aiKeys: myKeys };
+      j.state.settings = { ...(j.state.settings || {}), geminiKey: '', aiKeys: myKeys, ytKey: myYt };
       replaceAll(j.state); toast('Backup imported.');
     } catch (e) { toast('Import failed: ' + e.message, 4000); }
   };

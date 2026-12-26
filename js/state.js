@@ -13,7 +13,7 @@ function defaults() {
   return {
     v: 1,
     createdAt: Date.now(),
-    settings: { name: '', prelimsDate: '', dailyMinutes: 120, idleMin: 15, geminiKey: '', geminiModel: 'gemini-3.8-flash', aiKeys: [], modelChosen: false, knownAsked: false, lastExport: null, geminiSendNotes: true, notify: false, focus: 'prelims', remindTime: '07:00' },
+    settings: { name: '', prelimsDate: '', dailyMinutes: 120, idleMin: 15, geminiKey: '', geminiModel: 'gemini-3.8-flash', aiKeys: [], modelChosen: false, knownAsked: false, ytKey: '', skipPreview: false, lastExport: null, geminiSendNotes: true, notify: false, focus: 'prelims', remindTime: '07:00' },
     syllabusEdits: { titles: {}, prereq: {}, added: [] },
     status: {},
     time: {},

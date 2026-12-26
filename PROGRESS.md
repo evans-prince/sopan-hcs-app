@@ -72,6 +72,16 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Tests: all old scripts 0 errors; new tools/multi.mjs (first-launch picker, coverage/unlock/review for known, fallback across providers, Anthropic headers, bad-key shown, CORS fallback, JSON from Claude, keys not in backup, settings rows, topic nudge). sw.js -> sopan-v9 (adds js/known.js).
 - Update 5 files: index unchanged; css/app.css, sw.js, PROGRESS.md, js/app.js, js/state.js, js/ui.js, js/gemini.js, js/known.js (new), js/views/explore.js (new), js/pdfview.js, js/views/{maps,settings,topic,exam,news,notes,quiz,revision,timeline,today,tools,graph,syllabus,progress}.js
 
+## Update 6 (26 Dec) - topic preview, timeline links, visible AI sources, page deep links, YouTube videos
+- js/preview.js: quick preview (status, official wording, covered %, sub-topics left, time, bank questions + accuracy, Mains PYQ count and share, materials/books/videos counts, prerequisites) with Open to study / See sub-topics. Used by the Syllabus list (Ctrl/Cmd-click still opens directly) and Explore topic tiles. Setting "Topic preview" (settings.skipPreview) and a checkbox in the panel to go straight to topics. No visual thumbnail (would mean drawing the topic map inside the panel; kept it light).
+- Timeline: list under the chart, one row per event with "Study: topic" or "No syllabus topic" (all built-in events have a topic).
+- Topic page: "Few checked materials" prompt at the top of Study materials when a topic has under 2 own materials or is on NEEDS_MATERIAL, with "Find study sources with AI" (or a Settings link). Note under the button: real links only with a billing Gemini key, otherwise search suggestions; the AI never writes URLs that are shown.
+- Deep links: NCERT links are already single-chapter PDFs (noted on the page). Own books: per-topic pages (book.pages[topicId] = {from,to}, or parsed from the chapter note "pages 45-60"); "Open at page N" opens device PDFs in the PDF viewer at that page and online PDFs with #page=N; "set pages" on the topic page.
+- js/youtube.js: optional YouTube Data API v3 key (settings.ytKey, device only, stripped from backups, kept on import). search.list (100 units, safeSearch strict, embeddable) + videos.list for lengths; results labelled "found by YouTube search, not checked", play in the in-app privacy player, Save to topic. Settings card with Save/Test/Remove and quota note (10,000 units/day, ~100 searches).
+- Not done: curated video picks verified by oEmbed. I could not watch videos to judge quality, so none are listed as picks; the key search gives real videos and he saves the ones he trusts.
+- sw.js -> sopan-v10 (adds js/preview.js, js/youtube.js). Test: tools/u6.mjs (14 checks, 0 errors); all earlier scripts 0 errors.
+- Update 6 files: css/app.css, sw.js, PROGRESS.md, js/state.js, js/preview.js (new), js/youtube.js (new), js/views/{topic,syllabus,explore,timeline,settings}.js, tools/u6.mjs
+
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
 2. Ask Prince where to host. Then check on iPad/Mac/phone and fix layout issues.

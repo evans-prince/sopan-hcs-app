@@ -20,6 +20,10 @@ export function render([key]) {
         h('button', { class: 'btn2', onclick: addEvent }, icon('plus', 16), ' Add my own event')),
       h('div', { class: 'tabs wrap' }, keys.map(x => h('a', { class: x === k ? 'on' : '', href: '#/timeline/' + x }, TIMELINES[x]?.title || (x === 'mine' ? 'My timeline' : 'AI: ' + (IDX.nodes[x.slice(2)]?.title || ''))))),
       h('section', { class: 'card' }, h('div', { class: 'h-scroll' }, timeline(T.events, { onEvent: e => showEvent(e) })), h('p', { class: 'small muted' }, note), detail),
+      h('section', { class: 'card' }, h('h2', {}, 'Events and their topics'), h('p', { class: 'small muted' }, 'Every event that belongs to a syllabus topic links to it. Tap Study to open the topic.'),
+        h('div', { class: 'list' }, [...T.events].sort((a, b) => a.y - b.y).map(e => h('div', { class: 'list-row tl-row' },
+          h('span', {}, h('b', {}, (e.y < 0 ? -e.y + ' BCE' : e.y) + ' '), e.label, e.src?.url ? [' ', h('a', { class: 'small', href: e.src.url, target: '_blank', rel: 'noopener' }, 'source')] : null),
+          e.topic && IDX.nodes[e.topic] ? h('a', { class: 'btn2 sm', href: '#/topic/' + e.topic, title: IDX.nodes[e.topic].title }, 'Study: ' + (IDX.nodes[e.topic].title.length > 34 ? IDX.nodes[e.topic].title.slice(0, 32) + '…' : IDX.nodes[e.topic].title)) : h('span', { class: 'chip mute' }, 'No syllabus topic'))))),
       h('section', { class: 'card' }, h('h2', {}, 'Other timeline tools'), h('p', { class: 'small muted' }, 'From your checked list. These open on their own sites.'),
         h('div', { class: 'tool-chips' }, [24, 25, 26].map(n => TOOLS.find(t => t.n === n)).map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener' }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, t.note.slice(0, 80)), icon('ext', 14))))));
   };

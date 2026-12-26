@@ -1,3 +1,4 @@
+import { openTopic } from '../preview.js';
 import { knownPicker } from '../known.js';
 import { S, IDX, papers, topicsUnder, coverage, displayStatus, setStatus, sourcesFor, weightTable, mainsWeightTable, mainsTopicCount, change, uid, st, fmt, topicSeconds, accuracy, isDone } from '../state.js';
 import { MAINS_SRC } from '../data/mains.js';
@@ -56,7 +57,7 @@ function topicRow(tid, focus) {
       if (ds === 'lock' && !(await confirmBox('Start a locked topic?', 'Its prerequisites are not done yet: ' + n.prereq.filter(p => !isDone(p)).map(p => IDX.nodes[p].title).join(', ') + '. You can still start it.', 'Start anyway'))) return;
       setStatus(tid, next[ds]);
     } }, h('i', {})),
-    h('a', { class: 'trow-main', href: '#/topic/' + tid }, h('span', {}, n.title, n.official ? '' : h('span', { class: 'tag-app', title: 'Study breakdown made by the app' }, 'app')),
+    h('a', { class: 'trow-main', href: '#/topic/' + tid, onclick: e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); openTopic(tid); } }, h('span', {}, n.title, n.official ? '' : h('span', { class: 'tag-app', title: 'Study breakdown made by the app' }, 'app')),
       h('span', { class: 'small muted' }, [n.prereq.length ? 'After: ' + n.prereq.map(p => IDX.nodes[p].title).join(', ') : 'No prerequisites', n.mains ? ' · ' + mainsTopicCount(tid) + ' Mains PYQs' : '', topicSeconds(tid) ? ' · ' + fmt(topicSeconds(tid)) : '', acc.n ? ` · quiz ${pc(acc.pct)}` : ''].join(''))),
     statusChip(ds));
 }

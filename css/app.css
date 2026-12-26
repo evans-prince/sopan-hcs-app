@@ -354,3 +354,12 @@ a.ex-tile:hover { border-color: var(--blue); }
 .ex-tile.st-lock { border-left-color: #E3E3DE; }
 .ex-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-left: 6px solid #C9CCD2; }
 .ex-leg { border-left: 6px solid #C9CCD2; border-radius: 6px; }
+
+/* Update 6: topic preview, videos found by search, timeline event list */
+.preview { display: flex; flex-direction: column; gap: 10px; }
+.pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; }
+.pv-fact .k { margin-bottom: 2px; }
+.pv-subs { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: #F6F6F3; border-radius: 10px; }
+.vid-thumb { position: relative; } .vid-len { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.75); color: #fff; font-size: 12px; padding: 1px 5px; border-radius: 4px; }
+.vid-found { margin: 8px 0; }
+.tl-row { gap: 10px; align-items: center; } .tl-row > span:first-child { flex: 1; }

@@ -1,3 +1,4 @@
+import { openPreview } from '../preview.js';
 // Explore the syllabus like folders (update 5): Paper > Subject > Topic > Sub-topic, browse only.
 // Looking here changes nothing and does not count as study time. "Open to study" goes to the topic page.
 import { S, IDX, papers, topicsUnder, coverage, st, isDone, displayStatus } from '../state.js';
@@ -76,7 +77,7 @@ export function render([id] = []) {
         const n = IDX.nodes[k], s = statusOf(k), u = units(k), left = u.filter(x => !x.done).length;
         const hasSubs = n.kind !== 'topic' || subsOf(k).length;
         const unitWord = n.kind === 'topic' ? (subsOf(k).length ? 'sub-topics' : '') : (u.length > topicsUnder(k).length ? 'sub-topics' : 'topics');
-        return h('a', { class: 'ex-tile st-' + s, href: '#/explore/' + k, title: n.title },
+        return h('a', { class: 'ex-tile st-' + s, href: '#/explore/' + k, title: n.title, onclick: n.kind === 'topic' ? e => { e.preventDefault(); openPreview(k); } : null },
           h('div', { class: 'row gap ex-top' }, miniRing(pctOf(k)), h('div', { class: 'ex-pct' }, h('b', {}, pc(pctOf(k))), h('div', { class: 'small muted' }, LABEL[s]))),
           h('div', { class: 'ex-title' }, n.kind !== 'topic' ? icon('tree', 16) : null, ' ', n.title),
           h('div', { class: 'small muted' }, unitWord ? `${left} of ${u.length} ${unitWord} left` : (left ? 'Left' : 'Covered')),
