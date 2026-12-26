@@ -97,7 +97,7 @@ const BOARD = [
     ['PIB press releases', 'https://pib.gov.in', 'Official government releases', 'listed'],
     ['The Hindu', 'https://www.thehindu.com', 'Daily newspaper: use its menu for National news, Editorial (under Opinion) and its explainers. Many articles need a subscription, and the site may only open outside the app.', 'named'],
     ['Drishti IAS: daily news analysis', 'https://www.drishtiias.com/current-affairs-news-analysis-editorials', 'News and editorials explained for exams', 'found'],
-    ['InsightsIAS: current affairs 2026', 'https://www.insightsonindia.com/category/current-affairs-2026/', 'Daily current affairs and PIB summaries', 'found'],
+    ['InsightsIAS: current affairs 2026', 'https://www.insightsonindia.com/category/current-affairs-2026/', 'Daily current affairs and PIB summaries. This is the 2026 page; from January look for the 2027 one on the same site.', 'found'],
     ['GKToday: current affairs', 'https://www.gktoday.in/current-affairs/', 'Short one-line daily items, good for Prelims', 'found'],
     ['PMF IAS', 'https://pmfias.com', 'Current affairs and static notes', 'listed']]],
   ['Weekly', [

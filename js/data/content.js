@@ -6,7 +6,7 @@ const W = p => ({ label: 'Wikipedia: ' + decodeURIComponent(p).replace(/_/g, ' '
 
 export const STARTER_QUESTIONS = [
   { id: 'sq1', topicId: 'har-his', q: 'On which date did Haryana become a separate state?', options: ['26 January 1950', '1 November 1956', '1 November 1966', '15 August 1947'], answer: 2, explain: 'Haryana was carved out of Punjab under the Punjab Reorganisation Act, 1966.', src: W('Haryana') },
-  { id: 'sq2', topicId: 'his-anc1', q: 'Rakhigarhi, one of the largest Harappan sites, is in which district of Haryana?', options: ['Hisar', 'Panipat', 'Ambala', 'Sirsa'], answer: 0, explain: 'Rakhigarhi lies in Hisar district.', src: W('Rakhigarhi') },
+  { id: 'sq2', topicId: 'his-anc1', q: 'Rakhigarhi, one of the largest Harappan sites, is in which district of Haryana?', options: ['Hansi', 'Hisar', 'Panipat', 'Sirsa'], answer: 0, explain: 'Rakhigarhi is in Hansi district, created from Hisar and notified on 22 Dec 2025. Books from before 2026 say Hisar, so read the question carefully (as of 26 Dec 2026).', src: W('Rakhigarhi') },
   { id: 'sq3', topicId: 'his-med2', q: 'In which year was the First Battle of Panipat fought?', options: ['1192', '1526', '1556', '1761'], answer: 1, explain: 'Babur defeated Ibrahim Lodi in 1526, founding the Mughal empire.', src: W('First_Battle_of_Panipat') },
   { id: 'sq4', topicId: 'har-his', q: 'The Third Battle of Panipat (1761) was fought between the Marathas and:', options: ['Nadir Shah', 'Ahmad Shah Durrani (Abdali)', 'Babur', 'The East India Company'], answer: 1, explain: 'Ahmad Shah Durrani defeated the Maratha army in 1761.', src: W('Third_Battle_of_Panipat') },
   { id: 'sq5', topicId: 'his-med1', q: 'Who won the Second Battle of Tarain in 1192?', options: ['Prithviraj Chauhan', 'Muhammad of Ghor', 'Qutb ud-Din Aibak', 'Mahmud of Ghazni'], answer: 1, explain: 'Muhammad of Ghor defeated Prithviraj Chauhan at Tarain, near present-day Karnal.', src: W('Second_Battle_of_Tarain') },
@@ -116,7 +116,7 @@ export const MAP_SETS = {
     { name: 'Karnal', ll: [29.686, 76.990] }, { name: 'Panipat', ll: [29.391, 76.969], topic: 'his-med2' },
     { name: 'Sonipat', ll: [28.993, 77.016] }, { name: 'Kaithal', ll: [29.801, 76.399] },
     { name: 'Jind', ll: [29.316, 76.316] }, { name: 'Rohtak', ll: [28.895, 76.607] },
-    { name: 'Hisar', ll: [29.149, 75.721] }, { name: 'Sirsa', ll: [29.534, 75.029] },
+    { name: 'Hisar', ll: [29.149, 75.721] }, { name: 'Hansi', ll: [29.1, 75.97] }, { name: 'Sirsa', ll: [29.534, 75.029] },
     { name: 'Fatehabad', ll: [29.515, 75.455] }, { name: 'Bhiwani', ll: [28.793, 76.139] },
     { name: 'Rewari', ll: [28.197, 76.619], topic: 'har-his' }, { name: 'Narnaul', ll: [28.044, 76.108] },
     { name: 'Gurugram', ll: [28.459, 77.027] }, { name: 'Faridabad', ll: [28.408, 77.318] },

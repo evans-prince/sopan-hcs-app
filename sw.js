@@ -1,5 +1,5 @@
 // Service worker: caches the app's own files so it opens offline. Map tiles and outside tools still need the internet.
-const VERSION = 'sopan-v25';
+const VERSION = 'sopan-v26';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'js/app.js', 'js/db.js', 'js/state.js', 'js/ui.js', 'js/timer.js', 'js/srs.js', 'js/gemini.js', 'js/notify.js', 'js/pdfview.js', 'js/reader.js', 'js/known.js', 'js/preview.js', 'js/youtube.js', 'js/data/mapsets.js', 'js/data/mapinfo.js', 'js/mapteach.js', 'js/csatgen.js', 'js/views/drill.js', 'js/views/examples.js', 'js/data/examples.js', 'js/data/human.js', 'js/cardtree.js', 'js/levels.js', 'js/mistakes.js', 'js/views/mistakes.js', 'js/data/webquiz.js', 'js/data/library.js', 'js/earthmods.js', 'js/views/explore.js',
   'js/data/syllabus.js', 'js/data/tools.js', 'js/data/content.js', 'js/data/materials.js', 'js/data/mains.js',

@@ -1,0 +1,23 @@
+import 'fake-indexeddb/auto';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+const APP = process.argv[2];
+const dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8'), { url: 'http://localhost/#/today', pretendToBeVisual: true });
+const w = dom.window; const errors = [];
+for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
+globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = () => {}; globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
+globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Tiny Leaflet stand-in so the practice flow can run without a browser.
+const layerObj = () => { const o = { addTo(m) { m?._added?.push?.(o); return o; }, on() { return o; }, setUrl() {}, bringToBack() {}, setStyle() { return o; }, bindTooltip() { return o; }, getBounds() { return {}; }, clearLayers() {} }; return o; };
+let clickHandler; const map = { setView() { return map; }, fitBounds() {}, getZoom() { return 4; }, on(ev, f) { if (ev === 'click') clickHandler = f; }, hasLayer() { return false; }, removeLayer() {}, invalidateSize() {}, remove() {}, _added: [] };
+await import(APP + '/js/app.js'); await sleep(700);
+const st = await import(APP + '/js/state.js'); w.document.querySelector('.modal-foot button')?.click(); await sleep(100);
+const { buildHuman } = await import(APP + '/js/mapteach.js'); const { HUMAN } = await import(APP + '/js/data/human.js');
+const sets = buildHuman(HUMAN); const d = sets[0];
+const hansi = d.places.find(p => p.district === 'Hansi'), nuh = d.places.find(p => p.district === 'Nuh');
+console.log(d.count, hansi.info.rows.map(r => r.join(': ')).join(' | '), '\n', hansi.info.facts.join(' / '), '\n nuh', nuh.ll, nuh.info.rows[1]);
+const ua = sets[2].places.find(p => /Aurangabad/.test(p.name)); console.log(ua.name, ua.ll, ua.info.facts);
+console.log('kerala', sets[2].places.filter(p => p.state === 'Kerala').map(p => p.name + ' ' + p.ll).join('; '));
+console.log('errors', errors.length); process.exit(0);

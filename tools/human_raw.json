@@ -1,1 +1,1209 @@
-{"pop": [{"name": "Uttar Pradesh", "pop2011": 199812341, "rural": 155317278, "urban": 44495063, "area_km2": 240928, "density": 828, "sex_ratio": 912}, {"name": "Bihar", "pop2011": 104099452, "rural": 92341436, "urban": 11758016, "area_km2": 94163, "density": 1102, "sex_ratio": 918}, {"name": "Maharashtra", "pop2011": 112374333, "rural": 61556074, "urban": 50818259, "area_km2": 307713, "density": 365, "sex_ratio": 929}, {"name": "West Bengal", "pop2011": 91276115, "rural": 62183113, "urban": 29093002, "area_km2": 88752, "density": 1029, "sex_ratio": 953}, {"name": "Madhya Pradesh", "pop2011": 72626809, "rural": 52557404, "urban": 20069405, "area_km2": 308252, "density": 236, "sex_ratio": 931}, {"name": "Rajasthan", "pop2011": 68548437, "rural": 51500352, "urban": 17048085, "area_km2": 342239, "density": 201, "sex_ratio": 928}, {"name": "Tamil Nadu", "pop2011": 72147030, "rural": 37229590, "urban": 34917440, "area_km2": 130060, "density": 555, "sex_ratio": 996}, {"name": "Gujarat", "pop2011": 60439692, "rural": 34694609, "urban": 25745083, "area_km2": 196244, "density": 308, "sex_ratio": 919}, {"name": "Karnataka", "pop2011": 61095297, "rural": 37469335, "urban": 23625962, "area_km2": 191791, "density": 319, "sex_ratio": 973}, {"name": "Andhra Pradesh", "pop2011": 49577103, "rural": 34966693, "urban": 14610410, "area_km2": 162970, "density": 303, "sex_ratio": 993}, {"name": "Odisha", "pop2011": 41974219, "rural": 34970562, "urban": 7003656, "area_km2": 155707, "density": 269, "sex_ratio": 978}, {"name": "Telangana", "pop2011": 35003674, "rural": 21395009, "urban": 13608665, "area_km2": 112077, "density": 312, "sex_ratio": 988}, {"name": "Kerala", "pop2011": 33406061, "rural": 17471135, "urban": 15934926, "area_km2": 38852, "density": 859, "sex_ratio": 1084}, {"name": "Jharkhand", "pop2011": 32988134, "rural": 25055073, "urban": 7933061, "area_km2": 79716, "density": 414, "sex_ratio": 948}, {"name": "Assam", "pop2011": 31205576, "rural": 26807034, "urban": 4398542, "area_km2": 78438, "density": 398, "sex_ratio": 958}, {"name": "Punjab", "pop2011": 27743338, "rural": 17344192, "urban": 10399146, "area_km2": 50362, "density": 551, "sex_ratio": 895}, {"name": "Chhattisgarh", "pop2011": 25545198, "rural": 19607961, "urban": 5937237, "area_km2": 135192, "density": 189, "sex_ratio": 991}, {"name": "Haryana", "pop2011": 25351462, "rural": 16509359, "urban": 8842103, "area_km2": 44212, "density": 573, "sex_ratio": 879}, {"name": "Delhi", "pop2011": 16787941, "rural": 419042, "urban": 16368899, "area_km2": 1483, "density": 11297, "sex_ratio": 868}, {"name": "Jammu and Kashmir", "pop2011": 12267032, "rural": 9064220, "urban": 3202812, "area_km2": 55538, "density": 297, "sex_ratio": 890}, {"name": "Uttarakhand", "pop2011": 10086292, "rural": 7036954, "urban": 3049338, "area_km2": 53483, "density": 189, "sex_ratio": 963}, {"name": "Himachal Pradesh", "pop2011": 6864602, "rural": 6176050, "urban": 688552, "area_km2": 55673, "density": 123, "sex_ratio": 972}, {"name": "Tripura", "pop2011": 3673917, "rural": 2712464, "urban": 961453, "area_km2": 10486, "density": 350, "sex_ratio": 960}, {"name": "Meghalaya", "pop2011": 2966889, "rural": 2371439, "urban": 595450, "area_km2": 22429, "density": 132, "sex_ratio": 989}, {"name": "Manipur", "pop2011": 2570390, "rural": 1793875, "urban": 776515, "area_km2": 22327, "density": 122, "sex_ratio": 992}, {"name": "Nagaland", "pop2011": 1978502, "rural": 1407536, "urban": 570966, "area_km2": 16579, "density": 119, "sex_ratio": 931}, {"name": "Goa", "pop2011": 1458545, "rural": 551731, "urban": 906814, "area_km2": 3702, "density": 394, "sex_ratio": 973}, {"name": "Arunachal Pradesh", "pop2011": 1383727, "rural": 1066358, "urban": 317369, "area_km2": 83743, "density": 17, "sex_ratio": 938}, {"name": "Puducherry", "pop2011": 1247953, "rural": 395200, "urban": 852753, "area_km2": 490, "density": 2598, "sex_ratio": 1037}, {"name": "Mizoram", "pop2011": 1097206, "rural": 525435, "urban": 571771, "area_km2": 21081, "density": 52, "sex_ratio": 976}, {"name": "Chandigarh", "pop2011": 1055450, "rural": 28991, "urban": 1026459, "area_km2": 114, "density": 9252, "sex_ratio": 818}, {"name": "Sikkim", "pop2011": 610577, "rural": 456999, "urban": 153578, "area_km2": 7096, "density": 86, "sex_ratio": 890}, {"name": "Dadra and Nagar Haveli and Daman and Diu", "pop2011": 585764, "rural": 243510, "urban": 342254, "area_km2": 603, "density": 970, "sex_ratio": 711}, {"name": "Andaman and Nicobar Islands", "pop2011": 380581, "rural": 237093, "urban": 143488, "area_km2": 8249, "density": 46, "sex_ratio": 876}, {"name": "Ladakh", "pop2011": 274000, "rural": 43840, "urban": 230160, "area_km2": 166698, "density": 2.8, "sex_ratio": 853}, {"name": "Lakshadweep", "pop2011": 64473, "rural": 14141, "urban": 50332, "area_km2": 32, "density": 2013, "sex_ratio": 946}], "lit": [{"name": "Andaman and Nicobar Islands", "total": 86.6}, {"name": "Andhra Pradesh", "total": 67}, {"name": "Arunachal Pradesh", "total": 65.4}, {"name": "Assam", "total": 72.2}, {"name": "Bihar", "total": 61.8}, {"name": "Chandigarh", "total": 86}, {"name": "Chhattisgarh", "total": 70.3}, {"name": "Delhi", "total": 86.2}, {"name": "Goa", "total": 88.7}, {"name": "Gujarat", "total": 78}, {"name": "Haryana", "total": 75.6}, {"name": "Himachal Pradesh", "total": 82.8}, {"name": "Jammu and Kashmir", "total": 67.2}, {"name": "Jharkhand", "total": 66.4}, {"name": "Karnataka", "total": 75.4}, {"name": "Kerala", "total": 94}, {"name": "Lakshadweep", "total": 91.8}, {"name": "Madhya Pradesh", "total": 69.3}, {"name": "Maharashtra", "total": 82.3}, {"name": "Manipur", "total": 76.9}, {"name": "Meghalaya", "total": 74.4}, {"name": "Mizoram", "total": 91.3}, {"name": "Nagaland", "total": 79.6}, {"name": "Odisha", "total": 72.9}, {"name": "Puducherry", "total": 85.8}, {"name": "Punjab", "total": 75.8}, {"name": "Rajasthan", "total": 66.1}, {"name": "Sikkim", "total": 81.4}, {"name": "Tamil Nadu", "total": 80.1}, {"name": "Tripura", "total": 87.2}, {"name": "Uttar Pradesh", "total": 67.7}, {"name": "Uttarakhand", "total": 78.8}, {"name": "West Bengal", "total": 76.3}], "har": [{"district": "Ambala", "hq": "Ambala", "formed": "1966", "area_km2": 1574, "pop2011": 1136784}, {"district": "Kurukshetra", "hq": "Kurukshetra", "formed": "1973", "area_km2": 1530, "pop2011": 964231}, {"district": "Panchkula", "hq": "Panchkula", "formed": "1995", "area_km2": 898, "pop2011": 558890}, {"district": "Yamunanagar", "hq": "Yamunanagar", "formed": "1989", "area_km2": 1768, "pop2011": 1214162}, {"district": "Faridabad", "hq": "Faridabad", "formed": "1979", "area_km2": 742, "pop2011": 1798954}, {"district": "Nuh", "hq": "Nuh", "formed": "2005", "area_km2": 1874, "pop2011": 1089406}, {"district": "Palwal", "hq": "Palwal", "formed": "2008", "area_km2": 1359, "pop2011": 1040493}, {"district": "Gurugram", "hq": "Gurugram", "formed": "1966", "area_km2": 1253, "pop2011": 1514085}, {"district": "Mahendragarh", "hq": "Narnaul", "formed": "1966", "area_km2": 1859, "pop2011": 921680}, {"district": "Rewari", "hq": "Rewari", "formed": "1989", "area_km2": 1582, "pop2011": 896129}, {"district": "Hisar", "hq": "Hisar", "formed": "1966", "area_km2": 2633, "pop2011": 1112815}, {"district": "Fatehabad", "hq": "Fatehabad", "formed": "1997", "area_km2": 2538, "pop2011": 941522}, {"district": "Jind", "hq": "Jind", "formed": "1966", "area_km2": 2702, "pop2011": 1332042}, {"district": "Sirsa", "hq": "Sirsa", "formed": "1975", "area_km2": 4277, "pop2011": 1295114}, {"district": "Karnal", "hq": "Karnal", "formed": "1966", "area_km2": 2520, "pop2011": 1506323}, {"district": "Kaithal", "hq": "Kaithal", "formed": "1989", "area_km2": 2317, "pop2011": 1072861}, {"district": "Panipat", "hq": "Panipat", "formed": "1989", "area_km2": 1268, "pop2011": 1202811}, {"district": "Rohtak", "hq": "Rohtak", "formed": "1966", "area_km2": 1745, "pop2011": 1058683}, {"district": "Bhiwani", "hq": "Bhiwani", "formed": "1972", "area_km2": 3432, "pop2011": 1126833}, {"district": "Charkhi Dadri", "hq": "Charkhi Dadri", "formed": "2016", "area_km2": 1370, "pop2011": 502276}, {"district": "Jhajjar", "hq": "Jhajjar", "formed": "1997", "area_km2": 1834, "pop2011": 956907}, {"district": "Sonipat", "hq": "Sonipat", "formed": "1972", "area_km2": 2122, "pop2011": 1480080}, {"district": "Hansi", "hq": "Hansi", "formed": "2025", "area_km2": 1350}], "hq": {"Panchkula": [30.691, 76.861], "Ambala": [30.378, 76.777], "Yamunanagar": [30.129, 77.268], "Kurukshetra": [29.969, 76.878], "Karnal": [29.686, 76.99], "Panipat": [29.391, 76.969], "Sonipat": [28.993, 77.016], "Kaithal": [29.801, 76.399], "Jind": [29.316, 76.316], "Rohtak": [28.895, 76.607], "Hisar": [29.149, 75.721], "Sirsa": [29.534, 75.029], "Fatehabad": [29.515, 75.455], "Bhiwani": [28.793, 76.139], "Rewari": [28.197, 76.619], "Narnaul": [28.044, 76.108], "Gurugram": [28.459, 77.027], "Faridabad": [28.408, 77.318], "Jhajjar": [28.606, 76.656], "Palwal": [28.143, 77.329], "Charkhi Dadri": [28.59, 76.27], "Hansi": [29.1, 75.97]}, "ua": [{"rank": 1, "name": "Mumbai", "state": "Maharashtra", "pop2011": 18394912}, {"rank": 2, "name": "Delhi", "state": "Delhi", "pop2011": 16349831}, {"rank": 3, "name": "Kolkata", "state": "West Bengal", "pop2011": 14057991}, {"rank": 4, "name": "Chennai", "state": "Tamil Nadu", "pop2011": 8653521}, {"rank": 5, "name": "Bengaluru", "state": "Karnataka", "pop2011": 8520435}, {"rank": 6, "name": "Hyderabad", "state": "Telangana", "pop2011": 7677018}, {"rank": 7, "name": "Ahmedabad", "state": "Gujarat", "pop2011": 6357693}, {"rank": 8, "name": "Pune", "state": "Maharashtra", "pop2011": 5057709}, {"rank": 9, "name": "Surat", "state": "Gujarat", "pop2011": 4591246}, {"rank": 10, "name": "Jaipur", "state": "Rajasthan", "pop2011": 3046163}, {"rank": 11, "name": "Kanpur", "state": "Uttar Pradesh", "pop2011": 2920496}, {"rank": 12, "name": "Lucknow", "state": "Uttar Pradesh", "pop2011": 2902920}, {"rank": 13, "name": "Nagpur", "state": "Maharashtra", "pop2011": 2497870}, {"rank": 14, "name": "Ghaziabad", "state": "Uttar Pradesh", "pop2011": 2375820}, {"rank": 15, "name": "Indore", "state": "Madhya Pradesh", "pop2011": 2170295}, {"rank": 16, "name": "Coimbatore", "state": "Tamil Nadu", "pop2011": 2136916}, {"rank": 17, "name": "Kochi", "state": "Kerala", "pop2011": 2119724}, {"rank": 18, "name": "Patna", "state": "Bihar", "pop2011": 2049156}, {"rank": 19, "name": "Kozhikode", "state": "Kerala", "pop2011": 2028399}, {"rank": 20, "name": "Bhopal", "state": "Madhya Pradesh", "pop2011": 1886100}, {"rank": 21, "name": "Thrissur", "state": "Kerala", "pop2011": 1861269}, {"rank": 22, "name": "Vadodara", "state": "Gujarat", "pop2011": 1822221}, {"rank": 23, "name": "Agra", "state": "Uttar Pradesh", "pop2011": 1760285}, {"rank": 24, "name": "Visakhapatnam", "state": "Andhra Pradesh", "pop2011": 1728128}, {"rank": 25, "name": "Malappuram", "state": "Kerala", "pop2011": 1699060}, {"rank": 26, "name": "Thiruvananthapuram", "state": "Kerala", "pop2011": 1679754}, {"rank": 27, "name": "Kannur", "state": "Kerala", "pop2011": 1640986}, {"rank": 28, "name": "Ludhiana", "state": "Punjab", "pop2011": 1618879}, {"rank": 29, "name": "Nashik", "state": "Maharashtra", "pop2011": 1561809}, {"rank": 30, "name": "Vijayawada", "state": "Andhra Pradesh", "pop2011": 1476931}, {"rank": 31, "name": "Madurai", "state": "Tamil Nadu", "pop2011": 1465625}, {"rank": 32, "name": "Varanasi", "state": "Uttar Pradesh", "pop2011": 1432280}, {"rank": 33, "name": "Meerut", "state": "Uttar Pradesh", "pop2011": 1420902}, {"rank": 34, "name": "Faridabad", "state": "Haryana", "pop2011": 1414050}, {"rank": 35, "name": "Rajkot", "state": "Gujarat", "pop2011": 1390640}, {"rank": 36, "name": "Jamshedpur", "state": "Jharkhand", "pop2011": 1339438}, {"rank": 37, "name": "Jabalpur", "state": "Madhya Pradesh", "pop2011": 1268848}, {"rank": 38, "name": "Srinagar", "state": "Jammu and Kashmir", "pop2011": 1264202}, {"rank": 39, "name": "Asansol", "state": "West Bengal", "pop2011": 1243414}, {"rank": 40, "name": "Vasai-Virar", "state": "Maharashtra", "pop2011": 1222390}, {"rank": 41, "name": "Allahabad", "state": "Uttar Pradesh", "pop2011": 1212395}, {"rank": 42, "name": "Dhanbad", "state": "Jharkhand", "pop2011": 1196214}, {"rank": 43, "name": "Aurangabad", "state": "Maharashtra", "pop2011": 1193167}, {"rank": 44, "name": "Amritsar", "state": "Punjab", "pop2011": 1183549}, {"rank": 45, "name": "Jodhpur", "state": "Rajasthan", "pop2011": 1138300}, {"rank": 46, "name": "Ranchi", "state": "Jharkhand", "pop2011": 1126720}, {"rank": 47, "name": "Raipur", "state": "Chhattisgarh", "pop2011": 1123558}, {"rank": 48, "name": "Kollam", "state": "Kerala", "pop2011": 1110668}, {"rank": 49, "name": "Gwalior", "state": "Madhya Pradesh", "pop2011": 1102884}, {"rank": 50, "name": "Durg-Bhilainagar", "state": "Chhattisgarh", "pop2011": 1064222}, {"rank": 51, "name": "Tiruchirappalli", "state": "Tamil Nadu", "pop2011": 1022518}, {"rank": 52, "name": "Kota", "state": "Rajasthan", "pop2011": 1001694}], "rly": [{"zone": "Northern Railway", "code": "NR", "hq": "Delhi", "founded": "1952"}, {"zone": "North Eastern Railway", "code": "NER", "hq": "Gorakhpur", "founded": "1952"}, {"zone": "Northeast Frontier Railway", "code": "NFR", "hq": "Guwahati", "founded": "1958"}, {"zone": "Eastern Railway", "code": "ER", "hq": "Kolkata", "founded": "1952"}, {"zone": "South Eastern Railway", "code": "SER", "hq": "Kolkata", "founded": "1955"}, {"zone": "South Central Railway", "code": "SCR", "hq": "Secunderabad", "founded": "1965"}, {"zone": "Southern Railway", "code": "SR", "hq": "Chennai", "founded": "1950"}, {"zone": "Central Railway", "code": "CR", "hq": "Mumbai (CSMT)", "founded": "1951"}, {"zone": "Western Railway", "code": "WR", "hq": "Mumbai (Churchgate)", "founded": "1951"}, {"zone": "North Western Railway", "code": "NWR", "hq": "Jaipur", "founded": "2002"}, {"zone": "South Western Railway", "code": "SWR", "hq": "Hubballi", "founded": "2003"}, {"zone": "West Central Railway", "code": "WCR", "hq": "Jabalpur", "founded": "2003"}, {"zone": "North Central Railway", "code": "NCR", "hq": "Prayagraj", "founded": "2003"}, {"zone": "South East Central Railway", "code": "SECR", "hq": "Bilaspur", "founded": "2003"}, {"zone": "East Coast Railway", "code": "ECoR", "hq": "Bhubaneswar", "founded": "2003"}, {"zone": "East Central Railway", "code": "ECR", "hq": "Hajipur", "founded": "2002"}, {"zone": "Konkan Railway", "code": "KR", "hq": "Navi Mumbai", "founded": "1990"}, {"zone": "South Coast Railway", "code": "SCoR", "hq": "Visakhapatnam", "founded": "2026"}, {"zone": "Metro Railway Kolkata", "code": "KMRC", "hq": "Kolkata", "founded": "1984"}], "extra_ll": {"Thrissur": [10.528, 76.214], "Kannur": [11.875, 75.37], "Malappuram": [11.051, 76.071], "Vasai-Virar": [19.47, 72.8], "Secunderabad": [17.44, 78.498], "Hajipur": [25.693, 85.208]}}
+{
+ "pop": [
+  {
+   "name": "Uttar Pradesh",
+   "pop2011": 199812341,
+   "rural": 155317278,
+   "urban": 44495063,
+   "area_km2": 240928,
+   "density": 828,
+   "sex_ratio": 912
+  },
+  {
+   "name": "Bihar",
+   "pop2011": 104099452,
+   "rural": 92341436,
+   "urban": 11758016,
+   "area_km2": 94163,
+   "density": 1102,
+   "sex_ratio": 918
+  },
+  {
+   "name": "Maharashtra",
+   "pop2011": 112374333,
+   "rural": 61556074,
+   "urban": 50818259,
+   "area_km2": 307713,
+   "density": 365,
+   "sex_ratio": 929
+  },
+  {
+   "name": "West Bengal",
+   "pop2011": 91276115,
+   "rural": 62183113,
+   "urban": 29093002,
+   "area_km2": 88752,
+   "density": 1029,
+   "sex_ratio": 953
+  },
+  {
+   "name": "Madhya Pradesh",
+   "pop2011": 72626809,
+   "rural": 52557404,
+   "urban": 20069405,
+   "area_km2": 308252,
+   "density": 236,
+   "sex_ratio": 931
+  },
+  {
+   "name": "Rajasthan",
+   "pop2011": 68548437,
+   "rural": 51500352,
+   "urban": 17048085,
+   "area_km2": 342239,
+   "density": 201,
+   "sex_ratio": 928
+  },
+  {
+   "name": "Tamil Nadu",
+   "pop2011": 72147030,
+   "rural": 37229590,
+   "urban": 34917440,
+   "area_km2": 130060,
+   "density": 555,
+   "sex_ratio": 996
+  },
+  {
+   "name": "Gujarat",
+   "pop2011": 60439692,
+   "rural": 34694609,
+   "urban": 25745083,
+   "area_km2": 196244,
+   "density": 308,
+   "sex_ratio": 919
+  },
+  {
+   "name": "Karnataka",
+   "pop2011": 61095297,
+   "rural": 37469335,
+   "urban": 23625962,
+   "area_km2": 191791,
+   "density": 319,
+   "sex_ratio": 973
+  },
+  {
+   "name": "Andhra Pradesh",
+   "pop2011": 49577103,
+   "rural": 34966693,
+   "urban": 14610410,
+   "area_km2": 162970,
+   "density": 303,
+   "sex_ratio": 993
+  },
+  {
+   "name": "Odisha",
+   "pop2011": 41974219,
+   "rural": 34970562,
+   "urban": 7003656,
+   "area_km2": 155707,
+   "density": 269,
+   "sex_ratio": 978
+  },
+  {
+   "name": "Telangana",
+   "pop2011": 35003674,
+   "rural": 21395009,
+   "urban": 13608665,
+   "area_km2": 112077,
+   "density": 312,
+   "sex_ratio": 988
+  },
+  {
+   "name": "Kerala",
+   "pop2011": 33406061,
+   "rural": 17471135,
+   "urban": 15934926,
+   "area_km2": 38852,
+   "density": 859,
+   "sex_ratio": 1084
+  },
+  {
+   "name": "Jharkhand",
+   "pop2011": 32988134,
+   "rural": 25055073,
+   "urban": 7933061,
+   "area_km2": 79716,
+   "density": 414,
+   "sex_ratio": 948
+  },
+  {
+   "name": "Assam",
+   "pop2011": 31205576,
+   "rural": 26807034,
+   "urban": 4398542,
+   "area_km2": 78438,
+   "density": 398,
+   "sex_ratio": 958
+  },
+  {
+   "name": "Punjab",
+   "pop2011": 27743338,
+   "rural": 17344192,
+   "urban": 10399146,
+   "area_km2": 50362,
+   "density": 551,
+   "sex_ratio": 895
+  },
+  {
+   "name": "Chhattisgarh",
+   "pop2011": 25545198,
+   "rural": 19607961,
+   "urban": 5937237,
+   "area_km2": 135192,
+   "density": 189,
+   "sex_ratio": 991
+  },
+  {
+   "name": "Haryana",
+   "pop2011": 25351462,
+   "rural": 16509359,
+   "urban": 8842103,
+   "area_km2": 44212,
+   "density": 573,
+   "sex_ratio": 879
+  },
+  {
+   "name": "Delhi",
+   "pop2011": 16787941,
+   "rural": 419042,
+   "urban": 16368899,
+   "area_km2": 1483,
+   "density": 11297,
+   "sex_ratio": 868
+  },
+  {
+   "name": "Jammu and Kashmir",
+   "pop2011": 12267032,
+   "rural": 9064220,
+   "urban": 3202812,
+   "area_km2": 55538,
+   "density": 297,
+   "sex_ratio": 890
+  },
+  {
+   "name": "Uttarakhand",
+   "pop2011": 10086292,
+   "rural": 7036954,
+   "urban": 3049338,
+   "area_km2": 53483,
+   "density": 189,
+   "sex_ratio": 963
+  },
+  {
+   "name": "Himachal Pradesh",
+   "pop2011": 6864602,
+   "rural": 6176050,
+   "urban": 688552,
+   "area_km2": 55673,
+   "density": 123,
+   "sex_ratio": 972
+  },
+  {
+   "name": "Tripura",
+   "pop2011": 3673917,
+   "rural": 2712464,
+   "urban": 961453,
+   "area_km2": 10486,
+   "density": 350,
+   "sex_ratio": 960
+  },
+  {
+   "name": "Meghalaya",
+   "pop2011": 2966889,
+   "rural": 2371439,
+   "urban": 595450,
+   "area_km2": 22429,
+   "density": 132,
+   "sex_ratio": 989
+  },
+  {
+   "name": "Manipur",
+   "pop2011": 2570390,
+   "rural": 1793875,
+   "urban": 776515,
+   "area_km2": 22327,
+   "density": 122,
+   "sex_ratio": 992
+  },
+  {
+   "name": "Nagaland",
+   "pop2011": 1978502,
+   "rural": 1407536,
+   "urban": 570966,
+   "area_km2": 16579,
+   "density": 119,
+   "sex_ratio": 931
+  },
+  {
+   "name": "Goa",
+   "pop2011": 1458545,
+   "rural": 551731,
+   "urban": 906814,
+   "area_km2": 3702,
+   "density": 394,
+   "sex_ratio": 973
+  },
+  {
+   "name": "Arunachal Pradesh",
+   "pop2011": 1383727,
+   "rural": 1066358,
+   "urban": 317369,
+   "area_km2": 83743,
+   "density": 17,
+   "sex_ratio": 938
+  },
+  {
+   "name": "Puducherry",
+   "pop2011": 1247953,
+   "rural": 395200,
+   "urban": 852753,
+   "area_km2": 490,
+   "density": 2598,
+   "sex_ratio": 1037
+  },
+  {
+   "name": "Mizoram",
+   "pop2011": 1097206,
+   "rural": 525435,
+   "urban": 571771,
+   "area_km2": 21081,
+   "density": 52,
+   "sex_ratio": 976
+  },
+  {
+   "name": "Chandigarh",
+   "pop2011": 1055450,
+   "rural": 28991,
+   "urban": 1026459,
+   "area_km2": 114,
+   "density": 9252,
+   "sex_ratio": 818
+  },
+  {
+   "name": "Sikkim",
+   "pop2011": 610577,
+   "rural": 456999,
+   "urban": 153578,
+   "area_km2": 7096,
+   "density": 86,
+   "sex_ratio": 890
+  },
+  {
+   "name": "Dadra and Nagar Haveli and Daman and Diu",
+   "pop2011": 585764,
+   "rural": 243510,
+   "urban": 342254,
+   "area_km2": 603,
+   "density": 970,
+   "sex_ratio": 711
+  },
+  {
+   "name": "Andaman and Nicobar Islands",
+   "pop2011": 380581,
+   "rural": 237093,
+   "urban": 143488,
+   "area_km2": 8249,
+   "density": 46,
+   "sex_ratio": 876
+  },
+  {
+   "name": "Ladakh",
+   "pop2011": 274000,
+   "rural": 43840,
+   "urban": 230160,
+   "area_km2": 166698,
+   "density": 2.8,
+   "sex_ratio": 853
+  },
+  {
+   "name": "Lakshadweep",
+   "pop2011": 64473,
+   "rural": 14141,
+   "urban": 50332,
+   "area_km2": 32,
+   "density": 2013,
+   "sex_ratio": 946
+  }
+ ],
+ "lit": [
+  {
+   "name": "Andaman and Nicobar Islands",
+   "total": 86.6
+  },
+  {
+   "name": "Andhra Pradesh",
+   "total": 67
+  },
+  {
+   "name": "Arunachal Pradesh",
+   "total": 65.4
+  },
+  {
+   "name": "Assam",
+   "total": 72.2
+  },
+  {
+   "name": "Bihar",
+   "total": 61.8
+  },
+  {
+   "name": "Chandigarh",
+   "total": 86
+  },
+  {
+   "name": "Chhattisgarh",
+   "total": 70.3
+  },
+  {
+   "name": "Delhi",
+   "total": 86.2
+  },
+  {
+   "name": "Goa",
+   "total": 88.7
+  },
+  {
+   "name": "Gujarat",
+   "total": 78
+  },
+  {
+   "name": "Haryana",
+   "total": 75.6
+  },
+  {
+   "name": "Himachal Pradesh",
+   "total": 82.8
+  },
+  {
+   "name": "Jammu and Kashmir",
+   "total": 67.2
+  },
+  {
+   "name": "Jharkhand",
+   "total": 66.4
+  },
+  {
+   "name": "Karnataka",
+   "total": 75.4
+  },
+  {
+   "name": "Kerala",
+   "total": 94
+  },
+  {
+   "name": "Lakshadweep",
+   "total": 91.8
+  },
+  {
+   "name": "Madhya Pradesh",
+   "total": 69.3
+  },
+  {
+   "name": "Maharashtra",
+   "total": 82.3
+  },
+  {
+   "name": "Manipur",
+   "total": 76.9
+  },
+  {
+   "name": "Meghalaya",
+   "total": 74.4
+  },
+  {
+   "name": "Mizoram",
+   "total": 91.3
+  },
+  {
+   "name": "Nagaland",
+   "total": 79.6
+  },
+  {
+   "name": "Odisha",
+   "total": 72.9
+  },
+  {
+   "name": "Puducherry",
+   "total": 85.8
+  },
+  {
+   "name": "Punjab",
+   "total": 75.8
+  },
+  {
+   "name": "Rajasthan",
+   "total": 66.1
+  },
+  {
+   "name": "Sikkim",
+   "total": 81.4
+  },
+  {
+   "name": "Tamil Nadu",
+   "total": 80.1
+  },
+  {
+   "name": "Tripura",
+   "total": 87.2
+  },
+  {
+   "name": "Uttar Pradesh",
+   "total": 67.7
+  },
+  {
+   "name": "Uttarakhand",
+   "total": 78.8
+  },
+  {
+   "name": "West Bengal",
+   "total": 76.3
+  }
+ ],
+ "har": [
+  {
+   "district": "Ambala",
+   "hq": "Ambala",
+   "formed": "1966",
+   "area_km2": 1574,
+   "pop2011": 1136784,
+   "division": "Ambala"
+  },
+  {
+   "district": "Kurukshetra",
+   "hq": "Kurukshetra",
+   "formed": "1973",
+   "area_km2": 1530,
+   "pop2011": 964231,
+   "division": "Ambala"
+  },
+  {
+   "district": "Panchkula",
+   "hq": "Panchkula",
+   "formed": "1995",
+   "area_km2": 898,
+   "pop2011": 558890,
+   "division": "Ambala"
+  },
+  {
+   "district": "Yamunanagar",
+   "hq": "Yamunanagar",
+   "formed": "1989",
+   "area_km2": 1768,
+   "pop2011": 1214162,
+   "division": "Ambala"
+  },
+  {
+   "district": "Faridabad",
+   "hq": "Faridabad",
+   "formed": "1979",
+   "area_km2": 742,
+   "pop2011": 1798954,
+   "division": "Faridabad"
+  },
+  {
+   "district": "Nuh",
+   "hq": "Nuh",
+   "formed": "2005",
+   "area_km2": 1874,
+   "pop2011": 1089406,
+   "division": "Faridabad"
+  },
+  {
+   "district": "Palwal",
+   "hq": "Palwal",
+   "formed": "2008",
+   "area_km2": 1359,
+   "pop2011": 1040493,
+   "division": "Faridabad"
+  },
+  {
+   "district": "Gurugram",
+   "hq": "Gurugram",
+   "formed": "1966",
+   "area_km2": 1253,
+   "pop2011": 1514085,
+   "division": "Gurugram"
+  },
+  {
+   "district": "Mahendragarh",
+   "hq": "Narnaul",
+   "formed": "1966",
+   "area_km2": 1859,
+   "pop2011": 921680,
+   "division": "Gurugram"
+  },
+  {
+   "district": "Rewari",
+   "hq": "Rewari",
+   "formed": "1989",
+   "area_km2": 1582,
+   "pop2011": 896129,
+   "division": "Gurugram"
+  },
+  {
+   "district": "Hisar",
+   "hq": "Hisar",
+   "formed": "1966",
+   "area_km2": 2633,
+   "pop2011": 1112815,
+   "division": "Hisar",
+   "popNote": "Figure from the Wikipedia list after Hansi was carved out; the 2011 Census figure for undivided Hisar was 1,743,931."
+  },
+  {
+   "district": "Fatehabad",
+   "hq": "Fatehabad",
+   "formed": "1997",
+   "area_km2": 2538,
+   "pop2011": 941522,
+   "division": "Hisar"
+  },
+  {
+   "district": "Jind",
+   "hq": "Jind",
+   "formed": "1966",
+   "area_km2": 2702,
+   "pop2011": 1332042,
+   "division": "Hisar"
+  },
+  {
+   "district": "Sirsa",
+   "hq": "Sirsa",
+   "formed": "1975",
+   "area_km2": 4277,
+   "pop2011": 1295114,
+   "division": "Hisar"
+  },
+  {
+   "district": "Karnal",
+   "hq": "Karnal",
+   "formed": "1966",
+   "area_km2": 2520,
+   "pop2011": 1506323,
+   "division": "Karnal"
+  },
+  {
+   "district": "Kaithal",
+   "hq": "Kaithal",
+   "formed": "1989",
+   "area_km2": 2317,
+   "pop2011": 1072861,
+   "division": "Karnal"
+  },
+  {
+   "district": "Panipat",
+   "hq": "Panipat",
+   "formed": "1989",
+   "area_km2": 1268,
+   "pop2011": 1202811,
+   "division": "Karnal"
+  },
+  {
+   "district": "Rohtak",
+   "hq": "Rohtak",
+   "formed": "1966",
+   "area_km2": 1745,
+   "pop2011": 1058683,
+   "division": "Rohtak"
+  },
+  {
+   "district": "Bhiwani",
+   "hq": "Bhiwani",
+   "formed": "1972",
+   "area_km2": 3432,
+   "pop2011": 1126833,
+   "division": "Rohtak"
+  },
+  {
+   "district": "Charkhi Dadri",
+   "hq": "Charkhi Dadri",
+   "formed": "2016",
+   "area_km2": 1370,
+   "pop2011": 502276,
+   "division": "Rohtak"
+  },
+  {
+   "district": "Jhajjar",
+   "hq": "Jhajjar",
+   "formed": "1997",
+   "area_km2": 1834,
+   "pop2011": 956907,
+   "division": "Rohtak"
+  },
+  {
+   "district": "Sonipat",
+   "hq": "Sonipat",
+   "formed": "1972",
+   "area_km2": 2122,
+   "pop2011": 1480080,
+   "division": "Rohtak"
+  },
+  {
+   "district": "Hansi",
+   "hq": "Hansi",
+   "formed": "2025",
+   "area_km2": 1350,
+   "division": "Hisar",
+   "pop2011": 540994,
+   "popNote": "Estimated population of the new district at formation (2011 Census basis), from the Wikipedia Hansi district article; the official figure is not yet published.",
+   "notified": "22 December 2025"
+  }
+ ],
+ "hq": {
+  "Panchkula": [
+   30.691,
+   76.861
+  ],
+  "Ambala": [
+   30.378,
+   76.777
+  ],
+  "Yamunanagar": [
+   30.129,
+   77.268
+  ],
+  "Kurukshetra": [
+   29.969,
+   76.878
+  ],
+  "Karnal": [
+   29.686,
+   76.99
+  ],
+  "Panipat": [
+   29.391,
+   76.969
+  ],
+  "Sonipat": [
+   28.993,
+   77.016
+  ],
+  "Kaithal": [
+   29.801,
+   76.399
+  ],
+  "Jind": [
+   29.316,
+   76.316
+  ],
+  "Rohtak": [
+   28.895,
+   76.607
+  ],
+  "Hisar": [
+   29.149,
+   75.721
+  ],
+  "Sirsa": [
+   29.534,
+   75.029
+  ],
+  "Fatehabad": [
+   29.515,
+   75.455
+  ],
+  "Bhiwani": [
+   28.793,
+   76.139
+  ],
+  "Rewari": [
+   28.197,
+   76.619
+  ],
+  "Narnaul": [
+   28.044,
+   76.108
+  ],
+  "Gurugram": [
+   28.459,
+   77.027
+  ],
+  "Faridabad": [
+   28.408,
+   77.318
+  ],
+  "Jhajjar": [
+   28.606,
+   76.656
+  ],
+  "Palwal": [
+   28.143,
+   77.329
+  ],
+  "Charkhi Dadri": [
+   28.59,
+   76.27
+  ],
+  "Hansi": [
+   29.1,
+   75.97
+  ],
+  "Nuh": [
+   28.12,
+   77.02
+  ]
+ },
+ "ua": [
+  {
+   "rank": 1,
+   "name": "Mumbai",
+   "state": "Maharashtra",
+   "pop2011": 18394912
+  },
+  {
+   "rank": 2,
+   "name": "Delhi",
+   "state": "Delhi",
+   "pop2011": 16349831
+  },
+  {
+   "rank": 3,
+   "name": "Kolkata",
+   "state": "West Bengal",
+   "pop2011": 14057991
+  },
+  {
+   "rank": 4,
+   "name": "Chennai",
+   "state": "Tamil Nadu",
+   "pop2011": 8653521
+  },
+  {
+   "rank": 5,
+   "name": "Bengaluru",
+   "state": "Karnataka",
+   "pop2011": 8520435
+  },
+  {
+   "rank": 6,
+   "name": "Hyderabad",
+   "state": "Telangana",
+   "pop2011": 7677018
+  },
+  {
+   "rank": 7,
+   "name": "Ahmedabad",
+   "state": "Gujarat",
+   "pop2011": 6357693
+  },
+  {
+   "rank": 8,
+   "name": "Pune",
+   "state": "Maharashtra",
+   "pop2011": 5057709
+  },
+  {
+   "rank": 9,
+   "name": "Surat",
+   "state": "Gujarat",
+   "pop2011": 4591246
+  },
+  {
+   "rank": 10,
+   "name": "Jaipur",
+   "state": "Rajasthan",
+   "pop2011": 3046163
+  },
+  {
+   "rank": 11,
+   "name": "Kanpur",
+   "state": "Uttar Pradesh",
+   "pop2011": 2920496
+  },
+  {
+   "rank": 12,
+   "name": "Lucknow",
+   "state": "Uttar Pradesh",
+   "pop2011": 2902920
+  },
+  {
+   "rank": 13,
+   "name": "Nagpur",
+   "state": "Maharashtra",
+   "pop2011": 2497870
+  },
+  {
+   "rank": 14,
+   "name": "Ghaziabad",
+   "state": "Uttar Pradesh",
+   "pop2011": 2375820
+  },
+  {
+   "rank": 15,
+   "name": "Indore",
+   "state": "Madhya Pradesh",
+   "pop2011": 2170295
+  },
+  {
+   "rank": 16,
+   "name": "Coimbatore",
+   "state": "Tamil Nadu",
+   "pop2011": 2136916
+  },
+  {
+   "rank": 17,
+   "name": "Kochi",
+   "state": "Kerala",
+   "pop2011": 2119724
+  },
+  {
+   "rank": 18,
+   "name": "Patna",
+   "state": "Bihar",
+   "pop2011": 2049156
+  },
+  {
+   "rank": 19,
+   "name": "Kozhikode",
+   "state": "Kerala",
+   "pop2011": 2028399
+  },
+  {
+   "rank": 20,
+   "name": "Bhopal",
+   "state": "Madhya Pradesh",
+   "pop2011": 1886100
+  },
+  {
+   "rank": 21,
+   "name": "Thrissur",
+   "state": "Kerala",
+   "pop2011": 1861269
+  },
+  {
+   "rank": 22,
+   "name": "Vadodara",
+   "state": "Gujarat",
+   "pop2011": 1822221
+  },
+  {
+   "rank": 23,
+   "name": "Agra",
+   "state": "Uttar Pradesh",
+   "pop2011": 1760285
+  },
+  {
+   "rank": 24,
+   "name": "Visakhapatnam",
+   "state": "Andhra Pradesh",
+   "pop2011": 1728128
+  },
+  {
+   "rank": 25,
+   "name": "Malappuram",
+   "state": "Kerala",
+   "pop2011": 1699060
+  },
+  {
+   "rank": 26,
+   "name": "Thiruvananthapuram",
+   "state": "Kerala",
+   "pop2011": 1679754
+  },
+  {
+   "rank": 27,
+   "name": "Kannur",
+   "state": "Kerala",
+   "pop2011": 1640986
+  },
+  {
+   "rank": 28,
+   "name": "Ludhiana",
+   "state": "Punjab",
+   "pop2011": 1618879
+  },
+  {
+   "rank": 29,
+   "name": "Nashik",
+   "state": "Maharashtra",
+   "pop2011": 1561809
+  },
+  {
+   "rank": 30,
+   "name": "Vijayawada",
+   "state": "Andhra Pradesh",
+   "pop2011": 1476931
+  },
+  {
+   "rank": 31,
+   "name": "Madurai",
+   "state": "Tamil Nadu",
+   "pop2011": 1465625
+  },
+  {
+   "rank": 32,
+   "name": "Varanasi",
+   "state": "Uttar Pradesh",
+   "pop2011": 1432280
+  },
+  {
+   "rank": 33,
+   "name": "Meerut",
+   "state": "Uttar Pradesh",
+   "pop2011": 1420902
+  },
+  {
+   "rank": 34,
+   "name": "Faridabad",
+   "state": "Haryana",
+   "pop2011": 1414050
+  },
+  {
+   "rank": 35,
+   "name": "Rajkot",
+   "state": "Gujarat",
+   "pop2011": 1390640
+  },
+  {
+   "rank": 36,
+   "name": "Jamshedpur",
+   "state": "Jharkhand",
+   "pop2011": 1339438
+  },
+  {
+   "rank": 37,
+   "name": "Jabalpur",
+   "state": "Madhya Pradesh",
+   "pop2011": 1268848
+  },
+  {
+   "rank": 38,
+   "name": "Srinagar",
+   "state": "Jammu and Kashmir",
+   "pop2011": 1264202
+  },
+  {
+   "rank": 39,
+   "name": "Asansol",
+   "state": "West Bengal",
+   "pop2011": 1243414
+  },
+  {
+   "rank": 40,
+   "name": "Vasai-Virar",
+   "state": "Maharashtra",
+   "pop2011": 1222390
+  },
+  {
+   "rank": 41,
+   "name": "Allahabad",
+   "state": "Uttar Pradesh",
+   "pop2011": 1212395
+  },
+  {
+   "rank": 42,
+   "name": "Dhanbad",
+   "state": "Jharkhand",
+   "pop2011": 1196214
+  },
+  {
+   "rank": 43,
+   "name": "Aurangabad",
+   "state": "Maharashtra",
+   "pop2011": 1193167
+  },
+  {
+   "rank": 44,
+   "name": "Amritsar",
+   "state": "Punjab",
+   "pop2011": 1183549
+  },
+  {
+   "rank": 45,
+   "name": "Jodhpur",
+   "state": "Rajasthan",
+   "pop2011": 1138300
+  },
+  {
+   "rank": 46,
+   "name": "Ranchi",
+   "state": "Jharkhand",
+   "pop2011": 1126720
+  },
+  {
+   "rank": 47,
+   "name": "Raipur",
+   "state": "Chhattisgarh",
+   "pop2011": 1123558
+  },
+  {
+   "rank": 48,
+   "name": "Kollam",
+   "state": "Kerala",
+   "pop2011": 1110668
+  },
+  {
+   "rank": 49,
+   "name": "Gwalior",
+   "state": "Madhya Pradesh",
+   "pop2011": 1102884
+  },
+  {
+   "rank": 50,
+   "name": "Durg-Bhilainagar",
+   "state": "Chhattisgarh",
+   "pop2011": 1064222
+  },
+  {
+   "rank": 51,
+   "name": "Tiruchirappalli",
+   "state": "Tamil Nadu",
+   "pop2011": 1022518
+  },
+  {
+   "rank": 52,
+   "name": "Kota",
+   "state": "Rajasthan",
+   "pop2011": 1001694
+  }
+ ],
+ "rly": [
+  {
+   "zone": "Northern Railway",
+   "code": "NR",
+   "hq": "Delhi",
+   "founded": "1952"
+  },
+  {
+   "zone": "North Eastern Railway",
+   "code": "NER",
+   "hq": "Gorakhpur",
+   "founded": "1952"
+  },
+  {
+   "zone": "Northeast Frontier Railway",
+   "code": "NFR",
+   "hq": "Guwahati",
+   "founded": "1958"
+  },
+  {
+   "zone": "Eastern Railway",
+   "code": "ER",
+   "hq": "Kolkata",
+   "founded": "1952"
+  },
+  {
+   "zone": "South Eastern Railway",
+   "code": "SER",
+   "hq": "Kolkata",
+   "founded": "1955"
+  },
+  {
+   "zone": "South Central Railway",
+   "code": "SCR",
+   "hq": "Secunderabad",
+   "founded": "1965"
+  },
+  {
+   "zone": "Southern Railway",
+   "code": "SR",
+   "hq": "Chennai",
+   "founded": "1950"
+  },
+  {
+   "zone": "Central Railway",
+   "code": "CR",
+   "hq": "Mumbai (CSMT)",
+   "founded": "1951"
+  },
+  {
+   "zone": "Western Railway",
+   "code": "WR",
+   "hq": "Mumbai (Churchgate)",
+   "founded": "1951"
+  },
+  {
+   "zone": "North Western Railway",
+   "code": "NWR",
+   "hq": "Jaipur",
+   "founded": "2002"
+  },
+  {
+   "zone": "South Western Railway",
+   "code": "SWR",
+   "hq": "Hubballi",
+   "founded": "2003"
+  },
+  {
+   "zone": "West Central Railway",
+   "code": "WCR",
+   "hq": "Jabalpur",
+   "founded": "2003"
+  },
+  {
+   "zone": "North Central Railway",
+   "code": "NCR",
+   "hq": "Prayagraj",
+   "founded": "2003"
+  },
+  {
+   "zone": "South East Central Railway",
+   "code": "SECR",
+   "hq": "Bilaspur",
+   "founded": "2003"
+  },
+  {
+   "zone": "East Coast Railway",
+   "code": "ECoR",
+   "hq": "Bhubaneswar",
+   "founded": "2003"
+  },
+  {
+   "zone": "East Central Railway",
+   "code": "ECR",
+   "hq": "Hajipur",
+   "founded": "2002"
+  },
+  {
+   "zone": "Konkan Railway",
+   "code": "KR",
+   "hq": "Navi Mumbai",
+   "founded": "1990"
+  },
+  {
+   "zone": "South Coast Railway",
+   "code": "SCoR",
+   "hq": "Visakhapatnam",
+   "founded": "2026"
+  },
+  {
+   "zone": "Metro Railway Kolkata",
+   "code": "KMRC",
+   "hq": "Kolkata",
+   "founded": "1984"
+  }
+ ],
+ "extra_ll": {
+  "Thrissur": [
+   10.528,
+   76.214
+  ],
+  "Kannur": [
+   11.875,
+   75.37
+  ],
+  "Malappuram": [
+   11.051,
+   76.071
+  ],
+  "Vasai-Virar": [
+   19.47,
+   72.8
+  ],
+  "Secunderabad": [
+   17.44,
+   78.498
+  ],
+  "Hajipur": [
+   25.693,
+   85.208
+  ],
+  "Aurangabad": [
+   19.88,
+   75.32
+  ],
+  "Navi Mumbai": [
+   19.02,
+   73.04
+  ]
+ }
+}
