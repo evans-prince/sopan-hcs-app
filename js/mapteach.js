@@ -25,7 +25,7 @@ export function riverEnds(p, info) {
 const ROWS = [
   ['other', 'Also called'], ['type', 'Type'], ['source', 'Rises at'], ['mouth', 'Ends at'], ['length', 'Length', v => typeof v === 'number' ? `about ${v.toLocaleString('en-IN')} km` : v],
   ['states', 'Flows through (India)', list], ['countries', 'Countries', list], ['left', 'Left-bank tributaries', list], ['right', 'Right-bank tributaries', list],
-  ['dams', 'Dams and projects', list], ['cities', 'Cities on its banks', list], ['river', 'River'], ['dam', 'Dam'], ['where', 'Where'], ['area', 'Area'], ['ramsar', 'Ramsar'],
+  ['dams', 'Dams and projects', list], ['cities', 'Cities on its banks', list], ['river', 'River'], ['dam', 'Dam'], ['where', 'Where'], ['area', 'Area'], ['depth', 'Greatest depth'], ['ramsar', 'Ramsar'],
   ['height', 'Height'], ['range', 'Range'], ['connects', 'Connects'], ['city', 'City'], ['state', 'State'], ['coast', 'Coast'], ['code', 'Airport code (IATA)'],
 ];
 
@@ -42,7 +42,7 @@ export function card(p, info, { onBack, onPrev, onNext, topicLink } = {}) {
     h('h3', {}, p.name), h('p', { class: 'small muted' }, p.set?.title || ''),
     ends ? h('p', { class: 'small' }, h('span', { class: 'dot src' }), ' source end   ', h('span', { class: 'dot mouth' }), ' mouth end (positions from the map line, approximate)') : null,
     info.rows ? h('dl', { class: 'facts' }, info.rows.filter(r => r[1]).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])) : null,
-    info.rows ? null : h('dl', { class: 'facts' }, ROWS.filter(([k]) => info[k] != null && info[k] !== '' && !(Array.isArray(info[k]) && !info[k].length)).flatMap(([k, label, f]) => [h('dt', {}, label), h('dd', {}, f ? f(info[k]) : String(info[k]))])),
+    info.rows ? null : h('dl', { class: 'facts' }, ROWS.filter(([k]) => info[k] != null && info[k] !== '' && !(Array.isArray(info[k]) && !info[k].length)).flatMap(([k, label, f]) => [h('dt', {}, k === 'states' && p.kind !== 'line' ? 'States' : label), h('dd', {}, f ? f(info[k]) : String(info[k]))])),
     info.facts?.length ? h('div', {}, h('b', { class: 'small' }, info.rows ? 'Notes' : 'Worth remembering'), h('ul', { class: 'small' }, info.facts.map(f => h('li', {}, f)))) : null,
     info.news ? h('div', { class: 'map-news small' }, h('b', {}, 'In the news'), h('p', {}, info.news.text), h('p', { class: 'muted' }, 'Source: ', ...info.news.links.flatMap(([l, u], i) => [i ? '; ' : '', h('a', { href: u, target: '_blank', rel: 'noopener' }, l)]))) : null,
     topicLink || null,
@@ -93,6 +93,10 @@ export function factQuestions(places) {
   }
   const regions = withInfo.filter(x => x.p.kind === 'area' && x.i.where && !x.i.dam && !x.i.river);
   for (const { p, i } of regions) out.push(mcq(`Which of these is the ${p.name}?`, i.where, regions.map(x => x.i.where).concat(lakes.map(x => x.i.where)), p, i.facts?.[0]));
+  const tops = withInfo.filter(x => x.p.kind === 'area' && x.p.name !== 'Eastern Ghats' /* books disagree */ && /^Highest point /.test(x.i.height || '')), peak = x => x.i.height.replace('Highest point ', '').replace(/,? *(about )?\d[\d,]* m.*$/, '');
+  for (const x of tops) out.push(mcq(`Highest point of the ${x.p.name}?`, peak(x), tops.map(peak), x.p, x.i.height + '.'));
+  const links = withInfo.filter(x => x.i.connects && x.p.kind === 'area');
+  for (const x of links) if (links.length > 2) out.push(mcq(`What does the ${x.p.name} connect?`, x.i.connects, links.map(y => y.i.connects), x.p));
   return shuffle(out.filter(Boolean));
 }
 export const hasInfo = p => !!infoFor(p);

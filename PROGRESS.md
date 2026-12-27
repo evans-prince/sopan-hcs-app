@@ -287,6 +287,8 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 
 ## Update 31 (27 Dec 2026): Maps corrected, India's boundary, information beside the map
 
+**Pushed, f219e2a.**
+
 - **He reported:** India map not right, Aravalli doubtful, human geography + India shows a wrong map; wants India's view on disputed parts; wants map and information visible together.
 - **Boundary:** J&K and Ladakh were cut at the Line of Control. Now the full Indian claim is used everywhere (states, government map, India/Pakistan/China on the world map), from Natural Earth's India version. A dark line marks it on every map. Not a Survey of India file.
 - **India opens on a plain map** (outline, state lines, names when zoomed in). The street map (OpenStreetMap, which draws disputed borders differently) is a tick box, off by default for India. World and Haryana still use the street map, with the dark line on top.
@@ -298,6 +300,16 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - **Mistake notebook** now shows the doubt note on a question (new mistakes only).
 - **Still thin:** many regions (Himalayas, Deccan, Thar and others) have no fact card yet. State figures are Census 2011. Haryana districts are points, not shapes.
 - `sw.js` v38. Rebuild order: build_maps.py, build_human.py, build_mapinfo.py, build_india.py (needs shapely). Test: `tools/k31.mjs`; `c27.mjs` now expects 3 news-agency links. Seen in Chromium at iPad and phone sizes, not on a real iPad; street map tiles could not load on the build machine.
+
+## Update 32 (27 Dec 2026): fact cards for all India map features
+
+- **Added 27 cards:** 18 land regions (Himalayas, Karakoram, Satpura, Eastern Ghats, Khasi, Naga, Deccan, Chota Nagpur, Thar, Ganga Plain, Sundarbans, Malabar, Coromandel, Kathiawar, Kashmir Valley, Andaman, Nicobar, Lakshadweep) and 9 seas, gulfs and straits. Every feature in the India and Haryana map sets now has facts and a source.
+- **Sources:** NCERT Class 11 "India: Physical Environment" chapter 2 first, Wikipedia for what NCERT leaves out; each card shows the link and copy date. Read through a page summary, not line by line in the PDF.
+- **Doubts said on the cards:** Eastern Ghats highest peak (books disagree, so not asked in the quiz); NCERT's 453 sq km for Minicoy cannot be right (whole territory is 32 sq km, Census 2011).
+- **Quiz:** new "Highest point of the ...?" and "What does the strait connect?" questions, made from the cards.
+- **Fixed:** ranges said "Flows through (India)" for their states; now "States".
+- **Still without cards (world):** w-rivers 18, w-relief 17, w-straits 12, w-capitals 43.
+- `sw.js` v39. Data script: `tools/india_cards32.py`, then `build_mapinfo.py`. Test: `tools/k32.mjs`. Seen in Chromium at iPad landscape size, not on a real iPad.
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
