@@ -510,3 +510,4 @@ a.chip, button.chip { max-width: 100%; white-space: normal; }
 .mm-dot { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line2); background: var(--card); font-weight: 600; cursor: pointer; } .mm-dot.done { background: var(--line); } .mm-dot.on { background: var(--solid); color: #fff; border-color: var(--solid); }
 .mm-q { font-size: calc(17px * var(--fs)); font-weight: 600; max-width: 75ch; } .mm-ans { white-space: pre-wrap; max-width: 75ch; } .mm-self input { width: 90px; } .model-box { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .model-box > .gem-out { width: 100%; }
 .mm-bar + .mm-dots + .card textarea { width: 100%; }
+.mm-q { white-space: pre-line; } .mm-real { border: 2px solid var(--solid); } h1.q.pre, .pyq-q.pre { white-space: pre-line; } h1.q.long { font-size: calc(17px * var(--fs)); line-height: 1.5; }

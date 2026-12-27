@@ -97,15 +97,15 @@ function weightCard(stage) {
     // On "All Mains", first how the questions split between the papers.
     const by = sel === 'mains' ? PAPER_TABS.slice(3).map(([k, l]) => [k, l, tbl.rows.filter(r => r.paper === k).reduce((a, r) => a + r.agg, 0)]) : null;
     return [
-      h('p', { class: 'small muted' }, `${tbl.total} past Mains questions, each counted once under its main topic. Tap a subject to see its topics. ` + (which === 'HCS' ? 'HCS Mains had one GS paper in 2017, 2021, 2022 and 2023; its questions are sorted here into today’s GS I to GS IV.' : 'UPSC Mains 2013 to 2026 are from InsightsIAS copies, HCS Mains from HPSC.')),
-      which === 'HCS' ? h('p', { class: 'small warn-text' }, 'This is a small number of questions, so read it as a hint. No HCS ethics question (GS IV) is in the app yet.') : null,
+      h('p', { class: 'small muted' }, `${tbl.total} past Mains questions, each counted once under its main topic. Tap a subject to see its topics. ` + (which === 'HCS' ? 'The 2026 papers are in today’s pattern. In 2017, 2021, 2022 and 2023 there was one GS paper; its questions are sorted here into GS I to GS IV.' : 'UPSC Mains 2013 to 2026 are from InsightsIAS copies, HCS Mains from HPSC (2026 from copies on Prepp).')),
+      which === 'HCS' ? h('p', { class: 'small warn-text' }, 'Only 2026 follows the new pattern, so this is one year of evidence. Read it as a hint.') : null,
       h('p', { class: 'small muted' }, 'These are numbers of questions, not marks: Mains questions carry different marks. Your plan uses the "All papers" counts for Mains.'),
       by ? h('div', { class: 'row gap wrap' }, by.map(([k, l, n]) => h('button', { class: 'chip', onclick: () => pick(k) }, `${l.replace('Mains: ', '')}: ${n}`))) : null,
       table([tbl.years.map(y => h('th', {}, String(y).slice(2).padStart(3, "'"))), ['Total', 'Avg / year', 'Share'].map(t => h('th', {}, t))], tbl.rows,
         [tbl.years.map((y, i) => h('td', {}, tbl.rows.reduce((a, r) => a + r.vals[i], 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, '100%')],
         r => [h('td', {}, h('b', {}, r.agg)), h('td', {}, (r.agg / tbl.years.length).toFixed(1)), share(r.agg, tbl.total)]),
       most(tbl.rows),
-      h('p', { class: 'small muted' }, `Topic tags come from your file "${MAINS_SRC.title}" and, for HCS Mains 2017, 2021 and 2023, from Claude. Years with few questions usually mean fewer papers were available, not fewer questions asked.`)];
+      h('p', { class: 'small muted' }, `Topic tags come from your file "${MAINS_SRC.title}" and, for HCS Mains 2017, 2021, 2023 and 2026, from Claude. Years with few questions usually mean fewer papers were available, not fewer questions asked.`)];
   };
   const pick = k => { sel = sessionStorage['wtPaper-' + stage] = k; open = new Set(); draw(); };
   const draw = () => {

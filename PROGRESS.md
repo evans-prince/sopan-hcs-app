@@ -252,7 +252,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - sw.js -> sopan-v34. Test: tools/c27.mjs; all others pass (s21 selector updated). Seen in Chromium at iPad and phone size, not on a real iPad.
 - LEFT: item 6 (NDA (I) 2026, CDS 2026 scans).
 
-## Update 28 (27 Dec 2026) - Mains mock test, model answers, official notices (NOT committed yet)
+## Update 28 (27 Dec 2026) - Mains mock test, model answers, official notices (pushed, 06db548)
 - Was there already: timed answer writing for one Mains question with AI feedback (quiz/write/<i>), saved to Notes.
 - Mains mock (js/views/mainsmock.js, quiz/mainsmock): GS I to IV; full (20 questions, 100 marks, 3 h), half, quick (2 questions, 18 min). Layout copied from the real HCS GS Paper I of June 2026 (ten of 4 marks/150 words, ten of 6 marks/250 words; read from an OCR copy on Prepp; the other papers' layout is not confirmed). Real past questions, HCS first, unseen first. Write in the app or tick "on paper". Draft is saved as he types; the clock stops when he leaves. Afterwards: his own mark, AI mark (estimate, capped at the maximum), model answer. Data: S.data.mainsDraft, mainsMocks, mainsSeen, modelAns.
 - No English or Hindi mock: English passages are shortened in the app and there is no Hindi text.
@@ -261,6 +261,15 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Syllabus notes for CSAT and Mains marks now cite the official papers, not coaching sites.
 - sw.js -> sopan-v35. Test: tools/m28.mjs; all others pass. Seen in Chromium at iPad and phone size, not on a real iPad.
 - NEXT: HCS Mains June 2026, six papers, the first in the new pattern (includes the first HCS ethics paper). HPSC had not listed them on 27 Dec 2026; copies are on Prepp. Prince runs `bash tools/get_papers3.sh`, then OCR, proofread, add to MAINS_Q (at the end), mocks and weightage. After that HCS CSAT 2024 (scan), then item 6 (NDA, CDS 2026).
+
+## Update 29 (27 Dec 2026) - The real HCS Mains papers of June 2026 (NOT committed yet)
+- js/data/hcsmains26.js: 97 questions from all six papers, typed by Claude from the page images (copies on Prepp, downloaded with tools/get_papers3.sh; HPSC had not listed them on 27 Dec 2026). Each paper adds up to 100 marks. Added at the end of MAINS_Q, so old numbers stay the same. Topics by Claude.
+- Not copied: the English and Hindi passages, the translation text and the prose and verse of Hindi Q5. Those questions link to the page and have no AI marking (the AI cannot see the passage).
+- Real layout: GS I to III = 10 x 4 marks (150 words) + 10 x 6 marks (250 words). GS IV = 10 x 4, 5 x 6, 3 case studies x 10. The update 28 mock had GS IV wrong; fixed. English = precis 20, comprehension 20, essay 30 (600 words), six grammar and vocabulary questions of 5. Hindi = five of 10, four of 5, essay 30.
+- Mains mock: "Start the real paper" for all six papers, with real marks; mixed mocks leave the 2026 questions out. Weightage and topic pages include them.
+- Haryana questions in 2026: 10 marks in each of GS I, II and III (Q7 and Q16; Q10 and Q20; Q10 and Q16), none in GS IV by name.
+- sw.js -> sopan-v36. Test: tools/m29.mjs; all others pass. Seen in Chromium at iPad and phone size, not on a real iPad.
+- NEXT: HCS CSAT 2024 (scan, papers-src/mains/csat-2024.pdf), then item 6 (NDA (I) 2026 and CDS 2026). Swap the Prepp links for HPSC's when HPSC lists the papers.
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
