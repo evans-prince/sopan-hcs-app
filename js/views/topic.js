@@ -6,6 +6,7 @@ import { hasDrill, modeOf, modeSwitch } from './drill.js';
 import { TOOLS } from '../data/tools.js';
 import { TIMELINES } from '../data/content.js';
 import { MATERIALS, NEEDS_MATERIAL, ytId } from '../data/materials.js';
+import { HAR_SRC, HAR_NOTES } from '../data/harnotes.js';
 import { MAINS_SECTIONS, MAINS_Q, MAINS_SRC } from '../data/mains.js';
 import { webQuizFor, WEBQUIZ_NOTE } from '../data/webquiz.js';
 import { pastPrelims } from '../pastpapers.js';
@@ -225,6 +226,12 @@ function build(id) {
   const label = { ncert: 'NCERT', official: 'Official / reference', course: 'Course' };
   const findBtn = (cls = 'btn2 sm') => h('button', { class: cls, onclick: () => { findSources(id, found); found.scrollIntoView({ block: 'nearest' }); } }, icon('spark', 16), ' Find study sources with AI');
   const thin = own.length + mine.length < 2 || NEEDS_MATERIAL.includes(id);
+  // Short notes from government books, each fact with its page (update 25).
+  const hn = HAR_NOTES[id], keys = hn ? [...new Set(hn.flatMap(g => g[1].map(f => f[0])))] : [];
+  const harCard = hn ? h('section', { class: 'card' }, h('h2', {}, 'Haryana notes'), h('p', { class: 'small muted' }, 'From government books, shortened by Claude. Tap a page number to check the fact in the book (needs internet).'),
+    hn.map(([head, facts], i) => h('details', { class: 'sec', open: i === 0 }, h('summary', {}, h('span', { class: 'sec-title' }, head), h('span', { class: 'small muted' }, facts.length + ' facts')),
+      h('ul', { class: 'src-list' }, facts.map(([k, pg, t]) => h('li', {}, t, ' ', h('a', { class: 'small', href: HAR_SRC[k][1] + '#page=' + pg, target: '_blank', rel: 'noopener' }, (k === 'ES' ? 'Survey' : 'Gazetteer') + ', PDF p. ' + pg)))))),
+    h('div', { class: 'small muted' }, 'Sources: ', keys.map((k, i) => [i ? '; ' : '', h('a', { href: HAR_SRC[k][1], target: '_blank', rel: 'noopener' }, HAR_SRC[k][0]), ' (' + HAR_SRC[k][2] + ')']))) : null;
   const materialsCard = h('section', { class: 'card' }, h('h2', {}, 'Study materials'),
     thin ? h('div', { class: 'prompt quiz' }, icon('spark'), h('span', {}, G.hasKey() ? 'Few checked materials for this topic. Ask the AI where to study it.' : 'Few checked materials for this topic. Add an AI key in Settings and the AI can suggest where to study it.'), G.hasKey() ? findBtn('btn sm') : h('a', { class: 'btn sm', href: '#/settings' }, 'Settings')) : null,
     h('p', { class: 'small muted' }, 'NCERT links open the exact chapter for this topic, not the whole book.'),
@@ -273,7 +280,7 @@ function build(id) {
   const tryCard = mods.length ? h('section', { class: 'card' }, h('h2', {}, 'Try it'), mods.length > 1 ? h('div', { class: 'tabs wrap' }, mods.map((m, k) => h('button', { class: k === modI ? 'on' : '', onclick: e => { modI = k; e.currentTarget.parentElement.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === k)); drawTry(); } }, m.title))) : null, tryBox) : null;
   const drillCard = hasDrill(id) ? h('section', { class: 'card drill-card' }, h('div', { class: 'row between wrap' }, h('div', {}, h('h2', {}, 'Practice drill'), h('p', { class: 'small muted' }, modeOf(id) === 'practice' ? 'This topic is set to practice first: it opens straight into questions.' : 'Endless questions with a timer, hints and worked solutions.')),
       h('div', { class: 'row gap wrap' }, modeSwitch(id), h('a', { class: 'btn', href: '#/drill/' + id }, 'Start practice')))) : null;
-  return [head, ...(drillCard ? [drillCard] : []), ...nudges, h('div', { class: 'grid-topic' }, h('div', { class: 'stack' }, ...mainsCards.slice(0, 1), visualCard, ...(tryCard ? [tryCard] : []), ...mainsCards.slice(1), gemCard, notesCard, ...[exqCard(id)].filter(Boolean)), h('div', { class: 'stack' }, materialsCard, practice, sources, order))];
+  return [head, ...(drillCard ? [drillCard] : []), ...nudges, h('div', { class: 'grid-topic' }, h('div', { class: 'stack' }, ...mainsCards.slice(0, 1), harCard, visualCard, ...(tryCard ? [tryCard] : []), ...mainsCards.slice(1), gemCard, notesCard, ...[exqCard(id)].filter(Boolean)), h('div', { class: 'stack' }, materialsCard, practice, sources, order))];
 }
 
 const chunk = (a, k) => { const n = Math.ceil(a.length / k), out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
@@ -298,15 +305,15 @@ function mainsBlock(id, mt) {
     const attempted = S.data.pyqDone || {};
     list.replaceChildren(h('div', { class: 'small muted' }, `${shown.length} question${shown.length === 1 ? '' : 's'}, newest first`), ...shown.slice(0, 60).map(([i, q]) => h('div', { class: 'pyq' + (attempted[i] ? ' done' : '') },
       q.hindi ? h('div', { class: 'muted' }, `Hindi question: the text could not be read cleanly from your file. See page ${q.page} of your PDF.`) : h('div', { class: 'pyq-q' }, q.q),
-      h('div', { class: 'row gap wrap small' }, h('span', { class: 'chip ' + (q.exam.startsWith('HCS') ? 'ok' : 'info') }, q.tag), h('span', { class: 'muted' }, 'page ' + q.page), q.also.length ? h('span', { class: 'muted' }, 'also under ' + q.also.join(', ')) : null,
-        h('button', { class: 'link-btn', onclick: () => { change(d => { d.pyqDone = { ...(d.pyqDone || {}), [i]: Date.now() }; }); addNote(id, { title: 'Answer: ' + (q.q || 'Hindi question').slice(0, 70), body: (q.q ? q.q + '\n\n' : '') + 'My answer:\n', src: { type: 'pyq', label: q.tag + ' (from your syllabus file, p. ' + q.page + ')' } }); } }, attempted[i] ? 'Write again' : 'Write an answer'),
+      h('div', { class: 'row gap wrap small' }, h('span', { class: 'chip ' + (q.exam.startsWith('HCS') ? 'ok' : 'info') }, q.tag), q.url ? h('a', { href: q.url + '#page=' + q.page, target: '_blank', rel: 'noopener' }, `HPSC paper, Q${q.no}`) : h('span', { class: 'muted' }, 'page ' + q.page), q.also.length ? h('span', { class: 'muted' }, 'also under ' + q.also.join(', ')) : null,
+        h('button', { class: 'link-btn', onclick: () => { change(d => { d.pyqDone = { ...(d.pyqDone || {}), [i]: Date.now() }; }); addNote(id, { title: 'Answer: ' + (q.q || 'Hindi question').slice(0, 70), body: (q.q ? q.q + '\n\n' : '') + 'My answer:\n', src: { type: 'pyq', label: q.tag + (q.url ? ', Q' + q.no : ' (from your syllabus file, p. ' + q.page + ')'), url: q.url } }); } }, attempted[i] ? 'Write again' : 'Write an answer'),
         attempted[i] ? h('span', { class: 'chip ok' }, 'attempted') : null))), shown.length > 60 ? h('p', { class: 'small muted' }, 'Showing 60. Filter by sub-topic to see the rest.') : null);
   };
   draw();
   const pyq = h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', {}, `Past year questions (${qids.length})`), h('span', { class: 'small muted' }, `${qids.filter(i => (S.data.pyqDone || {})[i]).length} attempted`)),
     h('div', { class: 'row gap wrap' }, h('select', { 'aria-label': 'Exam', onchange: e => { filt = e.target.value; draw(); } }, h('option', { value: 'all' }, 'All exams'), exams.map(x => h('option', { value: x, selected: filt === x }, x))),
       h('select', { 'aria-label': 'Sub-topic', onchange: e => { sub = e.target.value; draw(); } }, h('option', { value: 'all' }, 'All sub-topics'), mt.subs.filter(s => s.q.length).map(s => h('option', { value: s.id }, s.title + ' (' + s.q.length + ')')))),
-    h('p', { class: 'small muted' }, 'Tags are exactly as your file gives them. Most are UPSC questions reproduced by InsightsIAS, StudyIQ and others, not official copies. No answers are given because the official keys could not be checked.'),
+    h('p', { class: 'small muted' }, 'Tags are as your file gives them; most are UPSC questions reproduced by InsightsIAS, StudyIQ and others, not official copies. The HCS Mains 2017, 2021 and 2023 GS questions come from the papers on hpsc.gov.in and were sorted into topics by Claude. No answers are given because the official keys could not be checked.'),
     list);
   return [official, pyq];
 }

@@ -209,7 +209,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - sw.js -> sopan-v27. Tests: tools/q20.mjs, tools/w20.mjs, all others pass (multi.mjs shows one jsdom "navigation" message that was there before).
 - LEFT: HCS 21 May 2023 paper. The official master booklet that the key fits is at hpsc.gov.in/Portals/0/GS_2022_Master%20QBooket_21_05_2023.pdf (48 page images; his PDF is set B and does not fit the key by number). Key letters are on edurev.in/p/328646. HPSC also has CSAT papers for 2021-2023 exams and a CSAT key for 2023 and 2025. Older UPSC papers (2018-2025) are on upsc.gov.in/archived-exam-documents/question-papers as large scans.
 
-## Update 24 (27 Dec 2026) - Topic quizzes use past questions, weightage works itself out (NOT committed yet)
+## Update 24 (27 Dec 2026) - Topic quizzes use past questions, weightage works itself out (pushed, 5c1abfa)
 - Update 23 was pushed as 94399b7.
 - Fault found (Claude's): the past questions had topic tags, but topic quizzes only read the 22 starter questions. Now quizPool(id) in state.js = his bank + past questions; sets of 10, unseen first, then wrong ones; "Next set" button; list grouped by subject with counts. Mixed, weak-area, Today's plan and subject quizzes use the same pool.
 - 285 questions had only a Mains topic; each now also has a Prelims topic (js/data/pretopic.js, tagged by Claude, field `pre`).
@@ -223,6 +223,16 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
   - HCS Mains GS 2017, 2021, 2023; HPSC lists no 2022 GS paper. CSAT 2026 (with key) and Feb 2024.
   - CDS/NDA/CAPF: UPSC took down its older keys. Official key only for NDA (I) 2026; provisional CDS (II) 2026 key and a CDS (I) 2026 key as copies on Prepp (status to check). Older papers have no official key online, so they are not planned.
 - After the download: HSSC importer (take only GK, Haryana, science, reasoning questions; skip trade questions), Haryana notes, Mains questions, NDA/CDS, May 2023 paper, then batch AI explanations and monthly current affairs.
+
+## Update 25 (27 Dec 2026) - HSSC questions, Haryana notes, HCS May 2023 paper, HCS Mains GS (NOT committed yet)
+- tools/get_papers2.sh run by Prince: 88 files, papers-src/ is 750 MB, git-ignored.
+- HSSC: js/data/hssc.js, 619 questions from 39 papers (2017 to 2020), read by code from the PDF text; the answer is the option HSSC highlighted in yellow. English and Hindi copies compared: 610 same, 0 different, 9 with no Hindi copy. Left out by hand: trade questions, wrong keys, expired "who is the current..." facts, repeats. They feed topic quizzes only, not mocks or weightage. Haryana topics went from 27 to about 340 questions.
+- Not used yet: about 20 more HSSC files in another layout (JE civil, tehsil welfare, sanitary inspector, field inspector, staff nurse, MPHW, shift attendant, art and craft), a scanned Sub Inspector 2021 paper; the two Dec 2021 files are answer letters only.
+- Haryana notes: js/data/harnotes.js, 79 short facts on the four Haryana topics (geo-har, har-his, har-eco, har-ppl), each with a PDF page link. Sources: Economic Survey 2025-26 and State Gazetteer Vol. I (2004). Numbers were checked by code against the cited page.
+- HCS Prelims 21 May 2023: 100 questions typed from the page images of HPSC's master booklet, provisional key (letters from EduRev). Match-the-list options re-read at larger size; five wrong distractors and one swapped pair fixed. Q93 has a doubt note. The app now has 4 HCS papers and 15 in all.
+- HCS Mains GS 2017, 2021, 2023: 49 questions typed from HPSC's PDFs (js/data/hcsmains.js, added at the end of MAINS_Q so old numbers stay the same). Left out: 3 chart or table sums and the 2017 short notes.
+- sw.js -> sopan-v32. Tests: tools/h25.mjs, all others pass.
+- LEFT from items 1 to 7: NDA (I) 2026 and CDS 2026 (scans, need OCR; CDS (I) key status to check); monthly current affairs from PIB and Haryana releases; more Haryana facts from the Statistical Abstract, Gazetteer Vol. I ch. V (places) and Rohtak Gazetteer 2025; CSAT 2026 paper with key (has a text layer).
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).

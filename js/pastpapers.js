@@ -6,6 +6,7 @@ import { MAINS_Q } from './data/mains.js';
 import { PAPERS, KEYS, KEYINFO } from './data/papers.js';
 import { UPSC } from './data/upsc.js';
 import { PRE26, ENV } from './data/pretopic.js';
+import { HSSC_P, HSSC_Q } from './data/hssc.js';
 import * as G from './gemini.js';
 
 // UPSC 2016 to 2025 (update 23): booklets from upsc.gov.in, all Series A, matched to the Series A page of UPSC's answer key.
@@ -50,9 +51,9 @@ export function pastPrelims() {
   return all;
 }
 export const paperQs = exam => pastPrelims().filter(q => q.exam === exam).sort((a, b) => (a.no || 999) - (b.no || 999));
-export const PAPER_LIST = ['HCS Prelims 2026', 'HCS Prelims 2024', 'HCS Prelims 2022', 'UPSC Prelims 2026', ...Object.keys(UPSC)];
+export const PAPER_LIST = ['HCS Prelims 2026', 'HCS Prelims 2024', 'HCS Prelims 2023', 'HCS Prelims 2022', 'UPSC Prelims 2026', ...Object.keys(UPSC)];
 // A full-length mock put together from real past questions. Questions not used in an earlier mixed mock come first.
-// Shares follow the three HCS papers in the app (counted by subject); HCS questions go in before UPSC ones for the HCS mix.
+// Shares follow the HCS papers in the app (counted by subject); HCS questions go in before UPSC ones for the HCS mix.
 const SUBJ = t => /^(cur|mn-gs2-(17|18|19|20)|har-|mn-gs1-1[3-6]|mn-gs2-2[1-7]|mn-gs3-2[1-5])/.test(t) ? 'cur' : /^(his|cul|mn-gs1-[1-5]$)/.test(t) ? 'his' : /^(geo|mn-gs1-1[0-2])/.test(t) ? 'geo' : /^(pol|mn-gs2)/.test(t) ? 'pol' : /^(eco|mn-gs3-([1-9]|10)$)/.test(t) ? 'eco' : /^mn-gs3-1[45]$/.test(t) ? 'env' : 'sci';
 export function mixedMock(kind, rnd = Math.random) {
   const pool = pastPrelims().filter(q => markAnswer(q) != null && q.answer != null && q.options.length === 4), seen = S.data.mixSeen || {};
@@ -80,9 +81,18 @@ export async function askAI(q) {
 }
 
 // ---------- For topic quizzes and weightage (update 24) ----------
+// HSSC questions (update 25) feed topic quizzes only. They are not HCS or UPSC papers, so mocks and weightage leave them out.
+let hssc;
+export function hsscQs() {
+  return hssc ||= HSSC_Q.map(([p, n, pg, topicId, q, options, answer, note]) => {
+    const [post, date, id] = HSSC_P[p], url = `https://hssc.gov.in/file/${id}-4c0a-11f0-a79d-0a499e779f6d/publicNotice`;
+    return { id: `hssc-${p}-${n}`, exam: 'HSSC', topicId, pre: topicId, q, options, answer, no: n, note, level: 'basic', origin: 'hssc-file',
+      key: { label: 'the option HSSC highlighted in the same file', url, check: `Facts are as of ${date}; some may have changed.` }, src: { label: `HSSC ${post}, ${date}, Q${n}, PDF page ${pg}`, url } };
+  });
+}
 let byTopic; // Prelims topic -> its past questions that have an answer
 export function pastFor(id) {
-  if (!byTopic) { byTopic = {}; for (const q of pastPrelims()) if (!q.drop && q.answer != null) (byTopic[q.pre] ||= []).push({ ...q, topicId: q.pre }); }
+  if (!byTopic) { byTopic = {}; for (const q of pastPrelims()) if (!q.drop && q.answer != null) (byTopic[q.pre] ||= []).push({ ...q, topicId: q.pre }); for (const q of hsscQs()) (byTopic[q.topicId] ||= []).push(q); }
   return byTopic[id] || [];
 }
 // One record per real paper: how many questions each subject and topic had. Dropped questions count too, since they were asked.

@@ -6,7 +6,7 @@ import { questionForm, addNote } from './topic.js';
 import { aiExplain, noWhy, batchCard } from '../aiexplain.js';
 
 const SET = 10; // questions per topic quiz
-const ORIGIN = { 'pyq-file': ['Real past question', ''], starter: ['Starter fact', 'Written by the app builder; check the source'], user: ['Your question', ''], pyq: ['Past paper', 'Real exam question you added'], gemini: ['AI-made', 'AI-made; check before trusting'] };
+const ORIGIN = { 'hssc-file': ['HSSC past question', ''], 'pyq-file': ['Real past question', ''], starter: ['Starter fact', 'Written by the app builder; check the source'], user: ['Your question', ''], pyq: ['Past paper', 'Real exam question you added'], gemini: ['AI-made', 'AI-made; check before trusting'] };
 
 export async function render([id, ...rest]) {
   if (['subject', 'mock', 'pyq', 'write', 'topicpyq'].includes(id)) return (await import('./exam.js')).render([id, ...rest]);
@@ -17,7 +17,7 @@ export async function render([id, ...rest]) {
 
 function overview() {
   const el = h('div', { class: 'page' });
-  const rows = IDX.topics.filter(t => quizPool(t).length).map(t => { const P = quizPool(t); return { t, n: P.length, hcs: P.filter(q => /^HCS/.test(q.exam || '')).length, upsc: P.filter(q => /^UPSC/.test(q.exam || '')).length, a: accuracy(t) }; });
+  const rows = IDX.topics.filter(t => quizPool(t).length).map(t => { const P = quizPool(t); return { t, n: P.length, hcs: P.filter(q => /^HCS/.test(q.exam || '')).length, upsc: P.filter(q => /^UPSC/.test(q.exam || '')).length, hssc: P.filter(q => q.exam === 'HSSC').length, a: accuracy(t) }; });
   const groups = []; for (const r of rows) { const s = sectionOf(r.t), g = groups.find(x => x.s === s) || (groups.push({ s, rows: [] }), groups[groups.length - 1]); g.rows.push(r); }
   const total = accuracy();
   const weak = rows.filter(r => r.a.n >= 3 && r.a.pct < 0.6);
@@ -34,8 +34,8 @@ function overview() {
     h('section', { class: 'card', id: 'subjects' }, h('h2', {}, 'By subject'), h('p', { class: 'small muted' }, 'A subject quiz uses only the topics you have started or finished in it.'),
       h('div', { class: 'list' }, subjectsList())),
     h('section', { class: 'card' }, h('h2', {}, 'By topic'),
-      h('p', { class: 'small muted' }, `Real HCS and UPSC past questions, sorted by topic, plus your own. Each quiz takes ${SET}: ones you have not seen first, then ones you got wrong.`),
-      groups.length ? groups.map(g => h('details', { class: 'sec', open: g.rows.some(r => st(r.t) === 'prog') }, h('summary', {}, h('span', { class: 'sec-title' }, g.s?.title || 'Other'), h('span', { class: 'small muted' }, `${g.rows.reduce((a, r) => a + r.n, 0)} questions`)), h('div', { class: 'list' }, g.rows.map(r => h('div', { class: 'list-row' }, h('a', { href: '#/topic/' + r.t }, IDX.nodes[r.t].title), h('span', { class: 'small muted' }, r.n + (r.n === 1 ? ' question' : ' questions') + (r.hcs || r.upsc ? ` (HCS ${r.hcs}, UPSC ${r.upsc})` : '')),
+      h('p', { class: 'small muted' }, `Real HCS, UPSC and HSSC past questions, sorted by topic, plus your own. HSSC ones are easier and mostly about Haryana. Each quiz takes ${SET}: ones you have not seen first, then ones you got wrong.`),
+      groups.length ? groups.map(g => h('details', { class: 'sec', open: g.rows.some(r => st(r.t) === 'prog') }, h('summary', {}, h('span', { class: 'sec-title' }, g.s?.title || 'Other'), h('span', { class: 'small muted' }, `${g.rows.reduce((a, r) => a + r.n, 0)} questions`)), h('div', { class: 'list' }, g.rows.map(r => h('div', { class: 'list-row' }, h('a', { href: '#/topic/' + r.t }, IDX.nodes[r.t].title), h('span', { class: 'small muted' }, r.n + (r.n === 1 ? ' question' : ' questions') + (r.hcs || r.upsc || r.hssc ? ` (${[['HCS', r.hcs], ['UPSC', r.upsc], ['HSSC', r.hssc]].filter(x => x[1]).map(x => x.join(' ')).join(', ')})` : '')),
         chip(r.a.n ? pc(r.a.pct) + '' : 'new', r.a.n && r.a.pct < 0.6 ? 'warn' : r.a.n ? 'ok' : ''), h('a', { class: 'btn2 sm', href: '#/quiz/' + r.t }, 'Start')))))) : h('p', { class: 'muted' }, 'No questions yet.')),
     batchCard(),
     h('section', { class: 'card' }, h('h2', {}, 'Where the questions come from'), bars(Object.entries(rows.flatMap(r => quizPool(r.t)).reduce((a, q) => (a[q.origin] = (a[q.origin] || 0) + 1, a), {})).map(([k, v]) => ({ label: ORIGIN[k]?.[0] || k, value: v, display: String(v) })))));
@@ -103,11 +103,11 @@ function run(mode) {
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, title + ` · question ${i + 1} of ${qs.length}`), h('div', { class: 'progress' }, h('i', { style: { width: (100 * i / qs.length) + '%' } })))),
       h('section', { class: 'card quiz-card' },
-        h('div', { class: 'row gap wrap small' }, chip(olabel, /^pyq/.test(q.origin) ? 'ok' : q.origin === 'gemini' ? 'warn' : ''), levelChip(levelOf(q)), h('a', { href: '#/topic/' + q.topicId }, IDX.nodes[q.topicId]?.title || ''), onote ? h('span', { class: 'muted' }, onote) : null),
+        h('div', { class: 'row gap wrap small' }, chip(olabel, /^(pyq|hssc)/.test(q.origin) ? 'ok' : q.origin === 'gemini' ? 'warn' : ''), levelChip(levelOf(q)), h('a', { href: '#/topic/' + q.topicId }, IDX.nodes[q.topicId]?.title || ''), onote ? h('span', { class: 'muted' }, onote) : null),
         h('h2', { class: 'q' }, q.q),
         h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (chosen != null ? (k === q.answer ? ' right' : k === chosen ? ' wrong' : '') : ''), disabled: chosen != null, onclick: () => {
           chosen = k; const ok = k === q.answer; if (ok) score++;
-          change(d => d.attempts.push({ qid: q.id, topicId: q.topicId, correct: ok, at: Date.now(), ms: Date.now() - t0, level: levelOf(q) })); if (q.origin === 'gemini' || q.level) recordLevel(q.topicId, ok); if (!ok) addMistake({ source: q.origin === 'gemini' ? 'ai' : /^pyq/.test(q.origin) ? 'pyq' : 'quiz', topicId: q.topicId, q: q.q, options: q.options, answer: q.answer, given: k, explain: q.explain, level: levelOf(q), src: q.src });
+          change(d => d.attempts.push({ qid: q.id, topicId: q.topicId, correct: ok, at: Date.now(), ms: Date.now() - t0, level: levelOf(q) })); if (q.origin === 'gemini' || q.level) recordLevel(q.topicId, ok); if (!ok) addMistake({ source: q.origin === 'gemini' ? 'ai' : /^(pyq|hssc)/.test(q.origin) ? 'pyq' : 'quiz', topicId: q.topicId, q: q.q, options: q.options, answer: q.answer, given: k, explain: q.explain, level: levelOf(q), src: q.src });
           draw();
         } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
         chosen != null ? h('div', { class: 'explain' }, h('b', {}, chosen === q.answer ? 'Correct. ' : `Not quite. The answer is ${'ABCD'[q.answer]}) ${q.options[q.answer]}. `), q.explain || h('span', { class: 'small muted' }, noWhy), h('div', { class: 'small' }, 'Source: ', srcLink(q.src || { label: 'not given' })), q.key ? h('div', { class: 'small muted' }, 'Answer from: ', srcLink(q.key), q.key.check ? ' ' + q.key.check : '', q.note ? h('div', { class: 'warn-text' }, q.note) : null) : null, aiExplain(q, chosen),
