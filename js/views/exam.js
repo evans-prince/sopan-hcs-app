@@ -143,7 +143,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) 
         if (kind === 'subject') d.subjectRuns = [...(d.subjectRuns || []), run]; else d.mocks = [...(d.mocks || []), run];
         if (addCards) qs.forEach((q, k) => { if (known[k] && !right[k]) d.cards.push({ id: uid(), topicId: q.topicId, front: q.q.slice(0, 700), back: key(q) != null ? 'ABCD'[key(q)] + ') ' + q.options[key(q)] + (q.explain ? '. ' + q.explain : '') : 'Check the answer in your source: ' + (q.src?.label || ''), src: q.src, due: today() }); });
       });
-      qs.forEach((q, k) => { if (known[k] && !right[k]) addMistake({ source: q.origin === 'gemini' || q.ai ? 'ai' : kind === 'subject' ? 'subject' : kind === 'pyq' ? 'pyq' : 'mock', topicId: q.topicId, q: q.q, options: q.options, answer: key(q), answerText: key(q) != null ? q.options[key(q)] : '', given: ans[k], explain: q.explain, level: levelOf(q), src: q.src, fig: q.fig, pass: q.pass }); });
+      qs.forEach((q, k) => { if (known[k] && !right[k]) addMistake({ source: q.origin === 'gemini' || q.ai ? 'ai' : kind === 'subject' ? 'subject' : kind === 'pyq' ? 'pyq' : 'mock', topicId: q.topicId, q: q.q, options: q.options, answer: key(q), answerText: key(q) != null ? q.options[key(q)] : '', given: ans[k], explain: q.explain, level: levelOf(q), src: q.src, note: q.note, fig: q.fig, pass: q.pass }); });
       toast((addCards ? 'Saved. Mistakes are now flashcards due today' : 'Result saved') + ' and in your mistake notebook.');
     };
     drawResult();

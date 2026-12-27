@@ -12,7 +12,7 @@ await import(APP + '/js/app.js'); await sleep(600); const st = await import(APP 
 const C = await import(APP + '/js/data/current.js'), V = await import(APP + '/js/views/curnews.js'), main = () => doc.querySelector('#main'), go = async r => { w.location.hash = '#/' + r; await sleep(350); };
 ok('70+ facts, valid shape', C.CUR.length > 70 && C.CUR.every(c => c.length === 5 && /^2026-\d\d-\d\d$/.test(c[1]) && c[1] <= C.CUR_ASOF && c[3] && c[4].length > 20), C.CUR.length);
 ok('topics exist, first is a current-affairs topic', C.CUR.every(c => c[2][0].startsWith('cur-') && c[2].every(t => IDX.nodes[t])), C.CUR.flatMap(c => c[2]).filter(t => !IDX.nodes[t]).join());
-ok('ids unique, official links', new Set(V.curItems.map(i => i.id)).size === V.curItems.length && V.curItems.filter(i => !i.official).length === 2 && V.curItems.every(i => /^https:/.test(i.url)));
+ok('ids unique, official links', new Set(V.curItems.map(i => i.id)).size === V.curItems.length && V.curItems.filter(i => !i.official).length === 3 && V.curItems.every(i => /^https:/.test(i.url)));
 ok('oldest to newest', C.CUR.every((c, i) => !i || c[1] >= C.CUR[i - 1][1]), C.CUR.filter((c, i) => i && c[1] < C.CUR[i - 1][1]).map(c => c[3]).join());
 await go('news'); ok('rows drawn, no raw objects', main().querySelectorAll('.cur-row').length > 20 && !/\[object/.test(main().textContent)); ok('news page', /month by month/.test(main().textContent) && /107th/.test(main().textContent) && !/undefined|went wrong/.test(main().textContent));
 const btn = t => [...main().querySelectorAll('button')].find(b => b.textContent.trim() === t);

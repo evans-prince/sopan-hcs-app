@@ -24,7 +24,7 @@ export function render([tab]) {
     const why = h('textarea', { rows: 2, placeholder: 'Why did I get it wrong? (concept, careless, misread, guessed)', value: m.why || '', onchange: e => change(d => { d.mistakes.find(x => x.id === m.id).why = e.target.value; }) });
     return h('article', { class: 'mk' },
       h('div', { class: 'row gap wrap small' }, chip(SOURCES[m.source] || m.source, 'info'), levelChip(m.level), m.topicId && IDX.nodes[m.topicId] ? h('a', { href: '#/topic/' + m.topicId }, IDX.nodes[m.topicId].title) : h('span', { class: 'muted' }, 'no topic'), h('span', { class: 'muted' }, new Date(m.at).toLocaleDateString() + (m.times > 1 ? ` · wrong ${m.times} times` : '')), m.fixed ? chip('Fixed', 'ok') : h('span', { class: 'muted' }, `right ${m.right || 0} of ${needed()} in a row`)),
-      h('b', { class: 'pre' }, m.q), qExtra(m),
+      h('b', { class: 'pre' }, m.q), qExtra(m), m.note ? h('div', { class: 'small warn-text' }, m.note) : null,
       m.answerText ? h('div', { class: 'small' }, 'Answer: ', h('b', {}, m.answerText), m.given != null && m.given !== '' ? h('span', { class: 'warn-text' }, ` · you chose: ${m.options && Number.isInteger(m.given) ? m.options[m.given] : m.given}`) : null) : null,
       m.explain ? h('div', { class: 'small muted' }, m.explain) : null, aiExplain(m, m.given),
       why,

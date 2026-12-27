@@ -3,6 +3,7 @@
 // source: a number is a PIB release (PRID); otherwise a key of CUR_NEWS (a news agency, used only where no government page could be opened).
 export const CUR_ASOF = '2026-12-27';
 export const CUR_NEWS = {
+  bb8dec: ['Bar and Bench', 'https://www.barandbench.com/news/litigation/aravalli-mining-supreme-court-grants-relief-to-uranium-corporation-rules-out-similar-benefit-to-private-players'],
   ians8dec: ['IANS report on hiindia.com', 'https://hiindia.com/haryana-cabinet-approves-significant-policy-administrative-reforms/'],
   uni25dec: ['UNI report', 'https://www.uniindia.com/north-india/politics-haryana-governance-drive-project/288913'],
 };
@@ -56,6 +57,7 @@ export const CUR = [
   [2345856, '2026-12-04', ['cur-nat', 'pol-7'], 'Panchayat Advancement Index 3.0', 'The Ministry of Panchayati Raj released version 3.0, for 2025-26. The index measures the progress of Gram Panchayats.'],
   [2346720, '2026-12-07', ['cur-nat'], 'First woman to command an IAF flying unit', 'Wing Commander Khushboo Gupta took command of a frontline helicopter unit. In 2023 Group Captain Shaliza Dhami was the first woman to command an IAF combat unit, a missile squadron.'],
   ['ians8dec', '2026-12-08', ['cur-har', 'pol-5'], 'Haryana Cabinet decisions of 8 December', 'Single women above 40 get extra weight in online transfers (Model Online Transfer Policy, 2026, notified 25 June 2026). Haryana Guest Teachers Service Rules, 2026 approved. HPSC Group A rules now say "Deprived Scheduled Castes" and "Other Scheduled Castes".'],
+  ['bb8dec', '2026-12-08', ['cur-nat', 'geo-ind1'], 'Aravalli definition: expert report before the Supreme Court', 'The Court took its expert committee\'s report on record and asked for suggestions. The November 2025 order accepting a uniform definition stays on hold. Next hearing: 12 January 2027.'],
   [2347430, '2026-12-09', ['cur-sch', 'eco-6'], 'Sagarmala 2.0 approved', 'Rs 8,872.85 crore over ten years, 2026-27 to 2035-36, for port-led development, islands, coastal communities, coastal shipping and port modernisation.'],
   [2347434, '2026-12-09', ['cur-nat', 'cul-1'], 'National Policy for Heritage Public-Private Partnerships', 'Private partners may build visitor facilities at centrally protected monuments; conservation stays with the government. Ticketed monuments are to grow from 144 to 500. The release counts 45 World Heritage Sites and more than 3,600 protected monuments.'],
   [2347448, '2026-12-09', ['cur-nat', 'eco-5'], 'Copra MSP for 2027', 'Milling copra Rs 12,428 and ball copra Rs 12,917 a quintal.'],

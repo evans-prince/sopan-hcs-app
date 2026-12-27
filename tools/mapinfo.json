@@ -1282,7 +1282,20 @@
 "facts": [
 "Among India's oldest fold mountain belts.",
 "Its northernmost end is the Tosham hills near Bhiwani, Haryana."
+],
+"news": {
+"text": "As of 8 Dec 2026: what legally counts as an \"Aravalli hill\" is not settled. On 20 Nov 2025 the Supreme Court accepted a 100-metre height rule; on 29 Dec 2025 it put that order on hold. Its expert committee has now advised against the rule. The Court took the report on record on 8 Dec 2026; next hearing 12 Jan 2027.",
+"links": [
+[
+"Bar and Bench, 8 Dec 2026",
+"https://www.barandbench.com/news/litigation/aravalli-mining-supreme-court-grants-relief-to-uranium-corporation-rules-out-similar-benefit-to-private-players"
+],
+[
+"All India Radio, 29 Dec 2025",
+"https://www.newsonair.gov.in/supreme-court-orders-formation-of-new-expert-committee-on-aravalli-range-definition"
 ]
+]
+}
 },
 "ind-ports:Kandla (Deendayal)": {
 "wiki": "List_of_ports_in_India",
@@ -1486,5 +1499,98 @@
 "city": "Bhopal",
 "state": "Madhya Pradesh",
 "code": "BHO"
+},
+"Western Ghats": {
+"wiki": "Western_Ghats",
+"checked": "2026-11-30",
+"where": "Along the west coast, from south of the Tapi to Kanyakumari district",
+"length": 1600,
+"height": "Highest point Anamudi, 2,695 m",
+"states": [
+"Gujarat",
+"Maharashtra",
+"Goa",
+"Karnataka",
+"Kerala",
+"Tamil Nadu"
+],
+"facts": [
+"The Palghat Gap is its widest gap; the Sengottai Gap is the southernmost.",
+"It covers about 160,000 km²."
+]
+},
+"Vindhya Range": {
+"wiki": "Vindhya_Range",
+"checked": "2026-12-07",
+"where": "North of the Narmada, from eastern Gujarat to Kaimur district, Bihar",
+"length": 1200,
+"height": "Highest point Sad-bhawna Shikhar, 752 m",
+"states": [
+"Gujarat",
+"Madhya Pradesh",
+"Uttar Pradesh",
+"Chhattisgarh",
+"Bihar"
+],
+"facts": [
+"It forms the southern wall of the Malwa plateau.",
+"The Kaimur Range and Bhander Plateau are its eastern parts."
+]
+},
+"ind-ports:Paradip": {
+"wiki": "List_of_ports_in_India",
+"checked": "2026-12-21",
+"state": "Odisha",
+"coast": "East coast (Bay of Bengal side)",
+"type": "Major port",
+"facts": [
+"Set up in 1966; handled 289.75 million tonnes in 2022-23."
+]
+},
+"ind-ports:Kamarajar (Ennore)": {
+"wiki": "List_of_ports_in_India",
+"checked": "2026-12-21",
+"state": "Tamil Nadu",
+"coast": "East coast (Bay of Bengal side)",
+"type": "Major port",
+"facts": [
+"Set up in 2001; handled 91 million tonnes in 2022-23."
+]
+},
+"ind-ports:Mormugao": {
+"wiki": "List_of_ports_in_India",
+"checked": "2026-12-21",
+"state": "Goa",
+"coast": "West coast (Arabian Sea side)",
+"type": "Major port",
+"facts": [
+"Handled 63.4 million tonnes in 2022-23."
+]
+},
+"ind-air:Navi Mumbai Intl": {
+"city": "Navi Mumbai",
+"state": "Maharashtra",
+"code": "NMI",
+"checked": "2026-12-27",
+"link": [
+"All India Radio, 25 Dec 2025",
+"https://www.newsonair.gov.in/navi-mumbai-international-airport-starts-commercial-flight-operations"
+],
+"facts": [
+"Commercial flights began on 25 December 2025."
+]
+},
+"ind-air:Noida Intl, Jewar": {
+"city": "Jewar",
+"state": "Uttar Pradesh",
+"code": "DXN",
+"checked": "2026-12-27",
+"link": [
+"Charlie Foxtrot Aviation Academy, 16 Jun 2026",
+"https://www.charliefoxtrotacademy.com/blog/noida-international-airport-jewar-opens-2026/"
+],
+"facts": [
+"Commercial flights began on 15 June 2026."
+]
 }
 }

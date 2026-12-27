@@ -44,7 +44,9 @@ export function card(p, info, { onBack, onPrev, onNext, topicLink } = {}) {
     info.rows ? h('dl', { class: 'facts' }, info.rows.filter(r => r[1]).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])) : null,
     info.rows ? null : h('dl', { class: 'facts' }, ROWS.filter(([k]) => info[k] != null && info[k] !== '' && !(Array.isArray(info[k]) && !info[k].length)).flatMap(([k, label, f]) => [h('dt', {}, label), h('dd', {}, f ? f(info[k]) : String(info[k]))])),
     info.facts?.length ? h('div', {}, h('b', { class: 'small' }, info.rows ? 'Notes' : 'Worth remembering'), h('ul', { class: 'small' }, info.facts.map(f => h('li', {}, f)))) : null,
+    info.news ? h('div', { class: 'map-news small' }, h('b', {}, 'In the news'), h('p', {}, info.news.text), h('p', { class: 'muted' }, 'Source: ', ...info.news.links.flatMap(([l, u], i) => [i ? '; ' : '', h('a', { href: u, target: '_blank', rel: 'noopener' }, l)]))) : null,
     topicLink || null,
+    info.link ? h('p', { class: 'small muted' }, 'Source: ', h('a', { href: info.link[1], target: '_blank', rel: 'noopener' }, info.link[0]), `, checked ${info.checked}. Position approximate.`) :
     info.src ? h('p', { class: 'small muted' }, 'Source: ', ...[info.src, info.src2].filter(Boolean).flatMap((s, i) => [i ? '; ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label), `, copy dated ${s.checked}`]), '. ' + (info.check || 'Check key figures against the Census of India tables before quoting them.'))
     : h('p', { class: 'small muted' }, 'Source: ', h('a', { href: wikiUrl(info.wiki), target: '_blank', rel: 'noopener' }, 'Wikipedia, ' + info.wiki.replace(/_/g, ' ')), `, copy dated ${info.checked}. Lists show the main items only. Check against NCERT Class 11 "India: Physical Environment".`));
 }

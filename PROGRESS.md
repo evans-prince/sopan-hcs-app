@@ -273,6 +273,8 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 
 ## Update 30 (27 Dec 2026): real HCS CSAT 2024 paper
 
+**Pushed, 95541bd.**
+
 - **Why:** CSAT below 33% means the GS paper does not count. The app had only one CSAT paper (2026, counts only) and no real CSAT questions, only generated drills.
 - **Added:** all 100 questions of HCS CSAT (Paper II), 11 Feb 2024, typed from HPSC's scan, in `js/data/csat24.js`. Answers match HPSC's final key of 27 Feb 2024 (Paper 2, set 0) for all 100.
 - **Where:** a 100-question, 2-hour mock on the mock page (+1/-0.25, says if you clear 33%); the CSAT topic quizzes; a "Real CSAT questions" button in the CSAT drills; the CSAT weightage table (now 2 papers).
@@ -282,6 +284,20 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - **Mistake notebook:** questions that share one long text are now kept as separate mistakes; figures and passage links are kept too.
 - `sw.js` is v37. Test: `tools/k30.mjs`; `tools/c27.mjs` updated for 2 papers. Seen in Chromium at iPad size; phone width checked for overflow only. Not tested on a real iPad.
 - **Next idea:** the real HCS CSAT 2026 questions (counts only so far), then NDA(I) 2026 and CDS 2026 (scans, need OCR).
+
+## Update 31 (27 Dec 2026): Maps corrected, India's boundary, information beside the map
+
+- **He reported:** India map not right, Aravalli doubtful, human geography + India shows a wrong map; wants India's view on disputed parts; wants map and information visible together.
+- **Boundary:** J&K and Ladakh were cut at the Line of Control. Now the full Indian claim is used everywhere (states, government map, India/Pakistan/China on the world map), from Natural Earth's India version. A dark line marks it on every map. Not a Survey of India file.
+- **India opens on a plain map** (outline, state lines, names when zoomed in). The street map (OpenStreetMap, which draws disputed borders differently) is a tick box, off by default for India. World and Haryana still use the street map, with the dark line on top.
+- **Shapes redrawn** (Natural Earth's were short or misplaced): Aravalli, Himalayas, Karakoram, Siwalik, Kashmir Valley, Western and Eastern Ghats, Vindhya, Satpura, Khasi, Naga, Chota Nagpur; Sundarbans trimmed. Drawn by Claude as approximate bands along known towns and peaks; `tools/build_india.py` stops if a check town falls on the wrong side.
+- **Aravalli card:** dated note on the Supreme Court case (as of 8 Dec 2026; next hearing 12 Jan 2027, so update after that). Also in current affairs.
+- **Added:** ports Paradip, Kamarajar, Mormugao; airports Navi Mumbai and Noida (Jewar); fact cards for Western Ghats and Vindhya. "Major ports" set renamed "ports", because three in it are not major.
+- **Bug fixed:** "Show me" and tapping crashed on state and country maps.
+- **Layout:** map and information side by side on iPad and Mac, each with its own scroll; on the phone the map stays above the information.
+- **Mistake notebook** now shows the doubt note on a question (new mistakes only).
+- **Still thin:** many regions (Himalayas, Deccan, Thar and others) have no fact card yet. State figures are Census 2011. Haryana districts are points, not shapes.
+- `sw.js` v38. Rebuild order: build_maps.py, build_human.py, build_mapinfo.py, build_india.py (needs shapely). Test: `tools/k31.mjs`; `c27.mjs` now expects 3 news-agency links. Seen in Chromium at iPad and phone sizes, not on a real iPad; street map tiles could not load on the build machine.
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).

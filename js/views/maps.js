@@ -3,6 +3,7 @@ import { addMistake } from '../mistakes.js';
 import { MAP_SETS } from '../data/content.js';
 import { SETS } from '../data/mapsets.js';
 import { WORLD } from '../data/world.js';
+import { INDIA_LINE } from '../data/indialine.js';
 import { TOOLS } from '../data/tools.js';
 import { h, icon, toast } from '../ui.js';
 import { aiExplain } from '../aiexplain.js';
@@ -41,6 +42,8 @@ const SCOPES = { haryana: { label: 'Haryana geography', center: [29.2, 76.4], zo
 const HAR_CITIES = { id: 'har-cities', scope: 'haryana', title: 'Haryana: cities and sites', topic: 'geo-har', source: 'approximate town centres written by the app builder', places: MAP_SETS.haryana.places.map(p => ({ ...p, kind: 'point' })) };
 const ALL_SETS = [HAR_CITIES, ...SETS, ...WORLD.filter(s => s.theme !== 'human')].map(s => ({ ...s, count: s.places.length }));
 
+// Middle of the largest part of a shape: state and country shapes come without a point of their own.
+const midOf = p => { if (p.ll || !p.rings) return p.ll; const span = r => { const a = r.map(x => x[0]), b = r.map(x => x[1]); return [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)]; }; const s = p.rings.map(span).sort((x, y) => (y[1] - y[0]) * (y[3] - y[2]) - (x[1] - x[0]) * (x[3] - x[2]))[0]; return [(s[0] + s[1]) / 2, (s[2] + s[3]) / 2]; };
 // A short explanation from the place's own fact card.
 const factLine = p => { const i = infoFor(p); return i ? [...(i.facts || []).slice(0, 2), ...(i.facts?.length ? [] : (i.rows || []).slice(0, 3).map(r => r[0] + ': ' + r[1] + '.'))].join(' ') : ''; };
 export function render() {
@@ -51,14 +54,25 @@ export function render() {
   const panel = h('div', { class: 'map-panel' });
   const pickers = h('div', {});
   let map, mode = 'learn', quiz = 'tap', queue = [], cur = null, score = 0, total = 0, layer, labelled, blank, answered = false;
-  let focus = null, q = ''; // the one feature being studied, and the index search text
+  let focus = null, q = '', shown = ''; // the one feature being studied, and the index search text
   let theme = ['human', 'civic'].includes(localStorage.mapTheme) ? localStorage.mapTheme : 'physical';
   const pool = () => theme === 'human' ? (HUM_SETS || []) : theme === 'civic' ? (CIV_SETS || []) : ALL_SETS;
   const best = () => S.data.mapBest || {};
   const sets = () => pool().filter(s => (scope === 'all' || s.scope === scope) && (!chosen || s.id === chosen));
-  const places = () => sets().flatMap(s => s.places.map(p => ({ ...p, set: s })));
+  const places = () => sets().flatMap(s => s.places.map(p => ({ ...p, ll: midOf(p), set: s })));
   const key = () => (theme === 'human' ? 'h:' : theme === 'civic' ? 'c:' : '') + scope + ':' + (chosen || 'all') + ':' + quiz;
-  const base = which => { if (!map) return; const [on, off] = which === 'blank' ? [blank, labelled] : [labelled, blank]; if (map.hasLayer(off)) map.removeLayer(off); if (!map.hasLayer(on)) on.addTo(map); on.bringToBack(); };
+  // India opens on a plain map with India's official outline and state lines; the street map (OpenStreetMap) draws the disputed lines differently.
+  let plain; const street = () => scope !== 'india' || localStorage.mapStreet === '1';
+  async function drawPlain() {
+    if (plain) return; plain = window.L.layerGroup(); const { HUMAN } = await import('../data/human.js'), L = window.L, o = { pane: 'under', interactive: false };
+    HUMAN.countries.forEach(c => L.polygon(c.rings, { ...o, color: '#C9CFD6', weight: 1, fillColor: '#F1F2F0', fillOpacity: 1 }).addTo(plain));
+    HUMAN.states.forEach(s => { L.polygon(s.rings, { ...o, color: '#A9B2BC', weight: 1, fillColor: '#FFFDF5', fillOpacity: 1 }).addTo(plain);
+      L.marker?.(midOf(s), { pane: 'under', interactive: false, keyboard: false, icon: L.divIcon({ className: 'state-name', html: s.name.replace(/^Dadra.*/, 'DNH and DD').replace(/ and Nicobar Islands/, ' and Nicobar'), iconSize: [90, 14] }) }).addTo(plain); });
+  }
+  const base = which => { if (!map) return; const usePlain = which !== 'blank' && !street(); mapEl.classList.toggle('plain', usePlain);
+    if (usePlain) { [labelled, blank].forEach(t => map.hasLayer(t) && map.removeLayer(t)); drawPlain().then(() => { if (map && mapEl.classList.contains('plain')) plain.addTo(map); }).catch(() => {}); return; }
+    if (plain) map.removeLayer(plain);
+    const [on, off] = which === 'blank' ? [blank, labelled] : [labelled, blank]; if (map.hasLayer(off)) map.removeLayer(off); if (!map.hasLayer(on)) on.addTo(map); on.bringToBack(); };
   const style = (p, col) => ({ color: col, weight: p.kind === 'line' ? 4 : 2, fillOpacity: p.kind === 'area' ? 0.18 : 0.8, fillColor: col });
   const draw1 = (p, col, tip, permanent = false) => {
     const L = window.L; let g;
@@ -68,7 +82,8 @@ export function render() {
     g.addTo(layer); if (tip) g.bindTooltip(tip, { permanent, direction: 'top', sticky: p.kind !== 'point' });
     return g;
   };
-  const view = () => { const sc = SCOPES[scope]; map?.setView(sc.center, sc.zoom); };
+  const view = () => { const sc = SCOPES[scope]; if (scope === 'india' && map?.fitBounds) map.fitBounds([[6.5, 68], [37.2, 97.5]]); else map?.setView(sc.center, sc.zoom); names(); };
+  const names = () => mapEl.classList.toggle('no-names', (map?.getZoom?.() || 4) < 5.5 || sets().some(s => s.choro)); // state names only when there is room
   const learn = () => { mode = 'learn'; focus = null; base('labelled'); layer?.clearLayers(); if (layer) places().sort((a, b) => (b.set.under || 0) - (a.set.under || 0)).forEach(p => draw1(p, p.kind === 'area' ? '#6B47B8' : '#1F5FBF', p.name).on('click', () => focusOn(p))); drawPanel(); };
   const sorted = () => places().sort((a, b) => a.set.title.localeCompare(b.set.title) || a.name.localeCompare(b.name));
   // Study one feature: show only it, zoom to it, mark a river's source and mouth, and show its detail card.
@@ -80,7 +95,7 @@ export function render() {
     const ends = riverEnds(p, infoFor(p)), L = window.L;
     if (ends) { L.circleMarker(ends.src, { radius: 8, color: '#0F8A6A', fillOpacity: .9 }).bindTooltip('Source end', { direction: 'top' }).addTo(layer); L.circleMarker(ends.mouth, { radius: 8, color: '#1F5FBF', fillOpacity: .9 }).bindTooltip('Mouth end', { direction: 'top' }).addTo(layer); }
     if (p.kind !== 'point' && g.getBounds) map.fitBounds(g.getBounds(), { padding: [30, 30], maxZoom: 9 }); else map.setView(p.ll, Math.max(SCOPES[scope].zoom + 2, 6));
-    drawPanel();
+    drawPanel(); const w = mapEl.parentElement, t = w.getBoundingClientRect(); if (t.top < 60 || t.bottom > innerHeight + 40) w.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
   const step = d => { const all = sorted(), i = all.findIndex(o => o.name === focus.name && o.set.id === focus.set.id); focusOn(all[(i + d + all.length) % all.length]); };
   const topicLink = p => { const t = p.topic && IDX.nodes[p.topic] ? p.topic : IDX.nodes[p.set.topic] ? p.set.topic : null; return t ? h('a', { class: 'small', href: '#/topic/' + t }, 'Study: ' + IDX.nodes[t].title) : null; };
@@ -135,8 +150,9 @@ export function render() {
     reveal(ok, ok ? '' : `${Math.round(km)} km away`);
   };
   const drawPanel = () => {
+    const now = mode + (focus?.name || ''); if (now !== shown || mode === 'quiz') panel.scrollTop = 0; shown = now;
     const n = places().length, b = best()[key()];
-    if (mode === 'learn') panel.replaceChildren(h('h3', {}, 'Learn'), h('p', { class: 'small' }, `${n} ${n === 1 ? 'feature is' : 'features are'} on the map. Tap or hover to see names. Then practise on a map with no names.`),
+    if (mode === 'learn') panel.replaceChildren(h('h3', {}, chosen ? sets()[0]?.title || 'Learn' : 'Learn'), h('p', { class: 'small' }, `${n} ${n === 1 ? 'feature is' : 'features are'} on the map. Tap or hover to see names. Then practise on a map with no names.`),
       h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', disabled: !n, onclick: () => start('tap') }, 'Tap where it is'), h('button', { class: 'btn2', disabled: n < 4, onclick: () => start('name') }, 'Name this marker'), h('button', { class: 'btn2', disabled: factQuestions(places()).length < 3, onclick: () => start('facts') }, 'Questions from the facts')),
       h('label', { class: 'inline small' }, h('input', { type: 'checkbox', checked: !!S.data.settings.mapMissCards, onchange: e => change(d => { d.settings.mapMissCards = e.target.checked; }) }), ' Put places I miss into flashcards'),
       h('p', { class: 'small muted' }, `A tap within ${SCOPES[scope].ok} km of the place, river or area counts as right. Up to 20 questions a round.`),
@@ -175,15 +191,16 @@ export function render() {
       h('div', { class: 'set-chips' }, theme !== 'physical' ? null : h('button', { class: 'chip ' + (!chosen ? 'info' : ''), onclick: () => { chosen = null; drawPickers(); learn(); } }, `All sets (${inScope.reduce((a, s) => a + s.count, 0)})`),
         theme !== 'physical' && !inScope.length ? h('span', { class: 'small muted' }, 'No sets here yet. Pick Haryana, India or World.') : null,
         inScope.map(s => h('button', { class: 'chip ' + (chosen === s.id ? 'info' : ''), title: s.note || s.source, onclick: () => { chosen = s.id; drawPickers(); view(); learn(); } }, `${s.title} (${s.count})`))),
-      (() => { const notes = inScope.filter(s => !chosen || s.id === chosen).map(s => s.note).filter(Boolean); return notes.length ? h('p', { class: 'small muted' }, notes.join(' ')) : null; })());
+      (() => { const notes = inScope.filter(s => !chosen || s.id === chosen).map(s => s.note).filter(Boolean); return notes.length ? h('p', { class: 'small muted' }, notes.join(' ')) : null; })(),
+      scope === 'india' ? h('label', { class: 'inline small' }, h('input', { type: 'checkbox', checked: street(), onchange: e => { localStorage.mapStreet = e.target.checked ? '1' : ''; if (mode !== 'quiz') base('labelled'); } }), ' Show the street map behind (cities, roads, terrain names)') : null);
   };
   drawPickers();
   el.append(
-    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Maps'), h('h1', {}, 'Map practice and map tools'), h('p', { class: 'muted' }, 'Choose physical geography, human geography, or government, buildings and people, then Haryana, India or the world, and a set. Pick any feature from the index to study it on its own, with its facts. Then practise on a map with no names, or answer questions from the facts.'))),
-    h('div', { class: 'warn-text small card' }, 'Boundaries: the base map comes from OpenStreetMap and its international boundaries may not match the Government of India\'s official boundary. For exams, learn boundaries from Survey of India maps (#13 below).'),
+    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Maps'), h('h1', {}, 'Map practice and map tools'), h('p', { class: 'muted' }, 'Pick a kind of map, a place and a set. Tap any feature to read about it beside the map, then practise with no names.'))),
+    h('div', { class: 'warn-text small card' }, 'The dark line is India\'s boundary as Indian maps show it, with all of Jammu and Kashmir and Ladakh. The street map behind (OpenStreetMap) draws disputed borders differently, so go by the dark line. The official source is Survey of India (#13 below).'),
     pickers,
     h('div', { class: 'map-wrap' }, mapEl, panel),
-    h('p', { class: 'small muted' }, 'Rivers, lakes, oceans, regions, peaks, seas, ports, airports and capitals: Natural Earth (public domain), simplified, so lines and areas are approximate. Haryana cities: approximate town centres. Learning map: © OpenStreetMap contributors. Practice map: NASA Blue Marble via NASA EOSDIS GIBS (no place names).'),
+    h('p', { class: 'small muted' }, 'Rivers, lakes, oceans, peaks, seas, ports, airports and capitals: Natural Earth (public domain), simplified. India\'s boundary: Natural Earth\'s India version. Hill ranges: drawn for this app along known towns and peaks, so they are approximate. Haryana cities: approximate town centres. Learning map: © OpenStreetMap contributors. Practice map: NASA Blue Marble via NASA EOSDIS GIBS (no place names).'),
     h('section', { class: 'card' }, h('h2', {}, 'Map collections and portals'), h('p', { class: 'small muted' }, 'From your checked list; they open on their own sites.'),
       h('div', { class: 'tool-chips' }, MAP_TOOLS.map(n => TOOLS.find(t => t.n === n)).filter(Boolean).map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener' }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, (t.status !== 'Works' ? t.status + ' · ' : '') + t.cost), icon('ext', 14))))));
   let ro;
@@ -191,18 +208,20 @@ export function render() {
     try {
       const L = await leaflet();
       const sc = SCOPES[scope];
-      map = L.map(mapEl, { zoomControl: true, worldCopyJump: true }).setView(sc.center, sc.zoom);
+      map = L.map(mapEl, { zoomControl: true, worldCopyJump: true, zoomSnap: 0.5 }).setView(sc.center, sc.zoom);
       labelled = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(map);
       const GIBS = ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg',
         'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg',
         'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg'];
+      if (map.createPane) { map.createPane('under').style.zIndex = 250; map.createPane('line').style.zIndex = 390; map.getPane('line').style.pointerEvents = 'none'; }
+      L.polyline(INDIA_LINE, { pane: 'line', interactive: false, color: '#2B3440', weight: 2 }).addTo(map);
       let gi = 0, errs = 0, oks = 0;
       blank = L.tileLayer(GIBS[0], { maxNativeZoom: 8, maxZoom: 11, attribution: 'NASA Blue Marble, NASA EOSDIS GIBS' });
       blank.on('tileload', () => { oks++; });
       blank.on('tileerror', () => { if (oks) return; if (++errs >= 4) { errs = 0; gi++; if (gi < GIBS.length) blank.setUrl(GIBS[gi]); else { mapEl.style.background = '#DCE3E8'; toast('The practice background could not load, so the map is plain. Practice still works.'); } } });
       layer = L.layerGroup().addTo(map);
       if (theme !== 'physical') { await loadTheme(theme); drawPickers(); }
-      learn();
+      view(); learn(); map.on('zoomend', names);
       map.on('click', e => { if (mode === 'quiz' && quiz === 'tap' && cur) tapAnswer([e.latlng.lat, e.latlng.lng]); });
       ro = new ResizeObserver(() => map.invalidateSize()); ro.observe(mapEl);
     } catch (e) { mapEl.replaceChildren(h('p', { class: 'pad' }, 'The map could not load. It needs an internet connection.')); drawPanel(); }
