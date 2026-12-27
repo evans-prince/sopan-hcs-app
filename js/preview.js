@@ -1,7 +1,7 @@
 // Quick look at a topic before opening it (update 6): from the Syllabus list and Explore.
 // Light on purpose: no AI, no network, no study time counted. "Open to study" goes to the full topic page.
 // "Go straight to topics" in the panel turns it off for people who prefer one tap.
-import { S, IDX, crumbs, st, isDone, displayStatus, topicSeconds, fmt, questionsFor, mainsTopicCount, mainsQs, accuracy, change, coverage } from './state.js';
+import { S, IDX, crumbs, st, isDone, displayStatus, topicSeconds, fmt, quizPool, mainsTopicCount, mainsQs, accuracy, change, coverage } from './state.js';
 import { MATERIALS } from './data/materials.js';
 import { MAINS_SECTIONS } from './data/mains.js';
 import { h, statusChip, modal, pc } from './ui.js';
@@ -24,7 +24,7 @@ export function openPreview(id) {
   const mine = (S.data.userMaterials || []).filter(m => m.topicId === id).length;
   const vids = (S.data.videos || []).filter(v => v.topicId === id).length;
   const books = S.data.books.filter(b => b.topicIds?.includes(id)).length;
-  const bank = questionsFor(id).length, acc = accuracy(id);
+  const bank = quizPool(id).length, acc = accuracy(id);
   const pyq = n.mains ? mainsTopicCount(id) : 0, allPyq = n.mains ? mainsQs('mains').length : 0;
   const notes = S.data.notes.filter(x => x.topicIds?.includes(id)).length;
   const fact = (k, v) => h('div', { class: 'pv-fact' }, h('div', { class: 'k' }, k), h('div', {}, v));

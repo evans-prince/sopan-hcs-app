@@ -3,13 +3,13 @@
 // Past Prelims papers are marked from the answer keys in js/data/papers.js (update 20); each answer names its key.
 // A question with no key can be answered by his own AI (labelled) or marked by himself. Mains questions are
 // practised as timed answer writing.
-import { S, IDX, change, save, uid, today, st, questionsFor, sectionOf, papers, topicsUnder, fmt, fmtClock } from '../state.js';
+import { S, IDX, change, save, uid, today, st, questionsFor, quizPool, sectionOf, papers, topicsUnder, fmt, fmtClock } from '../state.js';
 import { addMistake } from '../mistakes.js';
 import { MAINS_Q, MAINS_SECTIONS } from '../data/mains.js';
 import { h, icon, chip, toast, md, bars, srcLink, confirmBox, pc } from '../ui.js';
 import { setContext } from '../timer.js';
 import * as G from '../gemini.js';
-import { pastPrelims, paperQs, PAPER_LIST, mixedMock, mixUsed, aiAnswer, markAnswer, askAI } from '../pastpapers.js';
+import { pastPrelims, paperQs, PAPER_LIST, pastFor, mixedMock, mixUsed, aiAnswer, markAnswer, askAI } from '../pastpapers.js';
 import { aiExplain, noWhy } from '../aiexplain.js';
 import { insertPicker } from './examples.js';
 import { levelFor, LEVEL_PROMPT, styleExamples, levelOf, levelChip } from '../levels.js';
@@ -37,7 +37,7 @@ export function subjectCard(sid) {
   const acc = at.length ? at.filter(a => a.correct).length / at.length : null;
   const byTopic = tops.map(t => { const a = at.filter(x => x.topicId === t); return { t, n: a.length, pct: a.length ? a.filter(x => x.correct).length / a.length : null }; }).filter(x => x.n >= 2).sort((a, b) => a.pct - b.pct);
   const last = runs[runs.length - 1];
-  return { runs, acc, n: at.length, last, weakest: byTopic.filter(x => x.pct < 0.7).slice(0, 3), studied: tops.filter(studied).length, total: tops.length, bank: tops.filter(studied).reduce((a, t) => a + questionsFor(t).length, 0) };
+  return { runs, acc, n: at.length, last, weakest: byTopic.filter(x => x.pct < 0.7).slice(0, 3), studied: tops.filter(studied).length, total: tops.length, bank: tops.filter(studied).reduce((a, t) => a + quizPool(t).length, 0) };
 }
 
 export function render(params) {
@@ -117,7 +117,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) 
       const blank = qs.map((q, k) => ans[k] == null), noKey = qs.filter(q => key(q) == null && !q.drop && q.origin === 'pyq-file');
       const known = qs.map((q, k) => key(q) != null || self[k] != null);
       const nKnown = known.filter(Boolean).length, nRight = right.filter((r, k) => known[k] && r).length;
-      const bySub = {}; qs.forEach((q, k) => { if (!known[k]) return; const s = sectionOf(q.topicId)?.title || 'Other'; (bySub[s] ||= [0, 0]); bySub[s][1]++; if (right[k]) bySub[s][0]++; });
+      const bySub = {}; qs.forEach((q, k) => { if (!known[k]) return; const s = sectionOf(q.pre || q.topicId)?.title || 'Other'; (bySub[s] ||= [0, 0]); bySub[s][1]++; if (right[k]) bySub[s][0]++; });
       el.replaceChildren(
         h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, title + ' · result'), h('h1', {}, nKnown ? `${nRight} / ${nKnown} correct` : 'Answers recorded'),
           h('p', { class: 'muted' }, `Time taken ${fmt(timeSpent.reduce((a, b) => a + b, 0) / 1000)} · average ${Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000 / qs.length)} s per question` + (blank.some(Boolean) ? ` · ${blank.filter(Boolean).length} left blank` : '') + (noKey.length ? ` · ${noKey.length} without an answer key: use your AI or mark them yourself below.` : '')),
@@ -137,7 +137,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) 
       recorded = true;
       const known = qs.map((q, k) => (key(q) != null || self[k] != null) && ans[k] != null); // blanks are not counted as mistakes
       change(d => {
-        qs.forEach((q, k) => { if (known[k]) d.attempts.push({ qid: q.id, topicId: q.topicId, correct: !!right[k], at: Date.now(), ms: timeSpent[k], mode: kind, level: levelOf(q) }); });
+        qs.forEach((q, k) => { if (known[k]) d.attempts.push({ qid: q.id, topicId: q.pre || q.topicId, correct: !!right[k], at: Date.now(), ms: timeSpent[k], mode: kind, level: levelOf(q) }); });
         const run = { id: uid(), kind, sid: sid || null, title, at: Date.now(), n: qs.length, known: known.filter(Boolean).length, right: right.filter((r, k) => known[k] && r).length, secs: Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000) };
         if (kind === 'subject') d.subjectRuns = [...(d.subjectRuns || []), run]; else d.mocks = [...(d.mocks || []), run];
         if (addCards) qs.forEach((q, k) => { if (known[k] && !right[k]) d.cards.push({ id: uid(), topicId: q.topicId, front: q.q.slice(0, 700), back: key(q) != null ? 'ABCD'[key(q)] + ') ' + q.options[key(q)] + (q.explain ? '. ' + q.explain : '') : 'Check the answer in your source: ' + (q.src?.label || ''), src: q.src, due: today() }); });
@@ -157,8 +157,8 @@ function subjectQuiz(sid) {
   const el = h('div', { class: 'page' });
   if (!sec) return { el: h('p', {}, 'Subject not found') };
   const tops = topicsUnder(sid).filter(studied);
-  const past = pastPrelims().filter(q => tops.includes(q.topicId) && markAnswer(q) != null);
-  const bank = shuffle([...tops.flatMap(t => questionsFor(t)), ...past]).slice(0, 10);
+  const past = tops.flatMap(pastFor);
+  const seen = new Set(S.data.attempts.map(a => a.qid)), bank = shuffle([...tops.flatMap(t => questionsFor(t)), ...past]).sort((a, b) => seen.has(a.id) - seen.has(b.id)).slice(0, 10);
   const card = subjectCard(sid);
   let cleanup = null;
   const start = qs => { cleanup = runner(el, { title: sec.title + ' quiz', qs, seconds: 0, feedback: 'instant', kind: 'subject', sid }); };

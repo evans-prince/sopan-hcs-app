@@ -128,17 +128,31 @@ export function coverage(ids) {
 
 // ---------- Weightage from past papers ----------
 // A paper record: { stage: 'pre'|'csat'|'mains', year, label, url, counts: { sectionId: questions } }
-export function weightTable(stage) {
-  const ps = S.data.papers.filter(p => p.stage === stage).sort((a, b) => String(a.year).localeCompare(String(b.year)));
+// Real papers in the app are counted by pastpapers.js, which registers itself here (it imports this file, so not the other way round).
+let past = { papers: () => [], pool: () => [] };
+export const setPast = p => { past = p; };
+// Questions for a topic quiz: his own bank plus the real past questions of that topic.
+export const quizPool = id => [...questionsFor(id), ...past.pool(id)];
+// Which papers count: 'HCS' (used by the plan), 'UPSC' or 'all'. Papers he added himself always count and replace the app's count for the same HCS year.
+export function weightTable(stage, which = 'HCS') {
+  const own = S.data.papers.filter(p => p.stage === stage && !p.demo), mine = new Set(own.map(p => String(p.year)));
+  const ps = [...own, ...past.papers().filter(p => p.stage === stage && (which === 'all' || p.exam === which) && !(p.exam === 'HCS' && mine.has(p.year)))].sort((a, b) => String(a.year).localeCompare(String(b.year)) || String(a.exam || '').localeCompare(String(b.exam || '')));
   const secs = IDX.children[stage] || [];
   const rows = secs.map(sid => {
     const vals = ps.map(p => +p.counts?.[sid] || 0);
     const agg = vals.reduce((a, b) => a + b, 0);
-    return { id: sid, title: IDX.nodes[sid].title, vals, agg, avg: ps.length ? agg / ps.length : 0 };
+    return { id: sid, title: IDX.nodes[sid].title, vals, agg, avg: ps.length ? agg / ps.length : 0, topics: (IDX.children[sid] || []).map(t => { const v = ps.map(p => +p.topics?.[t] || 0); return { id: t, vals: v, agg: v.reduce((a, b) => a + b, 0) }; }).sort((a, b) => b.agg - a.agg) };
   });
   const total = rows.reduce((a, r) => a + r.agg, 0);
   rows.forEach(r => { r.share = total ? r.agg / total : 0; });
   return { papers: ps, rows, total };
+}
+// Share of a topic inside its subject: HCS papers count double, UPSC papers steady the small numbers, and no topic falls to zero.
+let within;
+export function topicShare(id) {
+  if (!within) { within = {}; for (const p of past.papers()) for (const [t, n] of Object.entries(p.topics || {})) within[t] = (within[t] || 0) + n * (p.exam === 'HCS' ? 2 : 0.5); }
+  const sibs = IDX.children[sectionOf(id)?.id] || []; const tot = sibs.reduce((a, t) => a + (within[t] || 0) + 1, 0);
+  return tot ? ((within[id] || 0) + 1) / tot : 0;
 }
 // Weight of a topic for planning: its section's share of past questions, split across the section's topics.
 // With no papers entered, every section counts the same.
@@ -192,7 +206,7 @@ export function topicWeight(id) {
   const tbl = weightTable(paper.id);
   if (!tbl.total) return prior / (topicsUnder(paper.id).length || 1);
   const share = tbl.rows.find(r => r.id === sec.id)?.share || 0;
-  return prior * share / (IDX.children[sec.id].length || 1);
+  return prior * share * topicShare(id);
 }
 
 // ---------- Time ----------
@@ -254,7 +268,7 @@ export function buildPlan(budgetMin = S.data.settings.dailyMinutes) {
   if (due.length) items.push({ type: 'revise', mins: Math.min(30, Math.max(10, Math.ceil(due.length * 0.5))), title: `Revise ${due.length} flashcard${due.length > 1 ? 's' : ''}`, why: 'Spaced repetition says these are due today. Revising now is what stops forgetting.' });
   for (const r of tr.slice(0, 2)) items.push({ type: 'review', id: r.id, mins: 15, title: `Review: ${IDX.nodes[r.id].title}`, why: r.known ? `Light review ${r.step} of 3 for a topic you knew already. Due ${r.due === today() ? 'today' : 'since ' + r.due}.` : `Review ${r.step} of 5 for a topic you finished. Due ${r.due === today() ? 'today' : 'since ' + r.due}.` });
   // quiz prompts: done topics never quizzed, or weak ones
-  const quizzable = IDX.topics.filter(t => st(t) !== 'todo' && questionsFor(t).length);
+  const quizzable = IDX.topics.filter(t => st(t) !== 'todo' && quizPool(t).length);
   const weak = quizzable.map(t => ({ t, a: accuracy(t) })).filter(x => x.a.n === 0 && isDone(x.t) || (x.a.n >= 3 && x.a.pct < 0.6));
   for (const w of weak.slice(0, 1)) items.push({ type: 'quiz', id: w.t, mins: 15, title: `Quiz: ${IDX.nodes[w.t].title}`, why: w.a.n ? `Your accuracy here is ${pc(w.a.pct)} over ${w.a.n} questions, your weakest.` : 'You finished this topic but have not tested yourself on it yet.' });
   const order = IDX.order || IDX.topics;

@@ -1,4 +1,4 @@
-import { S, IDX, node, crumbs, st, displayStatus, setStatus, sourcesFor, unlocks, change, uid, topicSeconds, fmt, accuracy, questionsFor, topicReviewsDue, markTopicReviewed, wouldCycle, rebuildIndex, emit, save, today, isDone } from '../state.js';
+import { S, IDX, node, crumbs, st, displayStatus, setStatus, sourcesFor, unlocks, change, uid, topicSeconds, fmt, accuracy, quizPool, topicReviewsDue, markTopicReviewed, wouldCycle, rebuildIndex, emit, save, today, isDone } from '../state.js';
 import { addMistake } from '../mistakes.js';
 import { levelFor, LEVEL_PROMPT, styleExamples, levelChip, levelPicker, recordLevel, LABEL } from '../levels.js';
 import { topicCard as exqCard } from './examples.js';
@@ -31,7 +31,7 @@ export function linkedPYQ(id) {
   const mtops = [...new Set(keys.map(k => k.startsWith('mn-') ? k : 'mn-' + k.split('.')[0].replace(/-(\d+)$/, '-$1')))].filter(t => IDX.nodes[t]);
   const set = new Set(keys), hit = q => set.has(q.topic) || set.has(q.sub) || (q.alsoIn || []).some?.(x => set.has(x));
   const all = MAINS_Q.map((q, i) => ({ ...q, i })).filter(q => q.q && hit(q));
-  return { mtops, mains: all.filter(q => !/Prelims/.test(q.tag || '')), prelims: [...pastPrelims().filter(q => q.topicId === id && q.pyq == null), ...pastPrelims().filter(q => q.pyq != null && (set.has(q.topicId) || set.has(q.sub) || (q.alsoIn || []).some?.(x => set.has(x))))] };
+  return { mtops, mains: all.filter(q => !/Prelims/.test(q.tag || '')), prelims: pastPrelims().filter(q => q.pre === id || (q.pyq == null ? q.topicId === id : set.has(q.topicId) || set.has(q.sub) || (q.alsoIn || []).some?.(x => set.has(x)))) };
 }
 const mainsTopic = id => { for (const s of MAINS_SECTIONS) for (const t of s.topics) if (t.id === id) return t; return null; };
 import { h, icon, chip, statusChip, md, toast, modal, mindMap, timeline, srcLink, esc, pc } from '../ui.js';
@@ -61,7 +61,7 @@ function build(id) {
   const n = node(id);
   const ds = displayStatus(id);
   const acc = accuracy(id);
-  const qs = questionsFor(id);
+  const qs = quizPool(id);
   const notes = S.data.notes.filter(x => x.topicIds?.includes(id));
   const cards = S.data.cards.filter(c => c.topicId === id);
   const mnems = S.data.mnemonics.filter(m => m.topicId === id);

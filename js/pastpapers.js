@@ -1,10 +1,11 @@
 // Past Prelims questions with their answer keys, in one shape for every screen (update 20).
 // Answers come from js/data/papers.js. A question with no key can be answered by the user's own AI key; that
 // answer is kept in S.data.aiAnswers and is always labelled as unchecked. AI never replaces a printed key.
-import { S, change } from './state.js';
+import { S, IDX, change, setPast } from './state.js';
 import { MAINS_Q } from './data/mains.js';
 import { PAPERS, KEYS, KEYINFO } from './data/papers.js';
 import { UPSC } from './data/upsc.js';
+import { PRE26, ENV } from './data/pretopic.js';
 import * as G from './gemini.js';
 
 // UPSC 2016 to 2025 (update 23): booklets from upsc.gov.in, all Series A, matched to the Series A page of UPSC's answer key.
@@ -43,7 +44,10 @@ export function pastPrelims() {
     const key = INFO[exam];
     return { id: 'pp-' + exam.replace(/\W+/g, '').toLowerCase() + '-' + q.n, exam, topicId: q.topic, q: q.q, options: q.o, no: q.n, answer: q.a ?? null, drop: !!q.drop, note: q.note, key, level: 'exam', origin: 'pyq-file', src: { label: `${exam}${key.date ? ', ' + key.date : ''}, GS Paper I, Q${q.n}${key.set ? ' (' + key.set + ')' : ''}`, url: key.paper } };
   }));
-  return all = [...old, ...fresh];
+  all = [...old, ...fresh];
+  // pre = the Prelims topic each question belongs to, for topic quizzes and weightage. topicId keeps the original tag.
+  let k = 0; for (const q of all) q.pre = q.pyq != null ? PRE26[k++] : q.topicId.startsWith('mn-') ? ENV[q.exam]?.[q.no] || q.topicId : q.topicId;
+  return all;
 }
 export const paperQs = exam => pastPrelims().filter(q => q.exam === exam).sort((a, b) => (a.no || 999) - (b.no || 999));
 export const PAPER_LIST = ['HCS Prelims 2026', 'HCS Prelims 2024', 'HCS Prelims 2022', 'UPSC Prelims 2026', ...Object.keys(UPSC)];
@@ -74,3 +78,21 @@ export async function askAI(q) {
   change(d => { d.aiAnswers = { ...(d.aiAnswers || {}), [q.id]: rec }; });
   return rec;
 }
+
+// ---------- For topic quizzes and weightage (update 24) ----------
+let byTopic; // Prelims topic -> its past questions that have an answer
+export function pastFor(id) {
+  if (!byTopic) { byTopic = {}; for (const q of pastPrelims()) if (!q.drop && q.answer != null) (byTopic[q.pre] ||= []).push({ ...q, topicId: q.pre }); }
+  return byTopic[id] || [];
+}
+// One record per real paper: how many questions each subject and topic had. Dropped questions count too, since they were asked.
+let auto;
+export function autoPapers() {
+  if (auto) return auto;
+  return auto = PAPER_LIST.map(exam => {
+    const qs = paperQs(exam), k = INFO[exam], counts = {}, topics = {};
+    for (const q of qs) { const sec = IDX.nodes[q.pre]?.path[1]; counts[sec] = (counts[sec] || 0) + 1; topics[q.pre] = (topics[q.pre] || 0) + 1; }
+    return { id: 'auto:' + exam, auto: true, stage: 'pre', exam: exam.slice(0, 4).trim(), year: exam.slice(-4), label: exam, url: k?.paper || k?.url || '', counts, topics, mark: k?.mark || 1 };
+  });
+}
+setPast({ papers: autoPapers, pool: pastFor });

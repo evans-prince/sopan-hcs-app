@@ -63,10 +63,7 @@ export function render() {
           h('p', { class: 'small' }, 'Paper and subject headings follow published summaries of the HCS syllabus; topic breakdown and prerequisites are the app\'s suggestion. Check the headings against the HPSC notification and rename anything here.'),
           h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2 sm', onclick: renameNodes }, 'Rename headings or topics'), h('button', { class: 'btn2 sm', onclick: addTopic }, 'Add a topic'),
             h('button', { class: 'btn2 sm', onclick: async () => { if (await confirmBox('Reset the order?', 'All prerequisite links go back to the app\'s defaults. Your progress stays.', 'Reset')) { S.data.syllabusEdits.prereq = {}; rebuildIndex(); save(); emit(); toast('Order reset.'); } } }, 'Reset order to default')),
-          h('p', { class: 'small muted' }, `${IDX.topics.length} topics, ${S.data.syllabusEdits.added.length} added by you or approved from AI suggestions.`),
-          h('div', { class: 'k' }, 'Demo numbers'),
-          h('p', { class: 'small' }, 'To see how the weightage table and weighted plan behave before you add real papers, load clearly marked made-up numbers. Remove them before relying on the plan.'),
-          h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2 sm', onclick: loadDemo }, 'Load demo weightage (made-up)'), h('button', { class: 'btn2 sm', onclick: () => { change(d => { d.papers = d.papers.filter(p => !p.demo); }); toast('Demo numbers removed.'); } }, 'Remove demo numbers'))),
+          h('p', { class: 'small muted' }, `${IDX.topics.length} topics, ${S.data.syllabusEdits.added.length} added by you or approved from AI suggestions.`)),
         h('section', { class: 'card' }, h('h2', {}, 'Install on your devices'),
           h('p', { class: 'small' }, h('b', {}, 'iPad: '), 'open the app in Safari, tap Share, then Add to Home Screen. It then opens full screen, works offline, can send notifications, and Safari keeps its storage.'),
           h('p', { class: 'small' }, h('b', {}, 'Mac: '), 'in Safari choose File > Add to Dock; in Chrome use the install icon in the address bar.'),
@@ -126,15 +123,6 @@ function addTopic() {
   const sel = h('select', {}, secs.map(n => h('option', { value: n.id }, IDX.nodes[n.path[0]].title + ' › ' + n.title)));
   const inp = h('input', { placeholder: 'Topic name' });
   modal('Add a topic', h('div', { class: 'form' }, sel, inp, h('p', { class: 'small muted' }, 'Set its prerequisites afterwards on its topic page.')), [{ label: 'Cancel' }, { label: 'Add', primary: true, on: () => { if (!inp.value.trim()) return false; const id = 'u-' + uid().slice(0, 6); S.data.syllabusEdits.added.push({ id, parent: sel.value, title: inp.value.trim(), prereq: [], est: 60, addedFrom: 'user' }); rebuildIndex(); save(); emit(); location.hash = '#/topic/' + id; } }]);
-}
-function loadDemo() {
-  const secs = IDX.children.pre;
-  const yrs = ['Demo A', 'Demo B'];
-  change(d => {
-    d.papers = d.papers.filter(p => !p.demo);
-    yrs.forEach((y, i) => d.papers.push({ id: uid(), stage: 'pre', year: y, label: 'Made-up numbers', demo: true, url: '', counts: Object.fromEntries(secs.map((s, j) => [s, 6 + ((j * 7 + i * 3) % 13)])) }));
-  });
-  toast('Demo numbers loaded. They are marked "demo" in the table.');
 }
 
 // ---- AI keys (update 5): several keys, several providers, tried in order with fallback when one is busy.

@@ -2,7 +2,7 @@ import { S, IDX, change, papers, topicsUnder } from '../state.js';
 import { h, icon, chip, toast, confirmBox } from '../ui.js';
 import { SOURCES, needed } from '../mistakes.js';
 import { levelChip } from '../levels.js';
-import { aiExplain, noWhy } from '../aiexplain.js';
+import { aiExplain, noWhy, batchCard } from '../aiexplain.js';
 
 // Mistake notebook (update 18): filter by subject, topic and source; retry until right N times in a row; note why.
 export function render([tab]) {
@@ -62,6 +62,7 @@ export function render([tab]) {
     body.replaceChildren(
       mode === 'open' && list.length ? h('button', { class: 'btn', onclick: () => { queue = list.slice(0, 20).sort(() => Math.random() - .5); cur = null; mode = 'retry'; draw(); } }, icon('repeat', 16), ` Retry ${Math.min(20, list.length)} now`) : null,
       ...list.slice(0, 200).map(row),
+      mode === 'open' && open ? batchCard(() => { if (mode === 'open' && el.isConnected) draw(); }) : null,
       !list.length ? h('p', { class: 'muted' }, mode === 'fixed' ? 'Nothing fixed yet.' : 'Nothing here. Wrong answers will show up as you practise.') : null);
   }
   draw();

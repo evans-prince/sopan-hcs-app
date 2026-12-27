@@ -24,7 +24,7 @@ export function render() {
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Progress report'), h('h1', {}, 'How your preparation is going'), h('p', { class: 'muted' }, 'Built from what you mark done, the automatic timer and your quiz answers. Nothing here is estimated.')),
         h('div', { class: 'row gap' }, h('div', { class: 'tabs' }, [[7, '7 days'], [30, '30 days'], [0, 'All time']].map(([v, l]) => h('button', { class: range === v ? 'on' : '', onclick: () => { range = v; draw(); } }, l))), h('button', { class: 'btn2 sm', onclick: () => window.print() }, 'Print or save PDF'))),
       h('div', { class: 'grid-3' }, papers().map((p, i) => h('section', { class: 'card center' }, h('div', { class: 'k' }, p.title), ring(coverage(topicsUnder(p.id)), p.title),
-        h('div', { class: 'small muted' }, weighted[i] != null ? `Weighted by past papers: ${pc(weighted[i])}` : 'Add past papers to see the weighted figure'),
+        h('div', { class: 'small muted' }, weighted[i] != null ? `Weighted by past papers: ${pc(weighted[i])}` : p.id === 'csat' ? 'No CSAT papers counted yet' : 'Add past papers to see the weighted figure'),
         splitLine(topicsUnder(p.id))))),
       h('div', { class: 'grid-4' },
         stat('Time in app', fmt(total)), stat('Studying', fmt(totalStudy)), stat('Quizzes / revision / books', `${fmt(quizT)} / ${fmt(revT)} / ${fmt(bookT)}`), stat('Study streak', streak + ' day' + (streak === 1 ? '' : 's'), `Days with ${minMins()}+ minutes of study. See Attendance.`)),
@@ -45,7 +45,7 @@ export function render() {
         (S.data.mocks || []).length + (S.data.subjectRuns || []).length ? null : h('p', { class: 'muted' }, 'No mocks or subject quizzes yet. ', h('a', { href: '#/quiz/mock' }, 'Take a mock'))),
       h('section', { class: 'card' }, h('h2', {}, 'Weightage vs coverage'), h('p', { class: 'small muted' }, 'Where the exam asks most, and how much of it you have covered.'),
         papers().map(p => { const t = p.id === 'mains' ? mainsWeightTable('mains') : weightTable(p.id); return t.total ? h('div', {}, h('div', { class: 'k' }, p.title), bars(t.rows.map(r => ({ label: r.title, value: r.share, display: `${pc(r.share)} of questions · ${pc(coverage(topicsUnder(r.id)))} covered` })))) : null; }),
-        S.data.papers.length ? null : h('p', { class: 'muted' }, 'Add past papers in the Syllabus tracker to fill this.')));
+        h('p', { class: 'small muted' }, 'Prelims shares come from the real HCS papers in the app. See the full table, with topics and marks, under Syllabus.')));
   };
   draw();
   return { el, title: 'Progress', crumb: 'Progress' };

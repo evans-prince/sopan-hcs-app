@@ -84,22 +84,36 @@ function mainsWeightCard() {
 
 function weightCard(stage) {
   if (stage === 'mains') return mainsWeightCard();
-  const tbl = weightTable(stage);
-  const card = h('section', { class: 'card' },
-    h('div', { class: 'row between wrap' }, h('h2', {}, 'Weightage from past papers'), h('div', { class: 'row gap' },
-      h('button', { class: 'btn2 sm', onclick: () => addPaper(stage) }, icon('plus', 16), ' Add a past paper'))),
-    h('p', { class: 'small muted' }, 'Questions per subject in each paper. Aggregate adds all years; average is per paper; share is aggregate over all questions. The plan uses the share to rank topics. Each paper links to its source.'));
-  if (!tbl.papers.length) {
-    card.append(h('div', { class: 'empty' }, h('p', {}, 'No past papers yet, so every subject counts the same in the plan.'),
-      h('p', { class: 'small muted' }, 'To fill this table you need the HPSC question papers (hpsc.gov.in publishes them with answer keys). Count the questions per subject in each paper and add them here, with the link to the paper.')));
-    return card;
-  }
-  card.append(h('div', { class: 'table-wrap' }, h('table', { class: 't' },
-    h('thead', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Subject'), tbl.papers.map(p => h('th', {}, p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.year) : p.year, p.demo ? h('div', { class: 'tag-demo' }, 'demo') : '')), h('th', {}, 'Aggregate'), h('th', {}, 'Average'), h('th', {}, 'Share'))),
-    h('tbody', {}, tbl.rows.map(r => h('tr', {}, h('th', { style: { textAlign: 'left' } }, h('a', { href: '#/syllabus/' + r.id }, r.title)), r.vals.map(v => h('td', {}, v)), h('td', {}, r.agg), h('td', {}, r.avg.toFixed(1)), h('td', {}, pc(r.share))))),
-    h('tfoot', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Total'), tbl.papers.map(p => h('td', {}, Object.values(p.counts).reduce((a, b) => a + (+b || 0), 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, '100%'))))));
-  card.append(h('div', { class: 'row gap wrap' }, tbl.papers.map(p => h('span', { class: 'chip' }, p.label || p.year, ' ', h('button', { class: 'link-btn', onclick: () => addPaper(stage, p) }, 'edit'), ' ', h('button', { class: 'link-btn', onclick: async () => { if (await confirmBox('Remove this paper?', p.label || p.year, 'Remove')) change(d => { d.papers = d.papers.filter(x => x.id !== p.id); }); } }, 'remove')))));
-  if (tbl.papers.some(p => p.demo)) card.append(h('p', { class: 'warn-text small' }, 'Columns marked demo are made-up numbers, not real HPSC data. Remove them once you add real papers.'));
+  const card = h('section', { class: 'card' });
+  let which = sessionStorage.wtWhich || 'HCS', open = new Set();
+  const NAMES = { HCS: 'HCS papers', UPSC: 'UPSC papers', all: 'All papers' };
+  const draw = () => {
+    sessionStorage.wtWhich = which;
+    const tbl = weightTable(stage, which), mark = p => p.mark || 1, nP = tbl.papers.length;
+    const marks = r => tbl.papers.length ? tbl.papers.reduce((a, p, i) => a + r.vals[i] * mark(p), 0) / nP : 0;
+    const head = h('div', { class: 'row between wrap' }, h('h2', {}, 'What the exam asks'), h('div', { class: 'row gap wrap' },
+      stage === 'pre' ? h('div', { class: 'tabs' }, Object.entries(NAMES).map(([k, l]) => h('button', { class: which === k ? 'on' : '', onclick: () => { which = k; draw(); } }, l))) : null,
+      h('button', { class: 'btn2 sm', onclick: () => addPaper(stage) }, icon('plus', 16), ' Add a paper')));
+    if (!nP) {
+      card.replaceChildren(head, h('div', { class: 'empty' }, h('p', {}, stage === 'csat' ? 'No CSAT papers have been counted yet, so every CSAT subject counts the same in the plan.' : 'No papers here yet.')));
+      return;
+    }
+    const top = tbl.rows.flatMap(r => r.topics.map(t => ({ ...t, sec: r.title }))).filter(t => t.agg).sort((a, b) => b.agg - a.agg).slice(0, 8);
+    const cell = v => h('td', { class: v ? '' : 'muted' }, v || '·');
+    card.replaceChildren(head,
+      h('p', { class: 'small muted' }, `Counted for you from ${nP} real paper${nP === 1 ? '' : 's'}: you do not need to add or sort anything. Tap a subject to see its topics. ${which === 'HCS' ? 'Your study plan uses this HCS table.' : 'For comparison only: your study plan uses the HCS table.'}`),
+      which === 'HCS' && nP < 6 ? h('p', { class: 'small warn-text' }, `Only ${nP} HCS papers so far, so treat a difference of 1 or 2 questions as chance.`) : null,
+      h('div', { class: 'table-wrap' }, h('table', { class: 't' },
+        h('thead', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Subject'), tbl.papers.map(p => { const l = (which === 'all' && p.exam ? p.exam + ' ' : '') + String(p.year); return h('th', {}, p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener', title: p.label }, l) : l); }), h('th', {}, 'Total'), h('th', {}, 'Avg questions'), h('th', {}, 'Avg marks'), h('th', {}, 'Share'))),
+        h('tbody', {}, tbl.rows.flatMap(r => [
+          h('tr', {}, h('th', { style: { textAlign: 'left' } }, h('button', { class: 'link-btn', style: { textAlign: 'left' }, 'aria-expanded': String(open.has(r.id)), onclick: () => { open.has(r.id) ? open.delete(r.id) : open.add(r.id); draw(); } }, (open.has(r.id) ? '▾ ' : '▸ ') + r.title)), r.vals.map(cell), h('td', {}, h('b', {}, r.agg)), h('td', {}, r.avg.toFixed(1)), h('td', {}, marks(r).toFixed(1)), h('td', {}, Math.round(r.share * 100) + '%')),
+          ...(open.has(r.id) ? r.topics.map(t => h('tr', { class: 'sub-row' }, h('td', { style: { textAlign: 'left', paddingLeft: '26px' } }, h('a', { href: '#/topic/' + t.id }, IDX.nodes[t.id].title)), t.vals.map(cell), h('td', {}, t.agg), h('td', {}, (t.agg / nP).toFixed(1)), h('td', {}, marks(t).toFixed(1)), h('td', {}, tbl.total ? Math.round(t.agg / tbl.total * 100) + '%' : ''))) : [])])),
+        h('tfoot', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Total'), tbl.papers.map(p => h('td', {}, Object.values(p.counts).reduce((a, b) => a + (+b || 0), 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, ''), h('td', {}, '100%'))))),
+      top.length ? h('div', {}, h('div', { class: 'k' }, 'Most asked topics'), h('div', { class: 'row gap wrap' }, top.map(t => h('a', { class: 'chip', href: '#/topic/' + t.id }, `${IDX.nodes[t.id].title}: ${t.agg}`)))) : null,
+      h('p', { class: 'small muted' }, 'Questions were sorted into topics by Claude, not by HPSC or UPSC, so a few could sit under another topic. Questions the commission later dropped are counted, because they were asked. The year is the year the paper was held.'),
+      tbl.papers.some(p => !p.auto) ? h('div', { class: 'row gap wrap' }, tbl.papers.filter(p => !p.auto).map(p => h('span', { class: 'chip' }, 'Added by you: ' + (p.label || p.year), ' ', h('button', { class: 'link-btn', onclick: () => addPaper(stage, p) }, 'edit'), ' ', h('button', { class: 'link-btn', onclick: async () => { if (await confirmBox('Remove this paper?', p.label || p.year, 'Remove')) change(d => { d.papers = d.papers.filter(x => x.id !== p.id); }); } }, 'remove')))) : null);
+  };
+  draw();
   return card;
 }
 

@@ -27,7 +27,7 @@ export function render() {
 
   const allTopics = papers().flatMap(p => topicsUnder(p.id));
   const cov = coverage(allTopics);
-  const hasPapers = S.data.papers.length > 0;
+  const hasPapers = weightTable('pre').total > 0;
   const noProgress = !Object.keys(S.data.status).length;
 
   const el = h('div', { class: 'page' },

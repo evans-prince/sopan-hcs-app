@@ -5,6 +5,7 @@ import { startTimer, setContext, timer, resumeTimer } from './timer.js';
 import { startNotifier } from './notify.js';
 import { startTheme, flip, dayNight } from './theme.js';
 import { backfill } from './attendance.js';
+import './pastpapers.js'; // registers the real papers for the plan, weightage and topic quizzes
 
 const NAV = [
   ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['explore', 'Explore syllabus', 'folder'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['attendance', 'Attendance', 'cal'], ['revision', 'Revision', 'repeat'], ['mistakes', 'Mistake notebook', 'mistake'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['examples', 'Examples & quotes', 'quote'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],

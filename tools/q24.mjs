@@ -1,0 +1,33 @@
+// Update 24 checks: topic quizzes from past questions, automatic weightage. Run: node q24.mjs <app folder>
+import 'fake-indexeddb/auto';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+const APP = process.argv[2], dom = new JSDOM(readFileSync(APP + '/index.html', 'utf8').replace(/<script>[\s\S]*?<\/script>/, ''), { url: 'http://localhost/#/today', pretendToBeVisual: true }), w = dom.window, errors = [];
+w.HTMLCanvasElement.prototype.getContext = () => null;
+for (const k of ['window', 'document', 'location', 'navigator', 'HTMLElement', 'Node', 'CustomEvent', 'Event', 'getComputedStyle', 'requestAnimationFrame', 'sessionStorage', 'localStorage', 'Blob', 'FileReader', 'DOMParser']) Object.defineProperty(globalThis, k, { value: w[k] ?? globalThis[k], configurable: true, writable: true });
+globalThis.CSS = { escape: s => s }; w.CSS = globalThis.CSS; globalThis.ResizeObserver = class { observe() {} disconnect() {} }; w.scrollTo = globalThis.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {}; globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+console.error = (...a) => errors.push(a.map(x => x?.stack || String(x)).join(' '));
+const sleep = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); };
+await import(APP + '/js/app.js'); await sleep(600); const st = await import(APP + '/js/state.js'), { S, IDX } = st, doc = w.document; doc.querySelector('.modal-foot button')?.click(); await sleep(80);
+const P = await import(APP + '/js/pastpapers.js'), all = P.pastPrelims(), main = () => doc.querySelector('#main');
+ok('every past question has a Prelims topic', all.every(q => IDX.nodes[q.pre]?.path[0] === 'pre' && IDX.topics.includes(q.pre)), all.filter(q => IDX.nodes[q.pre]?.path[0] !== 'pre').slice(0, 5).map(q => q.pre));
+const A = P.autoPapers(); ok('14 papers counted', A.length === 14, A.map(p => p.label + ' ' + Object.values(p.counts).reduce((a, b) => a + b, 0)).join('; '));
+ok('subject counts equal topic counts', A.every(p => Object.values(p.counts).reduce((a, b) => a + b, 0) === Object.values(p.topics).reduce((a, b) => a + b, 0) && !p.counts.undefined));
+let t = st.weightTable('pre'); ok('HCS table', t.papers.length === 3 && t.total === 300 && Math.abs(t.rows.reduce((a, r) => a + r.share, 0) - 1) < 1e-9); ok('UPSC table', st.weightTable('pre', 'UPSC').papers.length === 11); ok('all table', st.weightTable('pre', 'all').papers.length === 14);
+for (const s of IDX.children.pre) { const x = IDX.children[s].reduce((a, k) => a + st.topicShare(k), 0); if (Math.abs(x - 1) > 1e-9) ok('topic shares add to 1 in ' + s, false, x); }
+S.data.papers.push({ id: 'x', stage: 'pre', year: '2024', label: 'mine', counts: { [t.rows[0].id]: 50 } }); t = st.weightTable('pre'); ok('his own 2024 paper replaces the app count', t.papers.length === 3 && t.papers.filter(p => p.year === '2024').length === 1 && t.papers.find(p => p.year === '2024').id === 'x'); S.data.papers.pop();
+S.data.papers.push({ id: 'd', stage: 'pre', year: 'Demo A', demo: true, counts: { [t.rows[0].id]: 50 } }); ok('old demo numbers ignored', st.weightTable('pre').papers.length === 3); S.data.papers.pop();
+const n = IDX.topics.filter(x => IDX.nodes[x].path[0] === 'pre' && !/^(gma|csat)/.test(x)).map(x => [x, st.quizPool(x).length]); ok('median topic has 15+ questions', n.map(x => x[1]).sort((a, b) => a - b)[n.length >> 1] >= 15, 'thin (under 5): ' + n.filter(x => x[1] < 5).map(x => x.join(' ')).join(', '));
+const go = async r => { w.location.hash = '#/' + r; await sleep(250); };
+await go('quiz/pol-4'); ok('topic quiz has 10', /of 10/i.test(main().textContent)); const seen = new Set();
+for (let k = 0; k < 10; k++) { [...main().querySelectorAll('.opt')][0].click(); await sleep(20); if (k === 0) ok('shows source and key', /Source:/.test(main().textContent) && /Answer from:/.test(main().textContent)); [...main().querySelectorAll('button')].find(b => /^(Next|See|Finish)/.test(b.textContent.trim()))?.click(); await sleep(20); }
+S.data.attempts.forEach(a => seen.add(a.qid)); ok('10 answers saved under the topic', S.data.attempts.length === 10 && S.data.attempts.every(a => a.topicId === 'pol-4')); const nx = [...main().querySelectorAll('button')].find(b => /Next set/.test(b.textContent)); ok('Next set button', !!nx); nx?.click(); await sleep(50);
+for (let k = 0; k < 10; k++) { main().querySelector('.opt').click(); await sleep(20); [...main().querySelectorAll('button')].find(b => /^(Next|See|Finish)/.test(b.textContent.trim()))?.click(); await sleep(20); } ok('second set is all new', new Set(S.data.attempts.map(a => a.qid)).size === 20, new Set(S.data.attempts.map(a => a.qid)).size);
+for (const r of ['quiz', 'quiz/weak', 'quiz/mixed', 'syllabus', 'progress', 'today', 'settings', 'topic/har-his', 'quiz/topicpyq/har-his']) { await go(r); ok('opens ' + r, !/went wrong|did not load/.test(main().textContent) && main().textContent.length > 50); }
+// Explanations in one go: wrong answers first, five per request, saved, labelled, never changes the key
+const X = await import(APP + '/js/aiexplain.js'); const wrong = X.waiting('').length; ok('wrong answers waiting', wrong > 5 && X.waiting('').every(x => x.q.answer != null), wrong);
+S.data.settings.aiKeys = [{ id: 'k', label: 'T', provider: 'gemini', key: 'x', model: 'm' }]; let calls = 0;
+globalThis.fetch = async (u, o) => { calls++; const p = JSON.parse(o.body).contents[0].parts[0].text, n = (p.match(/Question n=/g) || []).length; return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ items: Array.from({ length: n }, (_, i) => ({ n: i + 1, explanation: 'Because ' + i, key_doubtful: i === 0 })) }) }] }, finishReason: 'STOP' }] }) }; };
+const before = JSON.stringify(P.pastPrelims().map(q => q.answer)), r = await X.explainMany(X.waiting('').slice(0, 20)); ok('batch saves all', r.done === wrong && r.missed === 0 && calls === Math.ceil(wrong / 5) && X.waiting('').length === 0, JSON.stringify(r) + ' calls ' + calls); ok('keys unchanged', before === JSON.stringify(P.pastPrelims().map(q => q.answer)));
+await go('mistakes'); ok('saved explanation shown and labelled', /unchecked/.test(main().textContent) && /Because 0/.test(main().textContent) && /doubts the marked answer/.test(main().textContent)); await go('quiz'); ok('batch card on quiz page', /Explanations in one go/.test(main().textContent));
+console.log('FAILED', bad, 'errors', errors.length, errors.slice(0, 2).map(e => e.slice(0, 300))); process.exit(0);
