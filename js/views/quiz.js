@@ -23,7 +23,7 @@ function overview() {
     h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Quiz and practice'), h('h1', {}, 'Test yourself'),
       h('p', { class: 'muted' }, 'Every question belongs to a syllabus topic and shows where it came from. Quizzes follow the dependency order: the mixed quiz only uses topics you have started or finished.'))),
     h('div', { class: 'grid-3' },
-      h('a', { class: 'card action', href: '#/quiz/mock' }, icon('timer', 28), h('b', {}, 'Mock tests'), h('span', { class: 'small muted' }, 'Timed, exam format: HCS Prelims 2022, 2024 and 2026, UPSC Prelims 2026, your bank, or an AI mock')),
+      h('a', { class: 'card action', href: '#/quiz/mock' }, icon('timer', 28), h('b', {}, 'Mock tests'), h('span', { class: 'small muted' }, 'Timed, exam format: full mocks from real questions, HCS 2022 to 2026, UPSC 2016 to 2026, your bank, or an AI mock')),
       h('a', { class: 'card action', href: '#/quiz/pyq' }, icon('note', 28), h('b', {}, 'Past year questions'), h('span', { class: 'small muted' }, 'Filter by paper, year, subject; Prelims with answers, timed answer writing for Mains')),
       h('a', { class: 'card action', href: '#subjects' , onclick: e => { e.preventDefault(); el.querySelector('#subjects')?.scrollIntoView({ behavior: 'smooth' }); } }, icon('tree', 28), h('b', {}, 'Subject quizzes'), h('span', { class: 'small muted' }, 'Only from topics you have studied in that subject')),
       h('a', { class: 'card action', href: '#/quiz/mixed' }, icon('quiz', 28), h('b', {}, 'Mixed quiz'), h('span', { class: 'small muted' }, '10 questions from topics you have started or finished')),

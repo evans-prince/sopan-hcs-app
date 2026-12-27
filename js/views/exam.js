@@ -9,7 +9,7 @@ import { MAINS_Q, MAINS_SECTIONS } from '../data/mains.js';
 import { h, icon, chip, toast, md, bars, srcLink, confirmBox, pc } from '../ui.js';
 import { setContext } from '../timer.js';
 import * as G from '../gemini.js';
-import { pastPrelims, paperQs, PAPER_LIST, aiAnswer, markAnswer, askAI } from '../pastpapers.js';
+import { pastPrelims, paperQs, PAPER_LIST, mixedMock, mixUsed, aiAnswer, markAnswer, askAI } from '../pastpapers.js';
 import { aiExplain, noWhy } from '../aiexplain.js';
 import { insertPicker } from './examples.js';
 import { levelFor, LEVEL_PROMPT, styleExamples, levelOf, levelChip } from '../levels.js';
@@ -206,6 +206,13 @@ function mockSetup() {
   const mocks = (S.data.mocks || []).slice(-8).reverse();
   el.append(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Mock tests'), h('h1', {}, 'Timed tests in exam format'),
       h('p', { class: 'muted' }, 'A countdown runs, nothing is marked until you submit, then you see score, accuracy by subject and time per question. Mistakes can go straight into revision.'))),
+    h('h2', {}, 'Full mocks from real past questions'),
+    h('div', { class: 'grid-2' },
+      opt('mix:hcs', 'HCS pattern mock', '100 real past questions from HCS and UPSC papers, in the subject mix of the HCS papers. Each wrong answer costs a quarter mark. A new set every time; questions you have not had in a mixed mock come first.', 100, 120, chip('real questions', 'ok')),
+      opt('mix:upsc', 'UPSC pattern mock', '100 real UPSC questions from 2016 to 2026, in the UPSC subject mix, 2 marks each, one third off for a wrong answer. Usually harder than HCS.', 100, 120, chip('real questions', 'ok'))),
+    h('section', { class: 'card' }, h('h2', {}, 'Mock tests on other sites'), h('p', { class: 'small muted' }, 'Links only, found 27 Dec 2026. These are made by coaching sites, not by HPSC, so treat their answers with care. Some tests there are paid.'),
+      h('div', { class: 'row gap wrap' }, [['Prepp: HCS mock tests (some free)', 'https://prepp.in/hpsc-exam/mock-test'], ['ToppersExam: HCS free tests', 'https://toppersexam.com/UPSC-EXAMS/HPSC-HCS-ALLIED-SERVICE/free-test_1578.html'], ['TestMocks: HPSC GS and CSAT', 'https://testmocks.com/exams/hpsc-haryana-psc']].map(([t, u]) => h('a', { class: 'btn2 sm', href: u, target: '_blank', rel: 'noopener' }, t)))),
+    h('h2', {}, 'Real papers'),
     h('div', { class: 'grid-2' },
       ...PAPER_LIST.map(x => { const qs = paperQs(x), k = qs.find(q => q.key)?.key; return opt('p:' + x, x + ' GS paper', `The real paper, marked automatically with negative marking. Answers: ${k.label}.${k.check ? ' ' + k.check : ''}`, qs.length, Math.round(qs.length * 1.2), chip('real paper', 'ok')); }),
       opt('bank', 'Mock from your question bank', `Questions with a known answer from topics you have studied: ${studiedGraded.length} available (of ${graded.length} in the bank). Marked automatically.`, Math.min(50, studiedGraded.length), Math.round(Math.min(50, studiedGraded.length) * 1.2), null),
@@ -221,6 +228,7 @@ function runMockFromSetup(id) {
   const go = (title, qs, mins, marks) => { cleanup = runner(el, { title, qs, seconds: Math.max(60, Math.round(mins * 60)), feedback: 'end', kind: 'mock', marks }); };
   id = decodeURIComponent(id);
   if (id.startsWith('p:')) { const x = id.slice(2), qs = paperQs(x); go(x + ' GS (mock)', qs, cfg.mins || qs.length * 1.2, qs.find(q => q.key)?.key); }
+  else if (id.startsWith('mix:')) { const k = id.slice(4), qs = mixedMock(k); mixUsed(qs); go(k === 'hcs' ? 'HCS pattern mock (real past questions)' : 'UPSC pattern mock (real past questions)', qs, 120, k === 'hcs' ? { neg: 0.25, mark: 1 } : { neg: 2 / 3, mark: 2 }); }
   else if (id === 'bank') { const qs = shuffle(S.data.questions.filter(q => q.answer != null && IDX.nodes[q.topicId] && studied(q.topicId))).slice(0, 50); go('Question-bank mock', qs, qs.length * 1.2); }
   else if (id === 'gemini') {
     el.append(h('p', { class: 'muted' }, 'The AI is writing your mock…'));

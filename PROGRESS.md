@@ -198,7 +198,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Copies seen: 2024 master key (cdn-images.prepp.in PDF), 2022 master key (same host), 2023 master key (edurev.in). HCS 2026 final key: listed on prepp.in, PDF not opened. UPSC 2026 key: provisional, set-wise, 1 GS question reported dropped; not opened. hpsc.gov.in not reachable with the fetch tool.
 - 2024 pages are clean and readable as images (bilingual); 2023 readable; 2022 readable as images.
 
-## Update 20 (27 Dec 2026) - Past papers with answers, new map sets, slider fix (NOT committed yet)
+## Update 20 (27 Dec 2026) - Past papers with answers, new map sets, slider fix (pushed 27 Dec 2026, commit c740902)
 - 396 past Prelims questions, 392 with an answer, 4 dropped by the commission. HCS 2026 (100), HCS 11 Feb 2024 (100, new), HCS 24 July 2022 (100, new), UPSC 2026 (96). Data: js/data/papers.js (KEYINFO, KEYS for the 2026 questions in mains.js, PAPERS for new ones). One shape for all screens: js/pastpapers.js.
 - Keys: HCS 2026 = HPSC final key of 2 May 2026 and HCS 2024 = HPSC final key of 27 Feb 2024, both read on hpsc.gov.in in the app browser (it opens there, not from the build machine). HCS 2022 = The Exam Pillar's "official key", whose numbering matches his set C booklet; marked "not compared with an HPSC file". Q32 of 2022 has a doubt note. UPSC 2026 = provisional key, Series A, from copies on two coaching sites; marked "may have changed".
 - 2024 text: OCR of the page images, then proofread; match-the-list questions typed from the images. 2022: typed from the page images.
@@ -209,7 +209,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - sw.js -> sopan-v27. Tests: tools/q20.mjs, tools/w20.mjs, all others pass (multi.mjs shows one jsdom "navigation" message that was there before).
 - LEFT: HCS 21 May 2023 paper. The official master booklet that the key fits is at hpsc.gov.in/Portals/0/GS_2022_Master%20QBooket_21_05_2023.pdf (48 page images; his PDF is set B and does not fit the key by number). Key letters are on edurev.in/p/328646. HPSC also has CSAT papers for 2021-2023 exams and a CSAT key for 2023 and 2025. Older UPSC papers (2018-2025) are on upsc.gov.in/archived-exam-documents/question-papers as large scans.
 
-## Update 21 (27 Dec 2026) - 3D Earth lab, timer crash fix, news questions, reset, AI explanations (NOT committed yet)
+## Update 21 (27 Dec 2026) - 3D Earth lab, timer crash fix, news questions, reset, AI explanations (pushed 27 Dec 2026, commit c740902)
 - **3D labs** (js/lab/*.js, plain canvas, no library, work offline). stage.js = shared picture (drag to turn, pinch, zoom), time knob with Play, index, card with source and date, practice. 12 labs: solar system, Moon phases and eclipses, night sky, galaxies zoom; moving continents (0 to 400 million years), winds and currents globe; landform maker (9 landforms), soils, farm year; satellites and ISRO missions, electromagnetic spectrum, atom builder.
 - Data: js/data/sky.js (d3-celestial, BSD, (c) 2015 Olaf Frohn: 1,627 stars, 88 constellations), js/data/plates.js (Mueller et al. 2019 plate model, EarthByte, CC BY 3.0). Both built by tools/build_sky.py. Planet numbers: NASA fact sheet of 13 Nov 2026. Soils and crops: NCERT Class 10 Contemporary India II ch. 1 and 4 (read through a page summary tool, not word by word). The rest: Wikipedia, revision dates on each card.
 - Written from general school knowledge, not checked line by line: element notes, uses and limits of the wave bands, a few state lists and landform captions. Landform times marked "order of size only" are rough.
@@ -221,7 +221,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - sw.js -> sopan-v28. Tests: tools/s21.mjs, tools/timer21.mjs. Also run in real Chromium at 1180x820, 820x1180 and 390x844. NOT tested on a real iPad.
 - Wrong lab answers go to the mistake notebook (source "lab").
 
-## Update 22 (27 Dec 2026) - Theme, attendance, government maps, Wikipedia, dictionary, calculator (NOT committed yet)
+## Update 22 (27 Dec 2026) - Theme, attendance, government maps, Wikipedia, dictionary, calculator (pushed 27 Dec 2026, commit c740902)
 - **Theme** (#/theme, js/theme.js): light, dark, follow the device, or dark at night; 6 light and 6 dark colour sets; accents; 7 fonts; text size; filters (warm, dim, contrast, colour). Quick moon/sun button in the header. Saved in settings.look, with a copy in localStorage so the page does not flash white. New fonts are in fonts/ (SIL Open Font License, see fonts/LICENSES.txt). All colours in css/app.css are now variables. Contrast of the colour sets is at least 4.5:1. The warm filter is for comfort only.
 - **Attendance** (#/attendance, js/attendance.js): marks itself from the study timer. Present = 10 minutes or more in a day (can be changed). P present, F full day, S short, A absent, L leave, T today. Leave days are set by hand and do not break the streak. Past days were filled from old timer records. It only sees time on THIS device, so iPad and Mac registers differ unless a backup is moved. Resetting the timer does not wipe it; Reset has its own attendance tick.
 - **Maps > Government, buildings and people** (js/data/govt.js, buildCivic in js/mapteach.js): 7 sets: state governments by party and alliance (36), high offices (10), Haryana buildings, Haryana people, India monuments, India people (birthplaces), world headquarters. Each card has source and date; practice questions on all.
@@ -233,11 +233,29 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Written partly from general knowledge, not checked line by line: short notes on monuments and people.
 - sw.js -> sopan-v29. Tests: tools/s22.mjs, tools/calc22.mjs, plus all earlier ones, no failures (multi.mjs still shows its old jsdom "navigation" message). Run in real Chromium too. NOT tested on a real iPad.
 
+## Update 23 (27 Dec 2026) - Bulk import: UPSC Prelims 2016 to 2025, full mocks (NOT committed yet)
+- Way of working: whole official papers in bulk, not one question at a time. Mocks are built from real past questions, plus links to other sites' tests. No coaching mock papers copied in (copyright rule).
+- PDFs: tools/get_papers.sh downloaded 70 official PDFs (343 MB) into papers-src/. That folder is in .gitignore: it stays on his Mac and must never be pushed. Only the text goes into the app.
+- **1,000 new questions** in js/data/upsc.js (408 KB): UPSC Prelims GS I, 2016 to 2025, 100 each. 992 have an answer, 8 were dropped by UPSC (2020: 2, 2021, 2022, 2023: 1 each, 2024: 3). Past Prelims questions in the app: 1,396.
+- Papers: scans on upsc.gov.in, all Series A. Keys: Series A page of UPSC's key sheets. UPSC's site lists only recent keys, so these are copies kept by LotusArise; each question says so.
+- Key check: read by eye, then every letter's shape compared by code: 994 of 1,000 compared, 0 differences; the other 6 checked by eye. Dropped counts match the sheets.
+- Text: OCR, then list numbering, options and Roman numerals checked by code; about 125 questions (pairs, tables, unclear ones) typed or repaired by hand from the page images. Sample of 24 others against the images: meaning right in all; about 5 had small slips (stray marks), since cleaned by pattern. Small typos may remain. Bold "not" in questions is not shown as bold.
+- Topics: tagged by Claude from the question text; environment goes to the Mains topic mn-gs3-14 because Prelims has no environment topic.
+- Mocks (Quiz > Mock tests): "HCS pattern mock" and "UPSC pattern mock", 100 real questions each, new set every time (S.data.mixSeen), HCS -0.25, UPSC one third. Subject mix is counted from the papers in the app.
+- HPSC finding: the 48 screening-test files are SUBJECT papers (history, geography, commerce, physics...), not general studies, so they do not fill the Haryana gap. Useful later: History (3 papers), Geography, Political Science, Economics (2), level is above HCS Prelims. Some files are key only (no paper).
+- HCS 21 May 2023: booklet is in papers-src/hpsc/. The watermark spoils OCR for about half the questions, so nothing was imported. It must be read page by page.
+- Importer scripts and hand-typed text: papers-src/work/importer.tgz (not in git).
+- STILL THIN (past Prelims questions per topic): geo-har 1, har-ppl 2, har-his 3, har-eco 3.
+- Name: he asked to rename the app "HCS Wala". NOT done: a YouTube channel "HCS Wallah" for HCS preparation exists, and PhysicsWallah has registered several "Wallah" marks and has gone to court over similar names. Waiting for his decision. If renamed, keep the storage name so his data is not lost.
+- sw.js -> sopan-v30. Test: tools/q23.mjs, plus all earlier ones, no failures (multi.mjs still shows its old jsdom message). Seen in real Chromium. NOT tested on an iPad.
+
 ## Next steps, in order
-1. Prince commits and pushes updates 20, 21 and 22, then tests on the iPad.
-2. HCS 21 May 2023 paper (official master booklet link and key under Update 20, LEFT).
-3. Older UPSC Prelims, 2018 to 2025 (large scans on upsc.gov.in); CSAT papers if he wants them.
-4. Abhipedia links (links only).
+1. Prince commits and pushes update 23, then tests on the iPad.
+2. HCS 21 May 2023, read page by page (has Haryana questions). Key letters are provisional (edurev.in/p/328646).
+3. Haryana material: Economic Survey of Haryana 2025-26 and Statistical Abstract 2024-25 (esaharyana.gov.in) into notes and questions with page numbers. Ask him first.
+4. HPSC History, Geography, Political Science, Economics screening papers, tagged as subject-level.
+5. Decide the app name.
+6. Abhipedia links (links only); CSAT papers if he wants them.
 
 ## Sample vs real data
 - Paper and subject headings: from secondary summaries (Drishti IAS, LotusArise, The IAS Hub); the official HPSC notification could not be opened from the build machine. Topic breakdown and prerequisites are the app's suggestion (tagged "app").

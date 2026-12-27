@@ -4,7 +4,25 @@
 import { S, change } from './state.js';
 import { MAINS_Q } from './data/mains.js';
 import { PAPERS, KEYS, KEYINFO } from './data/papers.js';
+import { UPSC } from './data/upsc.js';
 import * as G from './gemini.js';
+
+// UPSC 2016 to 2025 (update 23): booklets from upsc.gov.in, all Series A, matched to the Series A page of UPSC's answer key.
+// UPSC's site lists only recent keys, so the key files are copies kept by LotusArise.
+const U = 'https://www.upsc.gov.in/uploads/2026/', L = 'https://lotusarise.com/wp-content/uploads/';
+const UPSC_INFO = {
+  2025: ['25 May 2025', '07/QP-CSP-25-GENERAL-STUDIES-PAPER-I-26052025.pdf', '2026/05/UPSC-Prelims-Official-Answer-Key-2025-GeneralStudies-I.pdf'],
+  2024: ['16 June 2024', '07/general-studies-paper-i-4-1.pdf', '2025/05/UPSC-Prelims-Official-Answer-Key-2024-GeneralStudies-I.pdf'],
+  2023: ['28 May 2023', '07/general-studies-paper-i-6-1.pdf', '2024/05/UPSC-Prelims-Official-Answer-Key-2023-GS-1.pdf'],
+  2022: ['5 June 2022', '07/general-studies-paper-i-7-1.pdf', '2023/07/upsc-prelims-answer-key-2022-GS-1.pdf'],
+  2021: ['10 Oct 2021', '07/general-studies-paper-i-9-1.pdf', '2022/06/Anskey-CSP-21-GS-I-300522.pdf'],
+  2020: ['4 Oct 2020', '07/general-studies-paper-i-11.pdf', '2021/12/UPSC-Prelims-Official-Answer-Key-2020.pdf'],
+  2019: ['2 June 2019', '07/general-studies-paper-i-13.pdf', '2021/12/UPSC-Prelims-Official-Answer-Key-2019-GS-1.pdf'],
+  2018: ['3 June 2018', '09/QP-CSP-18-GS-I-C.pdf', '2021/12/UPSC-Prelims-Official-Answer-Key-2018-GS-1.pdf'],
+  2017: ['18 June 2017', '07/general-studies-paper-i-16.pdf', '2021/12/UPSC-Prelims-Official-Answer-Key-2017-GS-1.pdf'],
+  2016: ['7 Aug 2016', '07/general-studies-paper-i-19.pdf', '2021/12/UPSC-Prelims-Official-Answer-Key-2016-GS-1.pdf'],
+};
+const INFO = { ...KEYINFO, ...Object.fromEntries(Object.entries(UPSC_INFO).map(([y, [date, paper, key]]) => ['UPSC Prelims ' + y, { label: `UPSC answer key ${y}, Series A (copy kept by LotusArise)`, url: L + key, paper: U + paper, date, set: 'Series A', check: `Facts are as of the exam, ${date}; some may have changed.`, neg: 2 / 3, mark: 2 }])) };
 
 export function splitOptions(text) {
   const A = /\(A\)/.test(text) ? 'ABCD' : 'abcd';
@@ -19,16 +37,31 @@ export function pastPrelims() {
   if (all) return all;
   const old = MAINS_Q.map((q, i) => ({ q, i })).filter(x => /Prelims/.test(x.q.exam) && x.q.q).map(({ q, i }) => {
     const exam = `${q.exam} ${q.year}`, k = KEYS[exam]?.[i];
-    return { id: 'pyq' + i, pyq: i, exam, topicId: q.topic, sub: q.sub, alsoIn: q.alsoIn, ...splitOptions(q.q), no: k?.[0] ?? null, answer: k && k[1] >= 0 ? k[1] : null, drop: !!k && k[1] < 0, key: KEYINFO[exam] || null, level: 'exam', origin: 'pyq-file', src: { label: q.tag + (k ? ', Q' + k[0] : '') + ' (your syllabus file, p. ' + q.page + ')' } };
+    return { id: 'pyq' + i, pyq: i, exam, topicId: q.topic, sub: q.sub, alsoIn: q.alsoIn, ...splitOptions(q.q), no: k?.[0] ?? null, answer: k && k[1] >= 0 ? k[1] : null, drop: !!k && k[1] < 0, key: INFO[exam] || null, level: 'exam', origin: 'pyq-file', src: { label: q.tag + (k ? ', Q' + k[0] : '') + ' (your syllabus file, p. ' + q.page + ')' } };
   });
-  const fresh = Object.entries(PAPERS).flatMap(([exam, qs]) => qs.map(q => {
-    const key = KEYINFO[exam];
+  const fresh = Object.entries({ ...PAPERS, ...UPSC }).flatMap(([exam, qs]) => qs.map(q => {
+    const key = INFO[exam];
     return { id: 'pp-' + exam.replace(/\W+/g, '').toLowerCase() + '-' + q.n, exam, topicId: q.topic, q: q.q, options: q.o, no: q.n, answer: q.a ?? null, drop: !!q.drop, note: q.note, key, level: 'exam', origin: 'pyq-file', src: { label: `${exam}${key.date ? ', ' + key.date : ''}, GS Paper I, Q${q.n}${key.set ? ' (' + key.set + ')' : ''}`, url: key.paper } };
   }));
   return all = [...old, ...fresh];
 }
 export const paperQs = exam => pastPrelims().filter(q => q.exam === exam).sort((a, b) => (a.no || 999) - (b.no || 999));
-export const PAPER_LIST = ['HCS Prelims 2026', 'HCS Prelims 2024', 'HCS Prelims 2022', 'UPSC Prelims 2026'];
+export const PAPER_LIST = ['HCS Prelims 2026', 'HCS Prelims 2024', 'HCS Prelims 2022', 'UPSC Prelims 2026', ...Object.keys(UPSC)];
+// A full-length mock put together from real past questions. Questions not used in an earlier mixed mock come first.
+// Shares follow the three HCS papers in the app (counted by subject); HCS questions go in before UPSC ones for the HCS mix.
+const SUBJ = t => /^(cur|mn-gs2-(17|18|19|20)|har-|mn-gs1-1[3-6]|mn-gs2-2[1-7]|mn-gs3-2[1-5])/.test(t) ? 'cur' : /^(his|cul|mn-gs1-[1-5]$)/.test(t) ? 'his' : /^(geo|mn-gs1-1[0-2])/.test(t) ? 'geo' : /^(pol|mn-gs2)/.test(t) ? 'pol' : /^(eco|mn-gs3-([1-9]|10)$)/.test(t) ? 'eco' : /^mn-gs3-1[45]$/.test(t) ? 'env' : 'sci';
+export function mixedMock(kind, rnd = Math.random) {
+  const pool = pastPrelims().filter(q => markAnswer(q) != null && q.answer != null && q.options.length === 4), seen = S.data.mixSeen || {};
+  const like = pool.filter(q => q.exam.startsWith(kind === 'hcs' ? 'HCS' : 'UPSC')), share = {}; like.forEach(q => { const k = SUBJ(q.topicId || ''); share[k] = (share[k] || 0) + 1; });
+  const order = q => (seen[q.id] || 0) * 10 + (kind === 'hcs' && !q.exam.startsWith('HCS') ? 1 : 0) * (rnd() < .6 ? 0 : 1) + rnd();
+  const out = []; const by = {}; pool.filter(q => kind === 'hcs' || q.exam.startsWith('UPSC')).forEach(q => (by[SUBJ(q.topicId || '')] ||= []).push([order(q), q]));
+  for (const [k, n] of Object.entries(share)) out.push(...(by[k] || []).sort((a, b) => a[0] - b[0]).slice(0, Math.round(n / like.length * 100)).map(x => x[1]));
+  const used = new Set(out.map(q => q.id)), rest = Object.values(by).flat().sort((a, b) => a[0] - b[0]).map(x => x[1]).filter(q => !used.has(q.id));
+  while (out.length < 100 && rest.length) out.push(rest.shift());
+  const set = out.slice(0, 100); for (let i = set.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [set[i], set[j]] = [set[j], set[i]]; }
+  return set;
+}
+export const mixUsed = qs => change(d => { d.mixSeen ||= {}; qs.forEach(q => { d.mixSeen[q.id] = (d.mixSeen[q.id] || 0) + 1; }); });
 export const aiAnswer = q => (S.data.aiAnswers || {})[q.id] || null;
 // The answer used for marking: the key first, else the saved AI answer. Dropped questions are never marked.
 export const markAnswer = q => q.drop ? null : q.answer ?? aiAnswer(q)?.a ?? null;
