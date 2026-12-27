@@ -14,7 +14,7 @@ export function render(params) {
     const p = IDX.nodes[t];
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Syllabus tracker'), h('h1', {}, 'HCS (Executive Branch) syllabus'),
-        h('p', { class: 'muted' }, 'Paper › subject › topic. Tap a topic to study it; tap its status to change it (Not started, In progress, Done, Known already). Each subject heading names where its wording comes from.'), h('div', { class: 'row gap wrap' }, h('a', { class: 'btn2 sm', href: '#/explore' }, icon('folder', 16), ' Explore as folders'), h('button', { class: 'btn2 sm', onclick: () => knownPicker() }, 'Mark topics I already know')))),
+        h('p', { class: 'muted' }, 'Paper › subject › topic. Tap a topic to study it; tap its status to change it (Not started, In progress, Done, Known already). Each subject heading names where its wording comes from.'), h('div', { class: 'row gap wrap' }, h('a', { class: 'btn2 sm', href: '#/explore' }, icon('folder', 16), ' Explore as folders'), h('a', { class: 'btn2 sm', href: '#/official' }, icon('note', 16), ' Official syllabus and notices'), h('button', { class: 'btn2 sm', onclick: () => knownPicker() }, 'Mark topics I already know')))),
       h('div', { class: 'tabs', role: 'tablist' }, papers().map(x => h('button', { role: 'tab', 'aria-selected': x.id === t, class: x.id === t ? 'on' : '', onclick: () => draw(x.id) }, x.title))),
       h('div', { class: 'card' },
         h('div', { class: 'row between wrap' }, h('h2', {}, p.title), h('span', { class: 'small muted' }, pc(coverage(topicsUnder(t))) + ' covered')),

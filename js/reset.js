@@ -12,12 +12,13 @@ const cards = d => (Array.isArray(d.cards) ? d.cards : []).filter(c => c.last ||
 // Each part: what it counts, and how it clears. from = 0 means everything.
 export const PARTS = [
   { id: 'answers', on: true, title: 'Quiz answers and scores', what: 'Right and wrong counts, accuracy, mock and subject scores, CSAT drills, difficulty levels.',
-    fields: ['attempts', 'subjectRuns', 'mocks', 'drillLog', 'drill', 'levels', 'mapBest'],
+    fields: ['attempts', 'subjectRuns', 'mocks', 'mainsMocks', 'mainsDraft', 'mainsSeen', 'drillLog', 'drill', 'levels', 'mapBest'],
     count: (d, f) => n((d.attempts || []).filter(a => (a.at || 0) >= f).length + (d.drillLog || []).filter(a => a.at >= f).length, 'answer'),
     clear(d, f) {
       const gone = (d.attempts || []).filter(a => (a.at || 0) >= f), keys = new Set(gone.map(a => a.topicId));
       const log = (d.drillLog || []).filter(a => a.at >= f), drill = { ...(d.drill || {}) }; log.forEach(a => { keys.add(a.t); const s = drill[a.t]; if (s) drill[a.t] = { n: Math.max(0, s.n - 1), right: Math.max(0, s.right - (a.ok ? 1 : 0)), secs: Math.max(0, s.secs - (a.secs || 0)) }; });
-      for (const k of ['attempts', 'subjectRuns', 'mocks', 'drillLog']) if (d[k]) d[k] = d[k].filter(a => (a.at || 0) < f);
+      if (d.mainsDraft && (d.mainsDraft.at || 0) >= f) d.mainsDraft = null; if (!f) d.mainsSeen = {};
+      for (const k of ['attempts', 'subjectRuns', 'mocks', 'mainsMocks', 'drillLog']) if (d[k]) d[k] = d[k].filter(a => (a.at || 0) < f);
       if (!f) { d.drill = {}; d.mapBest = {}; } else d.drill = Object.fromEntries(Object.entries(drill).filter(([, s]) => s.n > 0));
       d.levels = Object.fromEntries(Object.entries(d.levels || {}).filter(([k, s]) => s.pinned || (f && !keys.has(k)))); // a level he pinned himself stays
     } },

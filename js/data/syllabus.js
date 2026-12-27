@@ -101,7 +101,7 @@ export const SYLLABUS = [
       ]},
     ]},
   { id: 'csat', title: 'Prelims: CSAT (Paper II)', kind: 'paper', official: true, src: ['drishtiPre', 'lotus'],
-    note: '100 marks, qualifying: 33% needed (per LotusArise, 2026 cycle).',
+    note: '100 marks, qualifying: 33% needed (HPSC Advertisement No. 22 of 2026, page 12).',
     children: [
       { id: 'csat-s', title: 'CSAT', kind: 'section', official: true, src: ['drishtiPre'], children: [
         T('csat-comp', 'Comprehension', [], { official: true, tools: [98] }),
@@ -114,6 +114,6 @@ export const SYLLABUS = [
       ]},
     ]},
   { id: 'mains', title: 'Mains (written, 6 papers)', kind: 'paper', official: true, src: ['pyqfile'],
-    note: 'Official topics and wording from your syllabus file, which follows HPSC notification No. 42/1/2018-5SII of 7 January 2026. Sub-topics on each topic page are a study aid. 100 marks and 3 hours per paper are as reported by Testbook and Careers360.',
+    note: 'Official topics and wording from your syllabus file, which follows HPSC notification No. 42/1/2018-5SII of 7 January 2026. Sub-topics on each topic page are a study aid. 100 marks and 3 hours per paper are from the HCS (Ex. Br.) Amendment Rules, 2025 (Haryana Gazette, 29 December 2025).',
     children: MAINS_SECTIONS.map(sec => ({ id: sec.id, title: sec.title, kind: 'section', official: true, src: ['pyqfile'], children: sec.topics.map(t => T(t.id, t.title, t.prereq, { official: true, mains: true, officialText: t.officialText, page: t.page, est: 180 })) })) },
 ];

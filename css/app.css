@@ -504,3 +504,9 @@ a.ex-tile:hover { border-color: var(--blue); }
 .cur .cur-kind { margin-top: 8px; } .cur-row { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; } .cur-row:last-child { border-bottom: 0; }
 .cur-row p { margin: 0; max-width: 72ch; } .cur-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; } .cur-head .chip { flex: none; } .cur-row .link-btn { min-height: 40px; }
 a.chip, button.chip { max-width: 100%; white-space: normal; }
+
+/* Mains mock and model answers (update 28) */
+.mm-bar { position: sticky; top: 72px; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; } .mm-bar .countdown { color: #fff; }
+.mm-dot { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line2); background: var(--card); font-weight: 600; cursor: pointer; } .mm-dot.done { background: var(--line); } .mm-dot.on { background: var(--solid); color: #fff; border-color: var(--solid); }
+.mm-q { font-size: calc(17px * var(--fs)); font-weight: 600; max-width: 75ch; } .mm-ans { white-space: pre-wrap; max-width: 75ch; } .mm-self input { width: 90px; } .model-box { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .model-box > .gem-out { width: 100%; }
+.mm-bar + .mm-dots + .card textarea { width: 100%; }

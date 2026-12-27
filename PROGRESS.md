@@ -243,7 +243,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Fixed: "always Prelims" was the default, so the plan never moved to Mains after the exam. Everyone on it is moved to "follow my target" once.
 - sw.js -> sopan-v33. Test: tools/t26.mjs; all others pass. Seen in Chromium at iPad and phone size.
 
-## Update 27 (27 Dec 2026) - Monthly current affairs, plan that fits the day, weightage by paper (NOT committed yet)
+## Update 27 (27 Dec 2026) - Monthly current affairs, plan that fits the day, weightage by paper (pushed, e75cb61)
 - Item 7: js/data/current.js, 79 short dated facts, 30 Sep to 25 Dec 2026 (most from Nov and Dec). 77 link to a PIB release; 2 Haryana ones (8 Dec Cabinet, 25 Dec campaign) link to news agencies, because prharyana.gov.in shows no releases that can be read. Numbers were checked by code against the release text. View: js/views/curnews.js: "What happened, month by month" on News (month and India/World/Haryana/Schemes), "In the news" on the topic pages. Each fact: flashcard, save, ask the AI (asking also keeps it in Saved news).
 - It is a snapshot. To add a month: ask Claude to append rows to CUR and move CUR_ASOF. No scheduled jobs. PIB opens in the app browser (allrelease.aspx, month by form), not from the shells.
 - Law changed: the Constitution (107th Amendment) Act, 2026 is in force since 12 Dec 2026 (women's seats, 50% more seats through delimitation). UPSC 2024 Q81 has a note. When the delimitation order comes, check all seat numbers in the app.
@@ -251,6 +251,16 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Syllabus, "What the exam asks" (Prince's request): pick exam (HCS, UPSC, all) and paper (GS Paper I, CSAT, All Mains, English, Hindi, GS I to IV), topics open under each subject. New: HCS CSAT 2026, 100 questions sorted by Claude from HPSC's master set (counts only in csatPapers(), questions not in the app): numeracy 43, mental ability 31, comprehension 12, logical 10, data 4. The plan now uses this for CSAT topics. HCS Mains has only 80 questions, none on ethics. UPSC CSAT and HCS CSAT 2024 (scan) are not counted.
 - sw.js -> sopan-v34. Test: tools/c27.mjs; all others pass (s21 selector updated). Seen in Chromium at iPad and phone size, not on a real iPad.
 - LEFT: item 6 (NDA (I) 2026, CDS 2026 scans).
+
+## Update 28 (27 Dec 2026) - Mains mock test, model answers, official notices (NOT committed yet)
+- Was there already: timed answer writing for one Mains question with AI feedback (quiz/write/<i>), saved to Notes.
+- Mains mock (js/views/mainsmock.js, quiz/mainsmock): GS I to IV; full (20 questions, 100 marks, 3 h), half, quick (2 questions, 18 min). Layout copied from the real HCS GS Paper I of June 2026 (ten of 4 marks/150 words, ten of 6 marks/250 words; read from an OCR copy on Prepp; the other papers' layout is not confirmed). Real past questions, HCS first, unseen first. Write in the app or tick "on paper". Draft is saved as he types; the clock stops when he leaves. Afterwards: his own mark, AI mark (estimate, capped at the maximum), model answer. Data: S.data.mainsDraft, mainsMocks, mainsSeen, modelAns.
+- No English or Hindi mock: English passages are shortened in the app and there is no Hindi text.
+- Model answers (js/mainsai.js): written by his own AI key when he asks, always labelled "not official, not checked", kept on the device. UPSC publishes none for Mains and none was found from HPSC. Asks him to write first. AI marking and model answers were tested with a fake AI reply only, not a real key.
+- Official notices (js/data/official.js, js/views/official.js, #/official; also linked from Syllabus): 19 links to hpsc.gov.in and csharyana.gov.in read on 27 Dec 2026: syllabus of 7 Jan 2026, scheme of 29 Dec 2025, Advt. 22/2026 and correction, keys, results, and HPSC's own notice pages. Prelims and Mains rules in short, read from those PDFs. Snapshot: does not update by itself.
+- Syllabus notes for CSAT and Mains marks now cite the official papers, not coaching sites.
+- sw.js -> sopan-v35. Test: tools/m28.mjs; all others pass. Seen in Chromium at iPad and phone size, not on a real iPad.
+- NEXT: HCS Mains June 2026, six papers, the first in the new pattern (includes the first HCS ethics paper). HPSC had not listed them on 27 Dec 2026; copies are on Prepp. Prince runs `bash tools/get_papers3.sh`, then OCR, proofread, add to MAINS_Q (at the end), mocks and weightage. After that HCS CSAT 2024 (scan), then item 6 (NDA, CDS 2026).
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).

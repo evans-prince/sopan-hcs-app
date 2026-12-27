@@ -11,6 +11,7 @@ import { setContext } from '../timer.js';
 import * as G from '../gemini.js';
 import { pastPrelims, paperQs, PAPER_LIST, pastFor, mixedMock, mixUsed, aiAnswer, markAnswer, askAI } from '../pastpapers.js';
 import { aiExplain, noWhy } from '../aiexplain.js';
+import { modelBox } from '../mainsai.js';
 import { insertPicker } from './examples.js';
 import { levelFor, LEVEL_PROMPT, styleExamples, levelOf, levelChip } from '../levels.js';
 
@@ -206,6 +207,7 @@ function mockSetup() {
   const mocks = (S.data.mocks || []).slice(-8).reverse();
   el.append(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Mock tests'), h('h1', {}, 'Timed tests in exam format'),
       h('p', { class: 'muted' }, 'A countdown runs, nothing is marked until you submit, then you see score, accuracy by subject and time per question. Mistakes can go straight into revision.'))),
+    h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('div', {}, h('h2', {}, 'Looking for Mains?'), h('p', { class: 'small muted' }, 'Written mocks for GS I to IV are on their own page.')), h('a', { class: 'btn', href: '#/quiz/mainsmock' }, 'Mains mock test'))),
     h('h2', {}, 'Full mocks from real past questions'),
     h('div', { class: 'grid-2' },
       opt('mix:hcs', 'HCS pattern mock', '100 real past questions from HCS and UPSC papers, in the subject mix of the HCS papers. Each wrong answer costs a quarter mark. A new set every time; questions you have not had in a mixed mock come first.', 100, 120, chip('real questions', 'ok')),
@@ -301,6 +303,7 @@ function writeAnswer(i) {
       h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topic }, IDX.nodes[q.topic]?.title || ''), h('span', { class: 'muted' }, q.url ? h('a', { href: q.url + '#page=' + q.page, target: '_blank', rel: 'noopener' }, `HPSC paper, Q${q.no}`) : 'From your syllabus file, page ' + q.page)))),
     h('section', { class: 'card' }, h('div', { class: 'row gap wrap' }, h('label', { class: 'inline small' }, 'Time ', h('select', { onchange: e => { left = +e.target.value * 60; cd.textContent = fmtClock(left); } }, [[7, '7 min (10 marks)'], [11, '11 min (15 marks)'], [15, '15 min'], [30, '30 min (essay part)']].map(([v, l]) => h('option', { value: v }, l)))), cd, wc,
         h('span', { class: 'small muted' }, 'The countdown starts when you begin typing.')),
-      ta, h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: saveNote }, 'Save answer to notes'), h('button', { class: 'btn2', onclick: () => insertPicker(txt => { const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a; ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b); ta.dispatchEvent(new Event('input')); ta.focus(); }, q.topic) }, icon('quote', 16), ' Insert example or quote'), h('button', { class: 'btn2', onclick: feedback }, icon('spark', 16), ' Feedback from AI'), h('a', { class: 'btn2', href: '#/quiz/pyq' }, 'Back to questions')), fb));
+      ta, h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: saveNote }, 'Save answer to notes'), h('button', { class: 'btn2', onclick: () => insertPicker(txt => { const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a; ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b); ta.dispatchEvent(new Event('input')); ta.focus(); }, q.topic) }, icon('quote', 16), ' Insert example or quote'), h('button', { class: 'btn2', onclick: feedback }, icon('spark', 16), ' Feedback from AI'), h('a', { class: 'btn2', href: '#/quiz/pyq' }, 'Back to questions')), fb,
+      q.q && !/^\s*\[|abridged/i.test(q.q) ? h('div', {}, modelBox(i, +(q.q.match(/(\d+) words/) || [0, 200])[1], () => ta.value.trim().length >= 40), h('p', { class: 'small muted' }, 'HPSC and UPSC publish no model answers for Mains, so this one is written by your AI key.')) : null));
   return { el, title: 'Answer writing', crumb: 'Answer writing', topic: q.topic, ctx: `quiz:${q.topic}:write`, cleanup: () => clearInterval(iv) };
 }
