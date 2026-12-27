@@ -1,7 +1,7 @@
 // Attendance register (update 22). Days are marked by the timer, never by hand, so the register stays honest.
 // Its own record (S.data.attendance) means resetting study time does not wipe it.
 // rec: { s: study seconds, a: seconds in the app, f: first minute seen, l: last minute seen } plus leave notes in S.data.leave
-import { S, change, today, addDays, daysBetween } from './state.js';
+import { studyPart, S, change, today, addDays, daysBetween } from './state.js';
 
 const sum = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
 export const minMins = () => +S.data.settings.presentMins || 10;
@@ -16,7 +16,7 @@ export function firstDay() { const ds = [...Object.keys(S.data.attendance || {})
 export const NAMES = { F: 'Daily goal met', P: 'Present', S: 'Short visit', A: 'Absent', L: 'Leave', T: 'Today, not yet' };
 export function mk(d) {
   const t = today(); if (d > t || d < firstDay()) return '';
-  const r = recOf(d), s = r?.s || 0; if (s >= Math.max(minMins(), +S.data.settings.dailyMinutes || 120) * 60) return 'F'; if (s >= minMins() * 60) return 'P';
+  const r = recOf(d), s = r?.s || 0; if (s >= Math.max(minMins(), studyPart(+S.data.settings.dailyMinutes || 120)) * 60) return 'F'; if (s >= minMins() * 60) return 'P';
   if (S.data.leave?.[d] != null) return 'L'; if (d === t) return 'T'; return r && r.a >= 60 ? 'S' : 'A';
 }
 export const here = m => m === 'P' || m === 'F';

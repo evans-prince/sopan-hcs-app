@@ -62,56 +62,59 @@ function topicRow(tid, focus) {
     statusChip(ds));
 }
 
-function mainsWeightCard() {
-  let mode = sessionStorage.mwMode || 'mains', paper = sessionStorage.mwPaper || '';
-  const card = h('section', { class: 'card' });
-  const draw = () => {
-    sessionStorage.mwMode = mode; sessionStorage.mwPaper = paper;
-    const tbl = mainsWeightTable(mode, paper || null);
-    card.replaceChildren(h('div', { class: 'row between wrap' }, h('h2', {}, 'Mains weightage from past questions'),
-      h('div', { class: 'row gap wrap' }, h('select', { 'aria-label': 'Paper', onchange: e => { paper = e.target.value; draw(); } }, [['', 'All papers'], ['eng', 'English'], ['hin', 'Hindi'], ['gs1', 'GS I'], ['gs2', 'GS II'], ['gs3', 'GS III'], ['gs4', 'GS IV']].map(([v, l]) => h('option', { value: v, selected: paper === v }, l))),
-        h('select', { 'aria-label': 'Which questions', onchange: e => { mode = e.target.value; draw(); } }, h('option', { value: 'mains', selected: mode === 'mains' }, 'Mains questions only'), h('option', { value: 'all', selected: mode === 'all' }, 'All questions in the file (with Prelims)')))),
-      h('p', { class: 'small muted' }, `Real counts from your file "${MAINS_SRC.title}": each question counted once, under its main sub-topic. Aggregate adds all years; average is per year that appears in the data. Mostly UPSC Mains GS papers (2013-2026, InsightsIAS reproductions) plus HCS Mains GS 2017, 2021, 2022 and 2023, so it shows what this syllabus gets asked, not HPSC's own pattern alone.`),
-      h('div', { class: 'table-wrap' }, h('table', { class: 't' },
-        h('thead', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Subject'), tbl.years.map(y => h('th', {}, String(y).slice(2).padStart(3, "'"))), h('th', {}, 'Aggregate'), h('th', {}, 'Avg / year'), h('th', {}, 'Share'))),
-        h('tbody', {}, tbl.rows.filter(r => r.agg || !paper).map(r => h('tr', {}, h('th', { style: { textAlign: 'left' } }, h('a', { href: '#/syllabus/' + r.id }, r.title.replace(/^Paper [IVX]+: /, ''))), r.vals.map(v => h('td', { class: v ? '' : 'muted' }, v || '·')), h('td', {}, r.agg), h('td', {}, r.avg.toFixed(1)), h('td', {}, pc(r.share))))),
-        h('tfoot', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Total'), tbl.years.map((y, i) => h('td', {}, tbl.rows.reduce((a, r) => a + r.vals[i], 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, '100%'))))),
-      h('p', { class: 'small muted' }, 'The plan ranks Mains topics by these counts. Years with few questions usually mean fewer papers were available, not fewer questions asked.'));
-  };
-  draw();
-  return card;
-}
-
+// What the exam asks: pick the exam (HCS, UPSC, all) and the paper (update 27).
+const PAPER_TABS = [['pre', 'Prelims: GS Paper I'], ['csat', 'Prelims: CSAT (Paper II)'], ['mains', 'All Mains'], ['eng', 'Mains: English'], ['hin', 'Mains: Hindi'], ['gs1', 'Mains: GS I'], ['gs2', 'Mains: GS II'], ['gs3', 'Mains: GS III'], ['gs4', 'Mains: GS IV']];
 function weightCard(stage) {
-  if (stage === 'mains') return mainsWeightCard();
-  const card = h('section', { class: 'card' });
-  let which = sessionStorage.wtWhich || 'HCS', open = new Set();
-  const NAMES = { HCS: 'HCS papers', UPSC: 'UPSC papers', all: 'All papers' };
-  const draw = () => {
-    sessionStorage.wtWhich = which;
-    const tbl = weightTable(stage, which), mark = p => p.mark || 1, nP = tbl.papers.length;
-    const marks = r => tbl.papers.length ? tbl.papers.reduce((a, p, i) => a + r.vals[i] * mark(p), 0) / nP : 0;
-    const head = h('div', { class: 'row between wrap' }, h('h2', {}, 'What the exam asks'), h('div', { class: 'row gap wrap' },
-      stage === 'pre' ? h('div', { class: 'tabs' }, Object.entries(NAMES).map(([k, l]) => h('button', { class: which === k ? 'on' : '', onclick: () => { which = k; draw(); } }, l))) : null,
-      h('button', { class: 'btn2 sm', onclick: () => addPaper(stage) }, icon('plus', 16), ' Add a paper')));
-    if (!nP) {
-      card.replaceChildren(head, h('div', { class: 'empty' }, h('p', {}, stage === 'csat' ? 'No CSAT papers have been counted yet, so every CSAT subject counts the same in the plan.' : 'No papers here yet.')));
-      return;
-    }
-    const top = tbl.rows.flatMap(r => r.topics.map(t => ({ ...t, sec: r.title }))).filter(t => t.agg).sort((a, b) => b.agg - a.agg).slice(0, 8);
-    const cell = v => h('td', { class: v ? '' : 'muted' }, v || '·');
-    card.replaceChildren(head,
+  const card = h('section', { class: 'card' }), NAMES = { HCS: 'HCS papers', UPSC: 'UPSC papers', all: 'All papers' };
+  let which = sessionStorage.wtWhich || (stage === 'mains' ? 'all' : 'HCS'), sel = sessionStorage['wtPaper-' + stage] || stage, open = new Set();
+  const num = v => h('td', { class: v ? '' : 'muted' }, v || '·'), left = { style: { textAlign: 'left' } };
+  const table = (heads, rows, foot, cells) => h('div', { class: 'table-wrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', left, 'Subject'), heads)),
+    h('tbody', {}, rows.flatMap(r => [
+      h('tr', {}, h('th', left, h('button', { class: 'link-btn', style: { textAlign: 'left' }, 'aria-expanded': String(open.has(r.id)), onclick: () => { open.has(r.id) ? open.delete(r.id) : open.add(r.id); draw(); } }, (open.has(r.id) ? '▾ ' : '▸ ') + r.title.replace(/^Paper [IVX]+: /, ''))), r.vals.map(num), cells(r, true)),
+      ...(open.has(r.id) ? r.topics.map(t => h('tr', {}, h('td', { style: { textAlign: 'left', paddingLeft: '26px' } }, h('a', { href: '#/topic/' + t.id }, IDX.nodes[t.id].title)), t.vals.map(num), cells(t, false))) : [])])),
+    h('tfoot', {}, h('tr', {}, h('th', left, 'Total'), foot))));
+  const most = rows => { const top = rows.flatMap(r => r.topics).filter(t => t.agg).sort((a, b) => b.agg - a.agg).slice(0, 8); return top.length ? h('div', {}, h('div', { class: 'k' }, 'Most asked topics'), h('div', { class: 'row gap wrap' }, top.map(t => h('a', { class: 'chip', href: '#/topic/' + t.id }, `${IDX.nodes[t.id].title}: ${t.agg}`)))) : null; };
+  const none = t => [h('div', { class: 'empty' }, h('p', {}, t))];
+  const share = (n, tot) => h('td', {}, tot ? Math.round(n / tot * 100) + '%' : '');
+
+  const prelims = () => {
+    const tbl = weightTable(sel, which), nP = tbl.papers.length, marks = r => tbl.papers.reduce((a, p, i) => a + r.vals[i] * (p.mark || 1), 0) / nP;
+    if (!nP) return none(sel === 'csat' ? 'No UPSC CSAT paper has been counted yet. Choose HCS papers.' : 'No papers here yet.');
+    if (sel === 'csat') open.add('csat-s'); // one subject only, so its topics are the useful part
+    return [
       h('p', { class: 'small muted' }, `Counted for you from ${nP} real paper${nP === 1 ? '' : 's'}: you do not need to add or sort anything. Tap a subject to see its topics. ${which === 'HCS' ? 'Your study plan uses this HCS table.' : 'For comparison only: your study plan uses the HCS table.'}`),
-      which === 'HCS' && nP < 6 ? h('p', { class: 'small warn-text' }, `Only ${nP} HCS papers so far, so treat a difference of 1 or 2 questions as chance.`) : null,
-      h('div', { class: 'table-wrap' }, h('table', { class: 't' },
-        h('thead', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Subject'), tbl.papers.map(p => { const l = (which === 'all' && p.exam ? p.exam + ' ' : '') + String(p.year); return h('th', {}, p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener', title: p.label }, l) : l); }), h('th', {}, 'Total'), h('th', {}, 'Avg questions'), h('th', {}, 'Avg marks'), h('th', {}, 'Share'))),
-        h('tbody', {}, tbl.rows.flatMap(r => [
-          h('tr', {}, h('th', { style: { textAlign: 'left' } }, h('button', { class: 'link-btn', style: { textAlign: 'left' }, 'aria-expanded': String(open.has(r.id)), onclick: () => { open.has(r.id) ? open.delete(r.id) : open.add(r.id); draw(); } }, (open.has(r.id) ? '▾ ' : '▸ ') + r.title)), r.vals.map(cell), h('td', {}, h('b', {}, r.agg)), h('td', {}, r.avg.toFixed(1)), h('td', {}, marks(r).toFixed(1)), h('td', {}, Math.round(r.share * 100) + '%')),
-          ...(open.has(r.id) ? r.topics.map(t => h('tr', { class: 'sub-row' }, h('td', { style: { textAlign: 'left', paddingLeft: '26px' } }, h('a', { href: '#/topic/' + t.id }, IDX.nodes[t.id].title)), t.vals.map(cell), h('td', {}, t.agg), h('td', {}, (t.agg / nP).toFixed(1)), h('td', {}, marks(t).toFixed(1)), h('td', {}, tbl.total ? Math.round(t.agg / tbl.total * 100) + '%' : ''))) : [])])),
-        h('tfoot', {}, h('tr', {}, h('th', { style: { textAlign: 'left' } }, 'Total'), tbl.papers.map(p => h('td', {}, Object.values(p.counts).reduce((a, b) => a + (+b || 0), 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, ''), h('td', {}, '100%'))))),
-      top.length ? h('div', {}, h('div', { class: 'k' }, 'Most asked topics'), h('div', { class: 'row gap wrap' }, top.map(t => h('a', { class: 'chip', href: '#/topic/' + t.id }, `${IDX.nodes[t.id].title}: ${t.agg}`)))) : null,
+      which === 'HCS' && nP < 6 ? h('p', { class: 'small warn-text' }, `Only ${nP} HCS paper${nP === 1 ? '' : 's'} so far, so treat a difference of 1 or 2 questions as chance.`) : null,
+      sel === 'csat' ? h('p', { class: 'small muted' }, 'CSAT only has to be passed; its marks do not count for the Prelims rank. A 0 means that topic was not asked in this paper, not that it cannot come.') : null,
+      table([tbl.papers.map(p => { const l = (which === 'all' && p.exam ? p.exam + ' ' : '') + String(p.year); return h('th', {}, p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener', title: p.label }, l) : l); }), ['Total', 'Avg questions', 'Avg marks', 'Share'].map(t => h('th', {}, t))], tbl.rows,
+        [tbl.papers.map(p => h('td', {}, Object.values(p.counts).reduce((a, b) => a + (+b || 0), 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, ''), h('td', {}, '100%')],
+        r => [h('td', {}, h('b', {}, r.agg)), h('td', {}, (r.agg / nP).toFixed(1)), h('td', {}, marks(r).toFixed(1)), share(r.agg, tbl.total)]),
+      most(tbl.rows),
       h('p', { class: 'small muted' }, 'Questions were sorted into topics by Claude, not by HPSC or UPSC, so a few could sit under another topic. Questions the commission later dropped are counted, because they were asked. The year is the year the paper was held.'),
-      tbl.papers.some(p => !p.auto) ? h('div', { class: 'row gap wrap' }, tbl.papers.filter(p => !p.auto).map(p => h('span', { class: 'chip' }, 'Added by you: ' + (p.label || p.year), ' ', h('button', { class: 'link-btn', onclick: () => addPaper(stage, p) }, 'edit'), ' ', h('button', { class: 'link-btn', onclick: async () => { if (await confirmBox('Remove this paper?', p.label || p.year, 'Remove')) change(d => { d.papers = d.papers.filter(x => x.id !== p.id); }); } }, 'remove')))) : null);
+      tbl.papers.some(p => !p.auto) ? h('div', { class: 'row gap wrap' }, tbl.papers.filter(p => !p.auto).map(p => h('span', { class: 'chip' }, 'Added by you: ' + (p.label || p.year), ' ', h('button', { class: 'link-btn', onclick: () => addPaper(sel, p) }, 'edit'), ' ', h('button', { class: 'link-btn', onclick: async () => { if (await confirmBox('Remove this paper?', p.label || p.year, 'Remove')) change(d => { d.papers = d.papers.filter(x => x.id !== p.id); }); } }, 'remove')))) : null];
+  };
+  const mains = () => {
+    const tbl = mainsWeightTable('mains', sel === 'mains' ? null : sel, which); if (!tbl.total) return none('No past questions here yet.');
+    // On "All Mains", first how the questions split between the papers.
+    const by = sel === 'mains' ? PAPER_TABS.slice(3).map(([k, l]) => [k, l, tbl.rows.filter(r => r.paper === k).reduce((a, r) => a + r.agg, 0)]) : null;
+    return [
+      h('p', { class: 'small muted' }, `${tbl.total} past Mains questions, each counted once under its main topic. Tap a subject to see its topics. ` + (which === 'HCS' ? 'HCS Mains had one GS paper in 2017, 2021, 2022 and 2023; its questions are sorted here into today’s GS I to GS IV.' : 'UPSC Mains 2013 to 2026 are from InsightsIAS copies, HCS Mains from HPSC.')),
+      which === 'HCS' ? h('p', { class: 'small warn-text' }, 'This is a small number of questions, so read it as a hint. No HCS ethics question (GS IV) is in the app yet.') : null,
+      h('p', { class: 'small muted' }, 'These are numbers of questions, not marks: Mains questions carry different marks. Your plan uses the "All papers" counts for Mains.'),
+      by ? h('div', { class: 'row gap wrap' }, by.map(([k, l, n]) => h('button', { class: 'chip', onclick: () => pick(k) }, `${l.replace('Mains: ', '')}: ${n}`))) : null,
+      table([tbl.years.map(y => h('th', {}, String(y).slice(2).padStart(3, "'"))), ['Total', 'Avg / year', 'Share'].map(t => h('th', {}, t))], tbl.rows,
+        [tbl.years.map((y, i) => h('td', {}, tbl.rows.reduce((a, r) => a + r.vals[i], 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, '100%')],
+        r => [h('td', {}, h('b', {}, r.agg)), h('td', {}, (r.agg / tbl.years.length).toFixed(1)), share(r.agg, tbl.total)]),
+      most(tbl.rows),
+      h('p', { class: 'small muted' }, `Topic tags come from your file "${MAINS_SRC.title}" and, for HCS Mains 2017, 2021 and 2023, from Claude. Years with few questions usually mean fewer papers were available, not fewer questions asked.`)];
+  };
+  const pick = k => { sel = sessionStorage['wtPaper-' + stage] = k; open = new Set(); draw(); };
+  const draw = () => {
+    const isPre = sel === 'pre' || sel === 'csat';
+    card.replaceChildren(...[
+      h('div', { class: 'row between wrap' }, h('h2', {}, 'What the exam asks'), isPre ? h('button', { class: 'btn2 sm', onclick: () => addPaper(sel) }, icon('plus', 16), ' Add a paper') : null),
+      h('div', { class: 'k' }, 'Exam'), h('div', { class: 'tabs wt-exam' }, Object.entries(NAMES).map(([k, l]) => h('button', { class: which === k ? 'on' : '', 'aria-pressed': String(which === k), onclick: () => { which = sessionStorage.wtWhich = k; draw(); } }, l))),
+      h('div', { class: 'k' }, 'Paper'), h('div', { class: 'tabs wt-paper' }, PAPER_TABS.map(([k, l]) => h('button', { class: sel === k ? 'on' : '', 'aria-pressed': String(sel === k), onclick: () => pick(k) }, l))),
+      ...(isPre ? prelims() : mains())].filter(Boolean));
   };
   draw();
   return card;

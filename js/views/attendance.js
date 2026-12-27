@@ -1,4 +1,4 @@
-import { S, change, today, fmt, IDX } from '../state.js';
+import { studyPart, S, change, today, fmt, IDX } from '../state.js';
 import { h, icon, pc } from '../ui.js';
 import * as A from '../attendance.js';
 
@@ -43,7 +43,7 @@ export function render() {
       h('tbody', {}, rows.map(([y, m]) => { const n = len(y, m), s = A.stats(iso(y, m, 1), iso(y, m, n)); return h('tr', {}, h('th', {}, monthName(y, m, { month: 'short', year: '2-digit' })), Array.from({ length: 31 }, (_, i) => { const k = i < n ? A.mk(iso(y, m, i + 1)) : ''; return h('td', { class: k ? 'att-' + k : '', title: k ? A.NAMES[k] : '' }, SHORT[k]); }), h('th', {}, s.present), h('th', {}, s.pct == null ? '–' : pc(s.pct, 0))); })))));
   }
   const rules = first => h('section', { class: 'card' }, h('h2', {}, 'Rules'), h('label', { class: 'inline' }, 'Count a day as present after ', h('select', { style: { width: 'auto' }, onchange: e => { change(d => { d.settings.presentMins = +e.target.value; }); draw(); } }, [5, 10, 15, 30, 45, 60, 120, 180].map(v => h('option', { value: v, selected: v === A.minMins() }, fmt(v * 60)))), ' of study'),
-    h('p', { class: 'small muted' }, `P★ means you reached your daily goal of ${fmt((+S.data.settings.dailyMinutes || 120) * 60)}. Changing these rules re-marks old days too. You can mark leave, but not presence. The register starts on ${new Date(first + 'T12:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} and covers this device only, so study on another device does not show unless you move a backup.`));
+    h('p', { class: 'small muted' }, `P★ means you reached your daily goal of ${fmt(studyPart(+S.data.settings.dailyMinutes || 120) * 60)}. Changing these rules re-marks old days too. You can mark leave, but not presence. The register starts on ${new Date(first + 'T12:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} and covers this device only, so study on another device does not show unless you move a backup.`));
   draw(); const iv = setInterval(() => { if (!el.contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') draw(); }, 30000);
   return { el, title: 'Attendance', crumb: 'Attendance', ctx: 'app', cleanup: () => clearInterval(iv) };
 }

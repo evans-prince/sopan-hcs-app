@@ -105,4 +105,9 @@ export function autoPapers() {
     return { id: 'auto:' + exam, auto: true, stage: 'pre', exam: exam.slice(0, 4).trim(), year: exam.slice(-4), label: exam, url: k?.paper || k?.url || '', counts, topics, mark: k?.mark || 1 };
   });
 }
-setPast({ papers: autoPapers, pool: pastFor });
+// CSAT papers, counts only (update 27). Every question of the English version was read and sorted by Claude; the questions themselves are not in the app.
+const CSAT_T = { n: 'csat-num', g: 'csat-gma', c: 'csat-comp', l: 'csat-log', d: 'csat-di' };
+const CSAT_PAPERS = [['HCS', '2026', 'HCS CSAT 2026 (Paper II), HPSC master set', 'https://hpsc.gov.in/Portals/0/Master_QP_AnsKey_HCS_CSAT_Paper2_02_05_2026.pdf',
+  'ngngnggnggnnngnngnngnndnnnngngnnnnnngggnngnglgglglnnglgnngnnnnnnnnnlnnndddccccccccccccgggggggllllggl']];
+export const csatPapers = () => CSAT_PAPERS.map(([exam, year, label, url, s]) => { const topics = {}; for (const c of s) topics[CSAT_T[c]] = (topics[CSAT_T[c]] || 0) + 1; return { id: 'auto:csat' + exam + year, auto: true, stage: 'csat', exam, year, label, url, counts: { 'csat-s': s.length }, topics, mark: 1 }; });
+setPast({ papers: () => [...autoPapers(), ...csatPapers()], pool: pastFor });

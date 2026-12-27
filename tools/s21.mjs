@@ -20,8 +20,8 @@ for (const m of LAB_GROUPS.slice(0, 4).flatMap(g => g[1])) { w.location.hash = '
 // news
 S.data.settings.aiKeys = [{ id: 'k', provider: 'gemini', label: 'G', model: 'm', tier: 'free', key: 'x' }];
 st.change(d => d.news.unshift({ id: 'n1', title: 'Haryana launches scheme', url: 'https://example.org/a', date: '2026-12-26', note: '', text: 'The full story text', topicIds: [] }));
-w.location.hash = '#/news'; await sleep(300); const ask = doc.querySelector('.news-ask'); const chips = [...ask.querySelectorAll('.ask-chips button')]; ok('news questions', chips.length === 11, chips.map(b => b.textContent).join(', '));
-chips[0].click(); await sleep(250); ok('answer shown and saved', S.data.news[0].ai?.length === 1 && doc.querySelector('.news-ask .ask-ans')); ok('pasted text sent', asked.at(-1).includes('The full story text')); ok('AI html escaped', !doc.querySelector('.ask-ans img'));
+w.location.hash = '#/news'; await sleep(300); const ask = doc.querySelector('.news-ask:not(.cur-ask)'); const chips = [...ask.querySelectorAll('.ask-chips button')]; ok('news questions', chips.length === 11, chips.map(b => b.textContent).join(', '));
+chips[0].click(); await sleep(250); ok('answer shown and saved', S.data.news[0].ai?.length === 1 && doc.querySelector('.news-ask:not(.cur-ask) .ask-ans')); ok('pasted text sent', asked.at(-1).includes('The full story text')); ok('AI html escaped', !doc.querySelector('.ask-ans img'));
 const now = Date.now();
 // Explain with AI on each practice screen
 S.data.settings.aiKeys = [{ id: 'k', provider: 'gemini', label: 'G', model: 'm', tier: 'free', key: 'x' }];

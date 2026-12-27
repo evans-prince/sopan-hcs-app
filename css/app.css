@@ -499,3 +499,8 @@ a.ex-tile:hover { border-color: var(--blue); }
 .target-opt { display: flex; flex-direction: row; gap: 12px; align-items: flex-start; padding: 12px 14px; min-height: 44px; border: 1px solid var(--line2); border-radius: 12px; cursor: pointer; }
 .target-opt:has(input:checked) { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); } .target-opt input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; } .target-opt > span { display: flex; flex-direction: column; gap: 2px; }
 .target-pick [hidden] { display: none; }
+
+/* Monthly current affairs (update 27) */
+.cur .cur-kind { margin-top: 8px; } .cur-row { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; } .cur-row:last-child { border-bottom: 0; }
+.cur-row p { margin: 0; max-width: 72ch; } .cur-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; } .cur-head .chip { flex: none; } .cur-row .link-btn { min-height: 40px; }
+a.chip, button.chip { max-width: 100%; white-space: normal; }

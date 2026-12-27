@@ -5,6 +5,7 @@ import * as G from '../gemini.js';
 import { topicPicker } from './notes.js';
 import { inlineQuiz } from './topic.js';
 import { openReader } from '../reader.js';
+import { curMonths } from './curnews.js';
 
 let openAsk = null;
 const SRC_TOOLS = [78, 39, 40, 2, 1, 23, 63];
@@ -19,6 +20,7 @@ export function render() {
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'News and current affairs'), h('h1', {}, 'News, tied to the syllabus'),
         h('p', { class: 'muted' }, 'Save news you read with its link. Tag it to syllabus topics yourself or let the AI suggest tags. Once a month the AI can suggest new current-affairs topics; nothing is added until you approve, and it never changes the order of existing topics.')),
         h('button', { class: 'btn', onclick: () => addNews() }, icon('plus', 16), ' Save a news item')),
+      curMonths(draw),
       board(),
       aiAny(),
       aiWeek(),
@@ -178,7 +180,7 @@ async function askNews(i, q) {
   } catch { /* this key cannot search: ask normally */ }
   return { a: await G.ask(p, { system: G.SYSTEM }), links: [], by: G.usedLabel() + (i.text ? ' · from the text you pasted' : ' · from the headline only') };
 }
-function askPanel(getItem, saved) {
+export function askPanel(getItem, saved) {
   const out = h('div', { class: 'ai-slot' }), box = h('div', {});
   const show = r => h('div', { class: 'ask-ans' }, h('b', {}, r.q), h('div', { class: 'md small', html: md(r.a) }), r.links?.length ? h('div', { class: 'small' }, 'Found on: ', r.links.map((l, k) => [k ? ' · ' : '', h('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.label)])) : null, h('div', { class: 'small muted' }, r.by + ', ' + r.at + '. Check it against the article.', saved ? [' ', h('button', { class: 'link-btn', onclick: () => { change(d => { const x = d.news.find(y => y.id === saved.id); if (x) x.ai = (x.ai || []).filter(y => y !== r); }); draw(); } }, 'delete')] : null));
   const mine = []; const list = () => saved ? (S.data.news.find(y => y.id === saved.id)?.ai || []) : mine;

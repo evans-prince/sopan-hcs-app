@@ -234,7 +234,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - sw.js -> sopan-v32. Tests: tools/h25.mjs, all others pass.
 - LEFT from items 1 to 7: NDA (I) 2026 and CDS 2026 (scans, need OCR; CDS (I) key status to check); monthly current affairs from PIB and Haryana releases; more Haryana facts from the Statistical Abstract, Gazetteer Vol. I ch. V (places) and Rohtak Gazetteer 2025; CSAT 2026 paper with key (has a text layer).
 
-## Update 26 (27 Dec 2026) - Choose when you will write Prelims (NOT committed yet)
+## Update 26 (27 Dec 2026) - Choose when you will write Prelims (pushed, bf63f28)
 - Prince's request: users aim at different years, so ask and plan for it. js/target.js: within 6 months, about 1 year, about 2 years, 3 years or more, exact date, not decided. Asked in the first-launch window ("Set up your plan"), and changeable on Today and in Settings.
 - settings.target = {key, date, set} is the user's own rough target; settings.prelimsDate stays for a real, announced date and wins over it.
 - STAGES in state.js: base (over 365 days), build (181 to 365), practice (61 to 180), final (60 or fewer). They set the paper weights, how often CSAT comes, one Mains answer on Saturdays (base, build) and a full mock on Sundays (practice). The dependency order is unchanged.
@@ -242,6 +242,15 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - A rough target that has passed asks for a new one; only an exact date moves the plan to Mains.
 - Fixed: "always Prelims" was the default, so the plan never moved to Mains after the exam. Everyone on it is moved to "follow my target" once.
 - sw.js -> sopan-v33. Test: tools/t26.mjs; all others pass. Seen in Chromium at iPad and phone size.
+
+## Update 27 (27 Dec 2026) - Monthly current affairs, plan that fits the day, weightage by paper (NOT committed yet)
+- Item 7: js/data/current.js, 79 short dated facts, 30 Sep to 25 Dec 2026 (most from Nov and Dec). 77 link to a PIB release; 2 Haryana ones (8 Dec Cabinet, 25 Dec campaign) link to news agencies, because prharyana.gov.in shows no releases that can be read. Numbers were checked by code against the release text. View: js/views/curnews.js: "What happened, month by month" on News (month and India/World/Haryana/Schemes), "In the news" on the topic pages. Each fact: flashcard, save, ask the AI (asking also keeps it in Saved news).
+- It is a snapshot. To add a month: ask Claude to append rows to CUR and move CUR_ASOF. No scheduled jobs. PIB opens in the app browser (allrelease.aspx, month by form), not from the shells.
+- Law changed: the Constitution (107th Amendment) Act, 2026 is in force since 12 Dec 2026 (women's seats, 50% more seats through delimitation). UPSC 2024 Q81 has a note. When the delimitation order comes, check all seat numbers in the app.
+- Study plan (Prince's report): breaks were added on top of the chosen time (20 h became 25.5 h). Now the chosen time includes breaks; above 16 h a line says how much is left for sleep. The daily goal (attendance P star) and the pace check use the study part only. Also fixed: a 1 hour plan lost its new topic on CSAT drill days.
+- Syllabus, "What the exam asks" (Prince's request): pick exam (HCS, UPSC, all) and paper (GS Paper I, CSAT, All Mains, English, Hindi, GS I to IV), topics open under each subject. New: HCS CSAT 2026, 100 questions sorted by Claude from HPSC's master set (counts only in csatPapers(), questions not in the app): numeracy 43, mental ability 31, comprehension 12, logical 10, data 4. The plan now uses this for CSAT topics. HCS Mains has only 80 questions, none on ethics. UPSC CSAT and HCS CSAT 2024 (scan) are not counted.
+- sw.js -> sopan-v34. Test: tools/c27.mjs; all others pass (s21 selector updated). Seen in Chromium at iPad and phone size, not on a real iPad.
+- LEFT: item 6 (NDA (I) 2026, CDS 2026 scans).
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).

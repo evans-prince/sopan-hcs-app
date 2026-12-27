@@ -161,8 +161,8 @@ export function topicShare(id) {
 // ---------- Mains weightage from the PYQ file ----------
 // mode 'mains' counts only Mains questions (UPSC Mains and HCS Mains); 'all' counts every question in the file.
 export function mainsQs(mode = 'mains') { return MAINS_Q.filter(q => mode === 'all' || /Mains/.test(q.exam)); }
-export function mainsWeightTable(mode = 'mains', paper = null) {
-  const qs = mainsQs(mode).filter(q => !paper || q.topic.split('-')[1] === paper);
+export function mainsWeightTable(mode = 'mains', paper = null, which = 'all') {
+  const qs = mainsQs(mode).filter(q => which === 'all' || q.exam.startsWith(which)).filter(q => !paper || q.topic.split('-')[1] === paper);
   const years = [...new Set(qs.map(q => q.year))].sort();
   const secs = MAINS_SECTIONS.filter(s => !paper || s.paper === paper);
   const topicSec = {}; secs.forEach(s => s.topics.forEach(t => { topicSec[t.id] = s.id; }));
@@ -170,7 +170,8 @@ export function mainsWeightTable(mode = 'mains', paper = null) {
     const mine = qs.filter(q => topicSec[q.topic] === s.id);
     const vals = years.map(y => mine.filter(q => q.year === y).length);
     const agg = mine.length;
-    return { id: s.id, title: IDX.nodes[s.id]?.title || s.title, vals, agg, avg: years.length ? agg / years.length : 0 };
+    const topics = s.topics.map(t => { const tq = mine.filter(q => q.topic === t.id); return { id: t.id, vals: years.map(y => tq.filter(q => q.year === y).length), agg: tq.length }; }).sort((a, b) => b.agg - a.agg);
+    return { id: s.id, paper: s.paper, title: IDX.nodes[s.id]?.title || s.title, vals, agg, avg: years.length ? agg / years.length : 0, topics };
   });
   const total = rows.reduce((a, r) => a + r.agg, 0);
   rows.forEach(r => { r.share = total ? r.agg / total : 0; });
@@ -211,7 +212,7 @@ export function phaseInfo() {
 // How many new topics a week finish the syllabus 60 days before Prelims. short = even one reading of each topic (the app's topic times, with 40% of the day kept for revision) does not fit his daily time.
 export function paceInfo() {
   const P = phaseInfo(); if (P.phase !== 'prelims' || P.dP == null || P.dP <= 60) return null;
-  const left = ids => ids.filter(t => !isDone(t)), days = P.dP - 60, room = days * S.data.settings.dailyMinutes * 0.6, mins = ids => ids.reduce((a, t) => a + Math.max(20, IDX.nodes[t].est - topicSeconds(t) / 60), 0);
+  const left = ids => ids.filter(t => !isDone(t)), days = P.dP - 60, room = days * studyPart(+S.data.settings.dailyMinutes || 120) * 0.6, mins = ids => ids.reduce((a, t) => a + Math.max(20, IDX.nodes[t].est - topicSeconds(t) / 60), 0);
   const pre = left([...topicsUnder('pre'), ...topicsUnder('csat')]), all = [...pre, ...left(topicsUnder('mains'))], wk = ids => Math.ceil(ids.length / (days / 7));
   return { days, pre: pre.length, all: all.length, wkPre: wk(pre), wkAll: wk(all), shortPre: mins(pre) > room, shortAll: mins(all) > room };
 }
@@ -280,7 +281,22 @@ export const cardsDue = (day = today()) => S.data.cards.filter(c => (c.due || da
 // ---------- Today's plan ----------
 // Only topics whose prerequisites are all done are offered. Ranked by exam weight, work already started,
 // and how far down the dependency order they sit. The order itself never changes here.
-export function buildPlan(budgetMin = S.data.settings.dailyMinutes) {
+// The time he picks is the whole day at the desk, breaks included (update 27), so study time is cut until study + breaks fit.
+export function buildPlan(total = +S.data.settings.dailyMinutes || 120) {
+  let study = studyPart(total), p = planFor(study, total);
+  for (let k = 0; k < 12 && p.used + p.breaks > total && study > 20; k++) { study = Math.max(20, study - Math.max(5, p.used + p.breaks - total)); p = planFor(study, total); }
+  return p;
+}
+// Study minutes left in a day of this length once the breaks are taken out. Also the daily goal for the timer and attendance.
+const parts = {};
+export function studyPart(total) {
+  if (total < 120) return total;
+  if (parts[total]) return parts[total];
+  let s = total; const fits = s => { const it = []; for (let m = s; m > 0; m -= 60) it.push({ mins: Math.min(60, m) }); return addBreaks(it, total).reduce((a, i) => a + i.mins, 0) <= total; };
+  while (s > 60 && !fits(s)) s -= 5;
+  return parts[total] = s;
+}
+function planFor(budgetMin, total) {
   const items = [];
   const due = cardsDue();
   const tr = topicReviewsDue().filter(r => r.overdue);
@@ -314,12 +330,13 @@ export function buildPlan(budgetMin = S.data.settings.dailyMinutes) {
     used += mins;
   }
   phaseItems(items, budgetMin);
-  const withB = budgetMin >= 120 ? addBreaks(items, budgetMin) : items;
+  used = items.reduce((a, i) => a + i.mins, 0);
+  const withB = total >= 120 ? addBreaks(items, total) : items;
   return { items: withB, used, breaks: withB.filter(i => i.type === 'break').reduce((a, i) => a + i.mins, 0), ready: cands.length };
 }
 function phaseItems(items, budgetMin) {
-  const P = phaseInfo(), day = Math.floor(Date.parse(today()) / 864e5), small = budgetMin < 90;
-  const put = it => { if (small) { const k = items.findLastIndex(i => i.type === 'study'); if (k >= 0) items.splice(k, 1); } items.push(it); };
+  const P = phaseInfo(), day = Math.floor(Date.parse(today()) / 864e5);
+  const put = it => items.push(it); // buildPlan shortens the new topics until everything fits
   const gsAll = () => MAINS_Q.map((q, i) => ({ q, i })).filter(x => /^mn-gs/.test(x.q.topic) && x.q.q && x.q.q.length < 600);
   const answerItem = why => { const done = new Set(IDX.topics.filter(t => t.startsWith('mn-') && st(t) !== 'todo')), gs = gsAll(), own = gs.filter(x => done.has(x.q.topic)), pool = own.length >= 10 ? own : gs;
     if (pool.length) { const x = pool[(day * 7919) % pool.length]; put({ type: 'write', href: '#/quiz/write/' + x.i, mins: 25, title: 'Write one Mains answer (timed)', why: why + ' Today: ' + x.q.q.slice(0, 90) + (x.q.q.length > 90 ? '…' : '') }); } };

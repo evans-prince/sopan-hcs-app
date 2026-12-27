@@ -6,6 +6,7 @@ import { hasDrill, modeOf, modeSwitch } from './drill.js';
 import { TOOLS } from '../data/tools.js';
 import { TIMELINES } from '../data/content.js';
 import { MATERIALS, NEEDS_MATERIAL, ytId } from '../data/materials.js';
+import { curTopic } from './curnews.js';
 import { HAR_SRC, HAR_NOTES } from '../data/harnotes.js';
 import { MAINS_SECTIONS, MAINS_Q, MAINS_SRC } from '../data/mains.js';
 import { webQuizFor, WEBQUIZ_NOTE } from '../data/webquiz.js';
@@ -280,7 +281,7 @@ function build(id) {
   const tryCard = mods.length ? h('section', { class: 'card' }, h('h2', {}, 'Try it'), mods.length > 1 ? h('div', { class: 'tabs wrap' }, mods.map((m, k) => h('button', { class: k === modI ? 'on' : '', onclick: e => { modI = k; e.currentTarget.parentElement.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === k)); drawTry(); } }, m.title))) : null, tryBox) : null;
   const drillCard = hasDrill(id) ? h('section', { class: 'card drill-card' }, h('div', { class: 'row between wrap' }, h('div', {}, h('h2', {}, 'Practice drill'), h('p', { class: 'small muted' }, modeOf(id) === 'practice' ? 'This topic is set to practice first: it opens straight into questions.' : 'Endless questions with a timer, hints and worked solutions.')),
       h('div', { class: 'row gap wrap' }, modeSwitch(id), h('a', { class: 'btn', href: '#/drill/' + id }, 'Start practice')))) : null;
-  return [head, ...(drillCard ? [drillCard] : []), ...nudges, h('div', { class: 'grid-topic' }, h('div', { class: 'stack' }, ...mainsCards.slice(0, 1), harCard, visualCard, ...(tryCard ? [tryCard] : []), ...mainsCards.slice(1), gemCard, notesCard, ...[exqCard(id)].filter(Boolean)), h('div', { class: 'stack' }, materialsCard, practice, sources, order))];
+  return [head, ...(drillCard ? [drillCard] : []), ...nudges, h('div', { class: 'grid-topic' }, h('div', { class: 'stack' }, ...mainsCards.slice(0, 1), ...(id.startsWith('cur-') ? [curTopic(id)] : []), harCard, visualCard, ...(tryCard ? [tryCard] : []), ...mainsCards.slice(1), gemCard, notesCard, ...(id.startsWith('cur-') ? [] : [curTopic(id)]).filter(Boolean), ...[exqCard(id)].filter(Boolean)), h('div', { class: 'stack' }, materialsCard, practice, sources, order))];
 }
 
 const chunk = (a, k) => { const n = Math.ceil(a.length / k), out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
