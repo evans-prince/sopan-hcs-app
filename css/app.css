@@ -493,3 +493,9 @@ a.ex-tile:hover { border-color: var(--blue); }
 .wiki { max-width: 860px; overflow-wrap: anywhere; line-height: calc(var(--lh) + .1); } .wiki img { max-width: 100%; height: auto; } .wiki figure { margin: 10px 0; } .wiki figcaption { font-size: calc(13px * var(--fs)); color: var(--mute); } .wiki details { border-top: 1px solid var(--line); } .wiki summary { cursor: pointer; font-weight: 700; font-size: calc(17px * var(--fs)); min-height: 48px; display: flex; align-items: center; } .wiki h3, .wiki h4 { margin: 14px 0 4px; }
 .wiki table { border-collapse: collapse; font-size: calc(13px * var(--fs)); } .wiki td, .wiki th { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; } .wiki .wiki-info { background: var(--soft); max-width: 420px; } .h-scroll:has(> .wiki-info) { float: right; margin: 0 0 12px 18px; max-width: 45%; } [data-dark] .wiki-math { filter: invert(1); } @media (max-width: 900px) { .h-scroll:has(> .wiki-info) { float: none; max-width: 100%; margin: 0 0 12px; } }
 .dict-hi { font-size: calc(22px * var(--fs)); font-weight: 600; }
+
+/* update 26: Prelims target */
+.target-pick { display: flex; flex-direction: column; gap: 10px; } .target-pick > [role=radiogroup] { display: flex; flex-direction: column; gap: 8px; }
+.target-opt { display: flex; flex-direction: row; gap: 12px; align-items: flex-start; padding: 12px 14px; min-height: 44px; border: 1px solid var(--line2); border-radius: 12px; cursor: pointer; }
+.target-opt:has(input:checked) { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); } .target-opt input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; } .target-opt > span { display: flex; flex-direction: column; gap: 2px; }
+.target-pick [hidden] { display: none; }

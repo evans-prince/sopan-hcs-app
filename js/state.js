@@ -13,7 +13,7 @@ function defaults() {
   return {
     v: 1,
     createdAt: Date.now(),
-    settings: { name: '', prelimsDate: '', dailyMinutes: 120, idleMin: 15, geminiKey: '', geminiModel: 'gemini-3.8-flash', aiKeys: [], modelChosen: false, knownAsked: false, ytKey: '', skipPreview: false, lastExport: null, geminiSendNotes: true, notify: false, focus: 'prelims', remindTime: '07:00' },
+    settings: { name: '', prelimsDate: '', dailyMinutes: 120, idleMin: 15, geminiKey: '', geminiModel: 'gemini-3.8-flash', aiKeys: [], modelChosen: false, knownAsked: false, ytKey: '', skipPreview: false, lastExport: null, geminiSendNotes: true, notify: false, focus: 'auto', target: null, remindTime: '07:00' },
     syllabusEdits: { titles: {}, prereq: {}, added: [] },
     status: {},
     time: {},
@@ -38,6 +38,8 @@ export async function load() {
   const st = S.data.settings;
   if (!Array.isArray(st.aiKeys)) st.aiKeys = [];
   if (st.geminiKey) { if (!st.aiKeys.some(k => k.key === st.geminiKey)) st.aiKeys.unshift({ id: uid(), label: 'My Gemini key', provider: 'gemini', model: st.geminiModel || 'gemini-3.8-flash', tier: 'free', key: st.geminiKey }); st.geminiKey = ''; }
+  // Update 26: "always Prelims" used to be the default, so the plan never moved on to Mains after the exam. Change it once; a later choice in Settings stays.
+  if (!st.focusFixed) { if (st.focus !== 'mains') st.focus = 'auto'; st.focusFixed = true; }
   rebuildIndex();
 }
 export function save(now = false) {
@@ -183,25 +185,42 @@ export function mainsTopicCount(id) {
 // Exam phase (update 18): set by the Prelims and Mains dates, unless fixed in Settings.
 // Before Prelims the plan weights GS Paper I and CSAT and adds daily MCQ practice; after Prelims it weights Mains
 // and adds a daily timed answer and a weekly essay.
+// The date the plan works towards: the announced date if there is one, else the user's own rough target (update 26).
+const examDate = () => S.data.settings.prelimsDate || S.data.settings.target?.date || '';
 export function phase() {
   const s = S.data.settings, t = today();
   if (s.focus === 'prelims' || s.focus === 'mains') return s.focus;
-  if (s.prelimsDate && s.prelimsDate >= t) return 'prelims';
-  if (s.prelimsDate && s.prelimsDate < t) return 'mains';
-  return 'prelims';
+  return s.prelimsDate && s.prelimsDate < t ? 'mains' : 'prelims'; // a rough target that has passed does not mean the exam was written
 }
+// How far away Prelims is decides the mix. w = weight of each paper, csat = drill every n days, answer = one Mains answer every Saturday, mock = full mock every Sunday.
+export const STAGES = {
+  base: { title: 'Building the base', w: { pre: 0.5, csat: 0.05, mains: 0.45 }, csat: 3, answer: true, text: 'Prelims and Mains topics together, a CSAT drill every third day and one Mains answer every Saturday.' },
+  build: { title: 'Covering the syllabus', w: { pre: 0.55, csat: 0.15, mains: 0.3 }, csat: 2, answer: true, text: 'Mostly Prelims topics with some Mains, a CSAT drill every other day and one Mains answer every Saturday.' },
+  practice: { title: 'Prelims practice', w: { pre: 0.65, csat: 0.2, mains: 0.15 }, csat: 1, mock: true, text: 'Prelims topics first, a CSAT drill every day and a full mock every Sunday.' },
+  final: { title: 'Prelims: final stretch', w: { pre: 0.75, csat: 0.2, mains: 0.05 }, csat: 1, text: 'Revision, a CSAT drill and a timed paper every day. Almost no new Mains topics.' },
+  plain: { title: 'Prelims mode', w: { pre: 0.6, csat: 0.2, mains: 0.2 }, csat: 1, text: 'GS Paper I and CSAT first, with a CSAT drill every day.' },
+};
 export function phaseInfo() {
-  const s = S.data.settings, t = today(), p = phase();
-  const dP = s.prelimsDate ? daysBetween(t, s.prelimsDate) : null, dM = s.mainsDate ? daysBetween(t, s.mainsDate) : null;
+  const s = S.data.settings, t = today(), p = phase(), auto = !['prelims', 'mains'].includes(s.focus), date = examDate();
+  const dP = date ? daysBetween(t, date) : null, dM = s.mainsDate ? daysBetween(t, s.mainsDate) : null;
+  const rough = !s.prelimsDate && !!s.target?.date, passed = rough && dP < 0;
   const final = p === 'prelims' ? dP != null && dP >= 0 && dP <= 60 : dM != null && dM >= 0 && dM <= 30;
-  return { phase: p, auto: !['prelims', 'mains'].includes(s.focus), dP, dM, final };
+  const stage = final && p === 'prelims' ? 'final' : !auto || p === 'mains' ? 'plain' : dP == null || passed ? (s.target ? 'base' : 'plain') : dP > 365 ? 'base' : dP > 180 ? 'build' : 'practice';
+  return { phase: p, auto, dP, dM, final, stage, rough, passed, chosen: !!(s.target || s.prelimsDate) };
 }
-// Paper focus: before Prelims, GS Paper I matters most; after it, Mains.
-const FOCUS = { prelims: { pre: 0.6, csat: 0.2, mains: 0.2 }, mains: { pre: 0.25, csat: 0.05, mains: 0.7 } };
+// How many new topics a week finish the syllabus 60 days before Prelims. short = even one reading of each topic (the app's topic times, with 40% of the day kept for revision) does not fit his daily time.
+export function paceInfo() {
+  const P = phaseInfo(); if (P.phase !== 'prelims' || P.dP == null || P.dP <= 60) return null;
+  const left = ids => ids.filter(t => !isDone(t)), days = P.dP - 60, room = days * S.data.settings.dailyMinutes * 0.6, mins = ids => ids.reduce((a, t) => a + Math.max(20, IDX.nodes[t].est - topicSeconds(t) / 60), 0);
+  const pre = left([...topicsUnder('pre'), ...topicsUnder('csat')]), all = [...pre, ...left(topicsUnder('mains'))], wk = ids => Math.ceil(ids.length / (days / 7));
+  return { days, pre: pre.length, all: all.length, wkPre: wk(pre), wkAll: wk(all), shortPre: mins(pre) > room, shortAll: mins(all) > room };
+}
+// Paper focus: before Prelims the stage decides; after it, Mains.
+const MAINS_W = { pre: 0.25, csat: 0.05, mains: 0.7 };
 export function topicWeight(id) {
   const sec = sectionOf(id), paper = paperOf(id);
   if (!sec || !paper) return 0;
-  const prior = FOCUS[phase()][paper.id] ?? 0.2;
+  const P = phaseInfo(), prior = (P.phase === 'mains' ? MAINS_W : STAGES[P.stage].w)[paper.id] ?? 0.2;
   if (paper.id === 'mains' && IDX.nodes[id].mains) { const tot = mainsQs('mains').length || 1; return prior * (mainsTopicCount(id) + 0.5) / (tot + 0.5 * topicsUnder('mains').length); }
   const tbl = weightTable(paper.id);
   if (!tbl.total) return prior / (topicsUnder(paper.id).length || 1);
@@ -301,15 +320,21 @@ export function buildPlan(budgetMin = S.data.settings.dailyMinutes) {
 function phaseItems(items, budgetMin) {
   const P = phaseInfo(), day = Math.floor(Date.parse(today()) / 864e5), small = budgetMin < 90;
   const put = it => { if (small) { const k = items.findLastIndex(i => i.type === 'study'); if (k >= 0) items.splice(k, 1); } items.push(it); };
+  const gsAll = () => MAINS_Q.map((q, i) => ({ q, i })).filter(x => /^mn-gs/.test(x.q.topic) && x.q.q && x.q.q.length < 600);
+  const answerItem = why => { const done = new Set(IDX.topics.filter(t => t.startsWith('mn-') && st(t) !== 'todo')), gs = gsAll(), own = gs.filter(x => done.has(x.q.topic)), pool = own.length >= 10 ? own : gs;
+    if (pool.length) { const x = pool[(day * 7919) % pool.length]; put({ type: 'write', href: '#/quiz/write/' + x.i, mins: 25, title: 'Write one Mains answer (timed)', why: why + ' Today: ' + x.q.q.slice(0, 90) + (x.q.q.length > 90 ? '…' : '') }); } };
   if (P.phase === 'prelims') {
+    const G = STAGES[P.stage], wd = new Date().getDay();
     const csat = ['csat-num', 'csat-log', 'csat-int', 'csat-di', 'csat-dec', 'csat-gma'].filter(t => IDX.nodes[t]);
-    if (csat.length) put({ type: 'practice', id: csat[day % csat.length], href: '#/drill/' + csat[day % csat.length], mins: P.final ? 30 : 20, title: 'CSAT drill: ' + IDX.nodes[csat[day % csat.length]].title, why: 'Prelims phase: a short daily drill keeps speed up for the CSAT paper, which you must pass.' });
+    if (csat.length && day % G.csat === 0) put({ type: 'practice', id: csat[Math.floor(day / G.csat) % csat.length], href: '#/drill/' + csat[Math.floor(day / G.csat) % csat.length], mins: P.final ? 30 : 20, title: 'CSAT drill: ' + IDX.nodes[csat[Math.floor(day / G.csat) % csat.length]].title, why: (G.csat === 1 ? 'A short daily drill' : G.csat === 2 ? 'A drill every other day' : 'A drill every third day') + ' keeps speed up for the CSAT paper, which you must pass.' });
     if (P.final) put({ type: 'practice', href: '#/quiz', mins: 45, title: 'Timed mock or past paper', why: `${P.dP} days to Prelims: one timed paper section a day from now on. Mistakes go to your notebook.` });
+    if (G.answer && wd === 6) answerItem('One answer a week now makes Mains easier later.');
+    if (G.mock && wd === 0) { // a full mock takes two hours, so new topics make room for it
+      items.push({ type: 'practice', href: '#/quiz/mock', mins: 120, title: 'Full mock test (2 hours)', why: 'Practice stage: one full paper every Sunday. Check the mistakes the same day.' });
+      while (items.reduce((a, i) => a + i.mins, 0) > budgetMin) { const k = items.findLastIndex(i => i.type === 'study'); if (k < 0) break; items.splice(k, 1); }
+    }
   } else {
-    const done = new Set(IDX.topics.filter(t => t.startsWith('mn-') && st(t) !== 'todo'));
-    const gs = MAINS_Q.map((q, i) => ({ q, i })).filter(x => /^mn-gs/.test(x.q.topic) && x.q.q && x.q.q.length < 600);
-    const pool = gs.filter(x => done.has(x.q.topic)).length >= 10 ? gs.filter(x => done.has(x.q.topic)) : gs;
-    if (pool.length) { const x = pool[(day * 7919) % pool.length]; put({ type: 'write', href: '#/quiz/write/' + x.i, mins: 25, title: 'Write one Mains answer (timed)', why: 'Mains phase: one past question a day, written against the clock. Today: ' + x.q.q.slice(0, 90) + (x.q.q.length > 90 ? '…' : '') }); }
+    answerItem('Mains phase: one past question a day, written against the clock.');
     if (new Date().getDay() === 0 || P.final) {
       const es = MAINS_Q.map((q, i) => ({ q, i })).filter(x => /^mn-(eng|hin)/.test(x.q.topic) && /essay/i.test((x.q.q || '') + (x.q.sub || '')));
       if (es.length) { const x = es[(day * 31) % es.length]; put({ type: 'write', href: '#/quiz/write/' + x.i, mins: 60, title: 'Essay practice', why: P.final ? `${P.dM} days to Mains: an essay every day now.` : 'Mains phase: one full essay every Sunday.' }); }

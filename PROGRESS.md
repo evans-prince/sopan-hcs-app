@@ -224,7 +224,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
   - CDS/NDA/CAPF: UPSC took down its older keys. Official key only for NDA (I) 2026; provisional CDS (II) 2026 key and a CDS (I) 2026 key as copies on Prepp (status to check). Older papers have no official key online, so they are not planned.
 - After the download: HSSC importer (take only GK, Haryana, science, reasoning questions; skip trade questions), Haryana notes, Mains questions, NDA/CDS, May 2023 paper, then batch AI explanations and monthly current affairs.
 
-## Update 25 (27 Dec 2026) - HSSC questions, Haryana notes, HCS May 2023 paper, HCS Mains GS (NOT committed yet)
+## Update 25 (27 Dec 2026) - HSSC questions, Haryana notes, HCS May 2023 paper, HCS Mains GS (pushed, 7ea4c0d)
 - tools/get_papers2.sh run by Prince: 88 files, papers-src/ is 750 MB, git-ignored.
 - HSSC: js/data/hssc.js, 619 questions from 39 papers (2017 to 2020), read by code from the PDF text; the answer is the option HSSC highlighted in yellow. English and Hindi copies compared: 610 same, 0 different, 9 with no Hindi copy. Left out by hand: trade questions, wrong keys, expired "who is the current..." facts, repeats. They feed topic quizzes only, not mocks or weightage. Haryana topics went from 27 to about 340 questions.
 - Not used yet: about 20 more HSSC files in another layout (JE civil, tehsil welfare, sanitary inspector, field inspector, staff nurse, MPHW, shift attendant, art and craft), a scanned Sub Inspector 2021 paper; the two Dec 2021 files are answer letters only.
@@ -233,6 +233,15 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - HCS Mains GS 2017, 2021, 2023: 49 questions typed from HPSC's PDFs (js/data/hcsmains.js, added at the end of MAINS_Q so old numbers stay the same). Left out: 3 chart or table sums and the 2017 short notes.
 - sw.js -> sopan-v32. Tests: tools/h25.mjs, all others pass.
 - LEFT from items 1 to 7: NDA (I) 2026 and CDS 2026 (scans, need OCR; CDS (I) key status to check); monthly current affairs from PIB and Haryana releases; more Haryana facts from the Statistical Abstract, Gazetteer Vol. I ch. V (places) and Rohtak Gazetteer 2025; CSAT 2026 paper with key (has a text layer).
+
+## Update 26 (27 Dec 2026) - Choose when you will write Prelims (NOT committed yet)
+- Prince's request: users aim at different years, so ask and plan for it. js/target.js: within 6 months, about 1 year, about 2 years, 3 years or more, exact date, not decided. Asked in the first-launch window ("Set up your plan"), and changeable on Today and in Settings.
+- settings.target = {key, date, set} is the user's own rough target; settings.prelimsDate stays for a real, announced date and wins over it.
+- STAGES in state.js: base (over 365 days), build (181 to 365), practice (61 to 180), final (60 or fewer). They set the paper weights, how often CSAT comes, one Mains answer on Saturdays (base, build) and a full mock on Sundays (practice). The dependency order is unchanged.
+- Today shows new topics a week needed to finish 60 days before the exam, and warns when the daily time is too short. No hour totals, because the app's topic times (about 2 hours each) are only a first reading.
+- A rough target that has passed asks for a new one; only an exact date moves the plan to Mains.
+- Fixed: "always Prelims" was the default, so the plan never moved to Mains after the exam. Everyone on it is moved to "follow my target" once.
+- sw.js -> sopan-v33. Test: tools/t26.mjs; all others pass. Seen in Chromium at iPad and phone size.
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).

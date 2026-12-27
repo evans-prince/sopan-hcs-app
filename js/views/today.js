@@ -1,4 +1,5 @@
-import { phaseInfo } from '../state.js';
+import { phaseInfo, paceInfo, STAGES } from '../state.js';
+import { targetPicker, targetLabel } from '../target.js';
 import { S, buildPlan, change, today, timeDay, fmt, coverage, IDX, topicsUnder, papers, cardsDue, daysBetween, weightTable, st, prompts, sectionOf, secondsFor } from '../state.js';
 import { h, icon, chip, ring, bars, pc } from '../ui.js';
 import { attendanceCard } from './attendance.js';
@@ -6,7 +7,7 @@ import { attendanceCard } from './attendance.js';
 export function render() {
   const s = S.data.settings;
   const plan = buildPlan();
-  const dd = s.prelimsDate ? daysBetween(today(), s.prelimsDate) : null;
+  const P = phaseInfo(), dd = P.rough || P.dP < 0 ? null : P.dP;
   const dateStr = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const td = timeDay();
   const studying = Object.entries(td.ctx).reduce((a, [, v]) => a + v, 0);
@@ -16,13 +17,16 @@ export function render() {
   const icons = { study: 'book', revise: 'repeat', review: 'repeat', quiz: 'quiz', practice: 'quiz', write: 'note' };
   const hrefs = it => it.href || (it.type === 'revise' ? '#/revision' : it.type === 'quiz' ? '#/quiz/' + it.id : '#/topic/' + it.id);
   const cta = { study: 'Start', revise: 'Revise now', review: 'Review now', quiz: 'Take quiz', practice: 'Start', write: 'Start writing' };
-  const P = phaseInfo();
   const cd = (label, d) => h('div', { class: 'cd' }, h('b', {}, d == null ? '–' : d < 0 ? 'Done' : d), h('small', {}, d == null ? label + ': set the date' : d < 0 ? label : (d === 1 ? 'day' : 'days') + ' to ' + label));
+  const pace = P.auto && P.chosen ? paceInfo() : null, G = STAGES[P.stage], target = P.rough || s.target?.key === 'open' ? targetLabel(s.target.key) : '';
+  const months = P.rough && P.dP > 60 ? h('div', { class: 'cd' }, h('b', {}, '~' + Math.round(P.dP / 30.4)), h('small', {}, 'months to Prelims (your target)')) : P.passed ? null : cd('Prelims', P.dP);
   const phaseCard = h('section', { class: 'card phase-card' },
-    h('div', { class: 'row between wrap gap' }, h('div', {}, h('div', { class: 'k' }, (P.auto ? 'Mode from your dates' : 'Mode fixed in Settings')), h('h2', {}, P.phase === 'prelims' ? (P.final ? 'Prelims: final stretch' : 'Prelims mode') : (P.final ? 'Mains: final stretch' : 'Mains mode'))),
-      h('div', { class: 'row gap' }, cd('Prelims', P.dP), cd('Mains', P.dM))),
-    h('p', { class: 'small muted' }, P.phase === 'prelims' ? 'The plan weights GS Paper I and CSAT, and adds a daily CSAT drill' + (P.final ? ' and a timed mock or past paper every day.' : '. In the last 60 days it adds a timed paper every day.') : 'The plan weights the Mains papers, and adds one timed answer a day and an essay every Sunday' + (P.final ? ', and an essay every day in the last 30 days.' : '.')),
-    (!s.prelimsDate || !s.mainsDate) ? h('a', { class: 'small', href: '#/settings' }, 'Set your exam dates in Settings') : null);
+    h('div', { class: 'row between wrap gap' }, h('div', {}, h('div', { class: 'k' }, !P.auto ? 'Mode fixed in Settings' : P.passed ? 'Target: ' + target : target ? 'Target: ' + target : P.chosen ? 'Mode from your dates' : 'No target chosen yet'), h('h2', {}, P.phase === 'mains' ? (P.final ? 'Mains: final stretch' : 'Mains mode') : G.title)),
+      P.chosen || P.dM != null ? h('div', { class: 'row gap' }, P.dP != null ? months : null, s.mainsDate ? cd('Mains', P.dM) : null) : null),
+    P.passed ? h('p', { class: 'warn-text' }, 'Your target date has passed. Choose a new one so the plan can adjust.') : null,
+    h('p', { class: 'small muted' }, P.phase === 'prelims' ? G.text : 'The plan weights the Mains papers, and adds one timed answer a day and an essay every Sunday' + (P.final ? ', and an essay every day in the last 30 days.' : '.')),
+    pace ? h('p', { class: 'small' }, pace.pre ? ['New topics a week to finish 60 days before the exam: about ', h('b', {}, pace.wkPre), ` for Prelims (${pace.pre} left), or `, h('b', {}, pace.wkAll), ` with Mains (${pace.all} left). `, pace.shortPre ? h('span', { class: 'warn-text' }, 'Your daily time is too short for this. Add time or choose a later target.') : pace.shortAll ? h('span', { class: 'warn-text' }, 'Your daily time covers Prelims only. Mains topics will continue after the exam.') : null] : 'All Prelims topics are done. Keep revising and take mocks.') : null,
+    h('button', { class: P.chosen && !P.passed ? 'btn2 sm' : 'btn', onclick: () => targetPicker() }, P.chosen ? 'Change target' : 'Choose when you will write Prelims'));
   const skip = id => change(d => { d.plan = d.plan?.day === today() ? d.plan : { day: today(), skipped: [] }; d.plan.skipped.push(id); });
 
   const allTopics = papers().flatMap(p => topicsUnder(p.id));
@@ -36,7 +40,7 @@ export function render() {
         h('h1', {}, s.name ? `Good to see you, ${s.name}` : "Today's plan"),
         h('p', { class: 'muted' }, 'Picked from the dependency map: only topics whose prerequisites are done, ranked by exam weight and what each unlocks, plus revision and quizzes that are due.'))),
     phaseCard,
-    noProgress ? h('div', { class: 'card hint' }, h('b', {}, 'Getting started'), h('p', {}, 'Mark the topics you have already finished in the Syllabus tracker. The plan then picks up from where you are. Set your Prelims date and daily time in Settings.'),
+    noProgress ? h('div', { class: 'card hint' }, h('b', {}, 'Getting started'), h('p', {}, 'Mark the topics you have already finished in the Syllabus tracker. The plan then picks up from where you are. Set your daily time below or in Settings.'),
       h('div', { class: 'row gap' }, h('a', { class: 'btn', href: '#/syllabus' }, 'Open the syllabus'), h('a', { class: 'btn2', href: '#/settings' }, 'Settings'))) : null,
     h('div', { class: 'grid-today' },
       h('section', { class: 'card' },
