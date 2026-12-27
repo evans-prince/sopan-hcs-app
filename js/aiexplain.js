@@ -13,6 +13,7 @@ export function explainPrompt(q, given, how = 'plain') {
   return `Exam practice question:\n${q.passage ? q.passage.slice(0, 3000) + '\n\n' : ''}${q.q}\n${opts}\n\n${ans}${Number.isInteger(given) && given !== q.answer && q.options?.[given] ? ` The student chose ${L[given]}) ${q.options[given]}.` : ''}${q.explain ? `\nShort note already shown: ${q.explain}` : ''}${q.facts ? `\nFacts from the app's own card: ${q.facts}` : ''}\n\nExplain in under 130 words: why the marked answer is right, why each other option or statement is wrong${Number.isInteger(given) && given !== q.answer ? ', and the likely mix-up behind the student\'s choice' : ''}. Add one line to remember it by. If you think the marked answer is wrong, say so clearly and why. End with one place to check it (NCERT book and chapter, Article or official site).${STYLE[how]}`;
 }
 export function aiExplain(q, given) {
+  if (q.fig || q.pass) return h('p', { class: 'small muted' }, `No AI help here: the AI cannot see the ${q.fig ? 'figure' : 'passage'}.`);
   const out = h('div', { class: 'gem-out' }); let busy = false;
   const all = () => S.data.aiExplain ||= {};
   const show = (r, how) => out.replaceChildren(h('div', { class: 'ai-label' }, r.by + ' · ' + r.day + ' · unchecked'), r.doubt ? h('p', { class: 'small warn-text' }, 'The AI doubts the marked answer. The official key still counts; check the book it names.') : null, h('div', { class: 'md small', html: md(r.a) }),
@@ -43,7 +44,7 @@ function keep(k, r) {
 // ---------- Many at once (update 24): his wrong answers first, then a subject he picks ----------
 const EACH = 5; // questions per request
 const SCHEMA = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { n: { type: 'INTEGER' }, explanation: { type: 'STRING' }, key_doubtful: { type: 'BOOLEAN' } }, required: ['n', 'explanation', 'key_doubtful'] } } }, required: ['items'] };
-const need = q => q.answer != null && q.options?.length && !q.explain && !(S.data.aiExplain || {})[keyOf(q, 'plain')];
+const need = q => !q.fig && !q.pass && q.answer != null && q.options?.length && !q.explain && !(S.data.aiExplain || {})[keyOf(q, 'plain')];
 export function waiting(sec) { // questions without an explanation yet, wrong answers first
   if (!sec) { const seen = new Set(); return (S.data.mistakes || []).filter(m => !m.fixed && need(m)).filter(m => { const k = keyOf(m, 'plain'); return !seen.has(k) && seen.add(k); }).map(m => ({ q: m, given: m.given })); }
   return IDX.topics.filter(t => sectionOf(t)?.id === sec).flatMap(quizPool).filter(need).map(q => ({ q }));

@@ -7,6 +7,7 @@ import { PAPERS, KEYS, KEYINFO } from './data/papers.js';
 import { UPSC } from './data/upsc.js';
 import { PRE26, ENV } from './data/pretopic.js';
 import { HSSC_P, HSSC_Q } from './data/hssc.js';
+import { CSAT24, CSAT24_URL } from './data/csat24.js';
 import * as G from './gemini.js';
 
 // UPSC 2016 to 2025 (update 23): booklets from upsc.gov.in, all Series A, matched to the Series A page of UPSC's answer key.
@@ -90,9 +91,16 @@ export function hsscQs() {
       key: { label: 'the option HSSC highlighted in the same file', url, check: `Facts are as of ${date}; some may have changed.` }, src: { label: `HSSC ${post}, ${date}, Q${n}, PDF page ${pg}`, url } };
   });
 }
+// Real CSAT questions (update 30): HCS, 11 Feb 2024. They feed the CSAT topic quizzes and one CSAT mock, never the GS mocks.
+let csat;
+export const CSAT_KEY = { label: 'HPSC final answer key, 27 Feb 2024 (Paper 2, set 0)', url: 'https://hpsc.gov.in/Portals/0/Final_Answer_Key_GS_CSAT_HCS_2023_27_02_2024.pdf', neg: 0.25, mark: 1, pass: 33 };
+export function csatQs() {
+  return csat ||= CSAT24.map(q => ({ id: 'cs24-' + q.n, exam: 'HCS CSAT 2024', topicId: q.topic, pre: q.topic, q: q.q, options: q.o, answer: q.a, no: q.n, note: q.note, fig: q.fig ? `img/csat24/q${q.fig}.png` : null, pass: q.pass ? CSAT24_URL + '#page=' + q.page : null,
+    level: 'exam', origin: 'pyq-file', key: CSAT_KEY, src: { label: `HCS CSAT (Paper II), 11 Feb 2024, Q${q.n}, booklet page ${q.page}`, url: CSAT24_URL + '#page=' + q.page } }));
+}
 let byTopic; // Prelims topic -> its past questions that have an answer
 export function pastFor(id) {
-  if (!byTopic) { byTopic = {}; for (const q of pastPrelims()) if (!q.drop && q.answer != null) (byTopic[q.pre] ||= []).push({ ...q, topicId: q.pre }); for (const q of hsscQs()) (byTopic[q.topicId] ||= []).push(q); }
+  if (!byTopic) { byTopic = {}; for (const q of pastPrelims()) if (!q.drop && q.answer != null) (byTopic[q.pre] ||= []).push({ ...q, topicId: q.pre }); for (const q of [...csatQs(), ...hsscQs()]) (byTopic[q.topicId] ||= []).push(q); }
   return byTopic[id] || [];
 }
 // One record per real paper: how many questions each subject and topic had. Dropped questions count too, since they were asked.
@@ -105,9 +113,10 @@ export function autoPapers() {
     return { id: 'auto:' + exam, auto: true, stage: 'pre', exam: exam.slice(0, 4).trim(), year: exam.slice(-4), label: exam, url: k?.paper || k?.url || '', counts, topics, mark: k?.mark || 1 };
   });
 }
-// CSAT papers, counts only (update 27). Every question of the English version was read and sorted by Claude; the questions themselves are not in the app.
+// CSAT papers for the weightage. 2026 is counts only (update 27): each question was read and sorted by Claude, but the questions are not in the app.
 const CSAT_T = { n: 'csat-num', g: 'csat-gma', c: 'csat-comp', l: 'csat-log', d: 'csat-di' };
 const CSAT_PAPERS = [['HCS', '2026', 'HCS CSAT 2026 (Paper II), HPSC master set', 'https://hpsc.gov.in/Portals/0/Master_QP_AnsKey_HCS_CSAT_Paper2_02_05_2026.pdf',
   'ngngnggnggnnngnngnngnndnnnngngnnnnnngggnngnglgglglnnglgnngnnnnnnnnnlnnndddccccccccccccgggggggllllggl']];
-export const csatPapers = () => CSAT_PAPERS.map(([exam, year, label, url, s]) => { const topics = {}; for (const c of s) topics[CSAT_T[c]] = (topics[CSAT_T[c]] || 0) + 1; return { id: 'auto:csat' + exam + year, auto: true, stage: 'csat', exam, year, label, url, counts: { 'csat-s': s.length }, topics, mark: 1 }; });
+const LETTER = Object.fromEntries(Object.entries(CSAT_T).map(([k, v]) => [v, k]));
+export const csatPapers = () => [...CSAT_PAPERS, ['HCS', '2024', 'HCS CSAT, 11 Feb 2024 (Paper II)', CSAT24_URL, CSAT24.map(q => LETTER[q.topic]).join('')]].map(([exam, year, label, url, s]) => { const topics = {}; for (const c of s) topics[CSAT_T[c]] = (topics[CSAT_T[c]] || 0) + 1; return { id: 'auto:csat' + exam + year, auto: true, stage: 'csat', exam, year, label, url, counts: { 'csat-s': s.length }, topics, mark: 1 }; });
 setPast({ papers: () => [...autoPapers(), ...csatPapers()], pool: pastFor });

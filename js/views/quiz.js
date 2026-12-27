@@ -1,7 +1,7 @@
 import { S, IDX, change, accuracy, quizPool, sectionOf, st, uid, papers, topicsUnder, today, setStatus } from '../state.js';
 import { addMistake } from '../mistakes.js';
 import { levelOf, levelChip, recordLevel } from '../levels.js';
-import { h, icon, chip, srcLink, toast, bars, pc } from '../ui.js';
+import { h, icon, chip, srcLink, toast, bars, pc, qExtra } from '../ui.js';
 import { questionForm, addNote } from './topic.js';
 import { aiExplain, noWhy, batchCard } from '../aiexplain.js';
 
@@ -106,10 +106,10 @@ function run(mode) {
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, title + ` · question ${i + 1} of ${qs.length}`), h('div', { class: 'progress' }, h('i', { style: { width: (100 * i / qs.length) + '%' } })))),
       h('section', { class: 'card quiz-card' },
         h('div', { class: 'row gap wrap small' }, chip(olabel, /^(pyq|hssc)/.test(q.origin) ? 'ok' : q.origin === 'gemini' ? 'warn' : ''), levelChip(levelOf(q)), h('a', { href: '#/topic/' + q.topicId }, IDX.nodes[q.topicId]?.title || ''), onote ? h('span', { class: 'muted' }, onote) : null),
-        h('h2', { class: 'q' }, q.q),
+        h('h2', { class: 'q' + (q.q.length > 500 ? ' long' : '') }, q.q), qExtra(q),
         h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (chosen != null ? (k === q.answer ? ' right' : k === chosen ? ' wrong' : '') : ''), disabled: chosen != null, onclick: () => {
           chosen = k; const ok = k === q.answer; if (ok) score++;
-          change(d => d.attempts.push({ qid: q.id, topicId: q.topicId, correct: ok, at: Date.now(), ms: Date.now() - t0, level: levelOf(q) })); if (q.origin === 'gemini' || q.level) recordLevel(q.topicId, ok); if (!ok) addMistake({ source: q.origin === 'gemini' ? 'ai' : /^(pyq|hssc)/.test(q.origin) ? 'pyq' : 'quiz', topicId: q.topicId, q: q.q, options: q.options, answer: q.answer, given: k, explain: q.explain, level: levelOf(q), src: q.src });
+          change(d => d.attempts.push({ qid: q.id, topicId: q.topicId, correct: ok, at: Date.now(), ms: Date.now() - t0, level: levelOf(q) })); if (q.origin === 'gemini' || q.level) recordLevel(q.topicId, ok); if (!ok) addMistake({ source: q.origin === 'gemini' ? 'ai' : /^(pyq|hssc)/.test(q.origin) ? 'pyq' : 'quiz', topicId: q.topicId, q: q.q, options: q.options, answer: q.answer, given: k, explain: q.explain, level: levelOf(q), src: q.src, fig: q.fig, pass: q.pass });
           draw();
         } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
         chosen != null ? h('div', { class: 'explain' }, h('b', {}, chosen === q.answer ? 'Correct. ' : `Not quite. The answer is ${'ABCD'[q.answer]}) ${q.options[q.answer]}. `), q.explain || h('span', { class: 'small muted' }, noWhy), h('div', { class: 'small' }, 'Source: ', srcLink(q.src || { label: 'not given' })), q.key ? h('div', { class: 'small muted' }, 'Answer from: ', srcLink(q.key), q.key.check ? ' ' + q.key.check : '', q.note ? h('div', { class: 'warn-text' }, q.note) : null) : null, aiExplain(q, chosen),

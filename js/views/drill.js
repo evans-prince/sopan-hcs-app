@@ -2,6 +2,7 @@ import { S, IDX, change } from '../state.js';
 import { addMistake } from '../mistakes.js';
 import { h, icon, chip, toast } from '../ui.js';
 import * as C from '../csatgen.js';
+import { pastFor } from '../pastpapers.js';
 import * as G from '../gemini.js';
 import { aiExplain } from '../aiexplain.js';
 import { levelFor, levelChip, levelPicker, recordLevel, LABEL } from '../levels.js';
@@ -117,7 +118,7 @@ export function render([id, type]) {
   }
 
   el.append(
-    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Practice first'), h('h1', {}, n.title),
+    h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Practice first'), h('h1', {}, n.title), pastFor(id).length ? h('p', {}, h('a', { class: 'btn2 sm', href: '#/quiz/' + id }, `Real CSAT questions (${pastFor(id).length})`)) : null,
       h('p', { class: 'muted' }, 'Solve first. Use a hint or the method only if you need it, and read the worked solution after each answer.')),
       h('div', { class: 'row gap wrap' }, modeSwitch(id, m => { if (m === 'learn') location.hash = '#/topic/' + id; }), h('a', { class: 'btn2 sm', href: '#/topic/' + id }, 'Topic page'))),
     h('div', { class: 'grid-topic' }, stage, side));

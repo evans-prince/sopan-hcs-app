@@ -84,7 +84,7 @@ function weightCard(stage) {
     return [
       h('p', { class: 'small muted' }, `Counted for you from ${nP} real paper${nP === 1 ? '' : 's'}: you do not need to add or sort anything. Tap a subject to see its topics. ${which === 'HCS' ? 'Your study plan uses this HCS table.' : 'For comparison only: your study plan uses the HCS table.'}`),
       which === 'HCS' && nP < 6 ? h('p', { class: 'small warn-text' }, `Only ${nP} HCS paper${nP === 1 ? '' : 's'} so far, so treat a difference of 1 or 2 questions as chance.`) : null,
-      sel === 'csat' ? h('p', { class: 'small muted' }, 'CSAT only has to be passed; its marks do not count for the Prelims rank. A 0 means that topic was not asked in this paper, not that it cannot come.') : null,
+      sel === 'csat' ? h('p', { class: 'small muted' }, 'CSAT only has to be passed; its marks do not count for the Prelims rank. A 0 means that topic was not asked in these papers, not that it cannot come.') : null,
       table([tbl.papers.map(p => { const l = (which === 'all' && p.exam ? p.exam + ' ' : '') + String(p.year); return h('th', {}, p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener', title: p.label }, l) : l); }), ['Total', 'Avg questions', 'Avg marks', 'Share'].map(t => h('th', {}, t))], tbl.rows,
         [tbl.papers.map(p => h('td', {}, Object.values(p.counts).reduce((a, b) => a + (+b || 0), 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, ''), h('td', {}, '100%')],
         r => [h('td', {}, h('b', {}, r.agg)), h('td', {}, (r.agg / nP).toFixed(1)), h('td', {}, marks(r).toFixed(1)), share(r.agg, tbl.total)]),

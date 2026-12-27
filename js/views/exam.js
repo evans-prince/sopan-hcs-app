@@ -6,10 +6,10 @@
 import { S, IDX, change, save, uid, today, st, questionsFor, quizPool, sectionOf, papers, topicsUnder, fmt, fmtClock } from '../state.js';
 import { addMistake } from '../mistakes.js';
 import { MAINS_Q, MAINS_SECTIONS } from '../data/mains.js';
-import { h, icon, chip, toast, md, bars, srcLink, confirmBox, pc } from '../ui.js';
+import { h, icon, chip, toast, md, bars, srcLink, confirmBox, pc, qExtra } from '../ui.js';
 import { setContext } from '../timer.js';
 import * as G from '../gemini.js';
-import { pastPrelims, paperQs, PAPER_LIST, pastFor, mixedMock, mixUsed, aiAnswer, markAnswer, askAI } from '../pastpapers.js';
+import { csatQs, CSAT_KEY, pastPrelims, paperQs, PAPER_LIST, pastFor, mixedMock, mixUsed, aiAnswer, markAnswer, askAI } from '../pastpapers.js';
 import { aiExplain, noWhy } from '../aiexplain.js';
 import { modelBox } from '../mainsai.js';
 import { insertPicker } from './examples.js';
@@ -95,7 +95,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) 
         h('section', { class: 'card quiz-card' },
           h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topicId, target: '_blank' }, IDX.nodes[q.topicId]?.title || ''), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null),
           levelOf(q) ? h('div', { class: 'small' }, levelChip(levelOf(q))) : null,
-          h('h2', { class: 'q' }, q.q),
+          h('h2', { class: 'q' + (q.q.length > 500 ? ' long' : '') }, q.q), qExtra(q),
           h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (ans[i] === k ? ' picked' : '') + (feedback === 'instant' && ans[i] != null && key(q) != null ? (k === key(q) ? ' right' : k === ans[i] ? ' wrong' : '') : ''), disabled: feedback === 'instant' && ans[i] != null, onclick: () => { ans[i] = ans[i] === k && feedback !== 'instant' ? null : k; draw(); } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
           feedback === 'instant' && ans[i] != null ? h('div', { class: 'explain' }, h('b', {}, q.drop ? 'This question was dropped by the commission, so it is not marked.' : key(q) == null ? 'No answer key for this one.' : ans[i] === key(q) ? 'Correct. ' : `Not quite. The answer is ${'ABCD'[key(q)]}) ${q.options[key(q)]}. `), q.explain || h('span', { class: 'small muted' }, noWhy), keyLine(q), h('div', { class: 'small' }, 'Source: ', srcLink(q.src || {})), q.origin === 'pyq-file' && key(q) == null && !q.drop ? aiBtn([q], draw) : null, explainBtn(q, ans[i])) : null,
           h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2', disabled: i === 0, onclick: () => go(i - 1) }, 'Previous'), h('button', { class: 'btn2', onclick: () => { marked.has(i) ? marked.delete(i) : marked.add(i); draw(); } }, marked.has(i) ? 'Unmark review' : 'Mark for review'),
@@ -122,10 +122,10 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) 
       el.replaceChildren(
         h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, title + ' · result'), h('h1', {}, nKnown ? `${nRight} / ${nKnown} correct` : 'Answers recorded'),
           h('p', { class: 'muted' }, `Time taken ${fmt(timeSpent.reduce((a, b) => a + b, 0) / 1000)} · average ${Math.round(timeSpent.reduce((a, b) => a + b, 0) / 1000 / qs.length)} s per question` + (blank.some(Boolean) ? ` · ${blank.filter(Boolean).length} left blank` : '') + (noKey.length ? ` · ${noKey.length} without an answer key: use your AI or mark them yourself below.` : '')),
-          marks ? (() => { const w = qs.filter((q, k) => known[k] && ans[k] != null && !right[k]).length, out = marks.mark * qs.filter(q => !q.drop).length; return h('p', {}, h('b', {}, `Marks: ${(marks.mark * nRight - marks.neg * w).toFixed(2)} of ${out}`), h('span', { class: 'small muted' }, ` · ${nRight} right, ${w} wrong at -${marks.neg.toFixed(2)} each; blanks count 0 (in the HCS paper, that means you marked option E)`)); })() : null, noKey.length ? aiBtn(noKey, drawResult) : null)),
+          marks ? (() => { const w = qs.filter((q, k) => known[k] && ans[k] != null && !right[k]).length, out = marks.mark * qs.filter(q => !q.drop).length; return h('p', {}, h('b', {}, `Marks: ${(marks.mark * nRight - marks.neg * w).toFixed(2)} of ${out}`), h('span', { class: 'small muted' }, ` · ${nRight} right, ${w} wrong at -${marks.neg.toFixed(2)} each; blanks count 0 (in the HCS paper, that means you marked option E)`), marks.pass ? h('div', { class: marks.mark * nRight - marks.neg * w >= marks.pass / 100 * out ? 'good-text' : 'warn-text' }, `CSAT pass mark is ${marks.pass}%: ` + (marks.mark * nRight - marks.neg * w >= marks.pass / 100 * out ? 'you would pass.' : 'you would not pass, so your GS paper would not count.')) : null); })() : null, noKey.length ? aiBtn(noKey, drawResult) : null)),
         Object.keys(bySub).length ? h('section', { class: 'card' }, h('h2', {}, 'Accuracy by subject'), bars(Object.entries(bySub).map(([s, [r, n]]) => ({ label: s + ` (${n})`, value: r / n, display: pc(r / n), color: r / n < 0.6 ? '#C23B5A' : r / n < 0.8 ? '#B5651D' : '#0F8A6A' })), { max: 1 })) : null,
         h('section', { class: 'card' }, h('h2', {}, 'Every question'), h('div', { class: 'list' }, qs.map((q, k) => h('div', { class: 'list-row col' },
-          h('div', { class: 'row gap wrap' }, h('b', {}, (k + 1) + '.'), q.q.length > 220 ? h('details', { class: 'small' }, h('summary', {}, q.q.slice(0, 160) + '…'), h('div', { class: 'pre' }, q.q)) : h('span', { class: 'small pre' }, q.q)),
+          h('div', { class: 'row gap wrap' }, h('b', {}, (k + 1) + '.'), q.q.length > 220 ? h('details', { class: 'small' }, h('summary', {}, q.q.slice(0, 160) + '…'), h('div', { class: 'pre' }, q.q)) : h('span', { class: 'small pre' }, q.q), qExtra(q)),
           h('div', { class: 'row gap wrap small' }, h('span', {}, 'Your answer: ' + (ans[k] != null ? 'ABCD'[ans[k]] + ') ' + q.options[ans[k]].slice(0, 60) : 'none')),
             q.drop ? chip('Dropped, not marked', 'mute') : key(q) != null ? [chip(right[k] ? 'Correct' : ans[k] == null ? 'Blank' : 'Wrong', right[k] ? 'ok' : 'warn'), right[k] ? null : h('b', {}, `Answer: ${'ABCD'[key(q)]}) ${q.options[key(q)]}`)] :
               [h('span', { class: 'muted' }, 'No answer key:'), h('button', { class: 'btn2 sm' + (self[k] === true ? ' on' : ''), onclick: () => { self[k] = true; right[k] = true; drawResult(); } }, 'I got it right'), h('button', { class: 'btn2 sm' + (self[k] === false ? ' on' : ''), onclick: () => { self[k] = false; right[k] = false; drawResult(); } }, 'I got it wrong')],
@@ -143,7 +143,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) 
         if (kind === 'subject') d.subjectRuns = [...(d.subjectRuns || []), run]; else d.mocks = [...(d.mocks || []), run];
         if (addCards) qs.forEach((q, k) => { if (known[k] && !right[k]) d.cards.push({ id: uid(), topicId: q.topicId, front: q.q.slice(0, 700), back: key(q) != null ? 'ABCD'[key(q)] + ') ' + q.options[key(q)] + (q.explain ? '. ' + q.explain : '') : 'Check the answer in your source: ' + (q.src?.label || ''), src: q.src, due: today() }); });
       });
-      qs.forEach((q, k) => { if (known[k] && !right[k]) addMistake({ source: q.origin === 'gemini' || q.ai ? 'ai' : kind === 'subject' ? 'subject' : kind === 'pyq' ? 'pyq' : 'mock', topicId: q.topicId, q: q.q, options: q.options, answer: key(q), answerText: key(q) != null ? q.options[key(q)] : '', given: ans[k], explain: q.explain, level: levelOf(q), src: q.src }); });
+      qs.forEach((q, k) => { if (known[k] && !right[k]) addMistake({ source: q.origin === 'gemini' || q.ai ? 'ai' : kind === 'subject' ? 'subject' : kind === 'pyq' ? 'pyq' : 'mock', topicId: q.topicId, q: q.q, options: q.options, answer: key(q), answerText: key(q) != null ? q.options[key(q)] : '', given: ans[k], explain: q.explain, level: levelOf(q), src: q.src, fig: q.fig, pass: q.pass }); });
       toast((addCards ? 'Saved. Mistakes are now flashcards due today' : 'Result saved') + ' and in your mistake notebook.');
     };
     drawResult();
@@ -216,6 +216,7 @@ function mockSetup() {
       h('div', { class: 'row gap wrap' }, [['Prepp: HCS mock tests (some free)', 'https://prepp.in/hpsc-exam/mock-test'], ['ToppersExam: HCS free tests', 'https://toppersexam.com/UPSC-EXAMS/HPSC-HCS-ALLIED-SERVICE/free-test_1578.html'], ['TestMocks: HPSC GS and CSAT', 'https://testmocks.com/exams/hpsc-haryana-psc']].map(([t, u]) => h('a', { class: 'btn2 sm', href: u, target: '_blank', rel: 'noopener' }, t)))),
     h('h2', {}, 'Real papers'),
     h('div', { class: 'grid-2' },
+      opt('csat24', 'HCS CSAT 2024 (Paper II)', 'The real CSAT paper of 11 February 2024, with HPSC’s final key. You need 33% to pass; the result tells you. The reading passage (5 questions) opens on HPSC’s site.', 100, 120, chip('real paper', 'ok')),
       ...PAPER_LIST.map(x => { const qs = paperQs(x), k = qs.find(q => q.key)?.key; return opt('p:' + x, x + ' GS paper', `The real paper, marked automatically with negative marking. Answers: ${k.label}.${k.check ? ' ' + k.check : ''}`, qs.length, Math.round(qs.length * 1.2), chip('real paper', 'ok')); }),
       opt('bank', 'Mock from your question bank', `Questions with a known answer from topics you have studied: ${studiedGraded.length} available (of ${graded.length} in the bank). Marked automatically.`, Math.min(50, studiedGraded.length), Math.round(Math.min(50, studiedGraded.length) * 1.2), null),
       opt('gemini', 'AI mock (made now)', 'The AI writes a 25-question mock across the topics you have studied, weighted towards the bigger subjects. Marked automatically, but the questions are unchecked.', G.hasKey() ? 25 : 0, 30, G.hasKey() ? chip('AI-made', 'warn') : chip('needs an AI key', 'mute'))),
@@ -229,7 +230,8 @@ function runMockFromSetup(id) {
   let cleanup = null;
   const go = (title, qs, mins, marks) => { cleanup = runner(el, { title, qs, seconds: Math.max(60, Math.round(mins * 60)), feedback: 'end', kind: 'mock', marks }); };
   id = decodeURIComponent(id);
-  if (id.startsWith('p:')) { const x = id.slice(2), qs = paperQs(x); go(x + ' GS (mock)', qs, cfg.mins || qs.length * 1.2, qs.find(q => q.key)?.key); }
+  if (id === 'csat24') go('HCS CSAT 2024 (mock)', csatQs(), 120, CSAT_KEY);
+  else if (id.startsWith('p:')) { const x = id.slice(2), qs = paperQs(x); go(x + ' GS (mock)', qs, cfg.mins || qs.length * 1.2, qs.find(q => q.key)?.key); }
   else if (id.startsWith('mix:')) { const k = id.slice(4), qs = mixedMock(k); mixUsed(qs); go(k === 'hcs' ? 'HCS pattern mock (real past questions)' : 'UPSC pattern mock (real past questions)', qs, 120, k === 'hcs' ? { neg: 0.25, mark: 1 } : { neg: 2 / 3, mark: 2 }); }
   else if (id === 'bank') { const qs = shuffle(S.data.questions.filter(q => q.answer != null && IDX.nodes[q.topicId] && studied(q.topicId))).slice(0, 50); go('Question-bank mock', qs, qs.length * 1.2); }
   else if (id === 'gemini') {

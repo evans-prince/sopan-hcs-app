@@ -42,6 +42,8 @@ export function modal(title, body, actions = []) {
   return close;
 }
 
+// The figure or the passage link that belongs to a question (real CSAT papers).
+export const qExtra = q => q?.fig ? h('img', { class: 'q-fig', src: q.fig, alt: 'Figure for this question, from the exam booklet', loading: 'lazy' }) : q?.pass ? h('p', { class: 'small' }, h('a', { href: q.pass, target: '_blank', rel: 'noopener' }, 'Open the passage in HPSC’s booklet'), ' (needs internet)') : null;
 export function confirmBox(title, text, okLabel = 'OK') {
   return new Promise(res => modal(title, h('p', {}, text), [{ label: 'Cancel', on: () => res(false) }, { label: okLabel, primary: true, on: () => res(true) }]));
 }

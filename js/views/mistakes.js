@@ -1,5 +1,5 @@
 import { S, IDX, change, papers, topicsUnder } from '../state.js';
-import { h, icon, chip, toast, confirmBox } from '../ui.js';
+import { h, icon, chip, toast, confirmBox, qExtra } from '../ui.js';
 import { SOURCES, needed } from '../mistakes.js';
 import { levelChip } from '../levels.js';
 import { aiExplain, noWhy, batchCard } from '../aiexplain.js';
@@ -24,7 +24,7 @@ export function render([tab]) {
     const why = h('textarea', { rows: 2, placeholder: 'Why did I get it wrong? (concept, careless, misread, guessed)', value: m.why || '', onchange: e => change(d => { d.mistakes.find(x => x.id === m.id).why = e.target.value; }) });
     return h('article', { class: 'mk' },
       h('div', { class: 'row gap wrap small' }, chip(SOURCES[m.source] || m.source, 'info'), levelChip(m.level), m.topicId && IDX.nodes[m.topicId] ? h('a', { href: '#/topic/' + m.topicId }, IDX.nodes[m.topicId].title) : h('span', { class: 'muted' }, 'no topic'), h('span', { class: 'muted' }, new Date(m.at).toLocaleDateString() + (m.times > 1 ? ` · wrong ${m.times} times` : '')), m.fixed ? chip('Fixed', 'ok') : h('span', { class: 'muted' }, `right ${m.right || 0} of ${needed()} in a row`)),
-      h('b', {}, m.q),
+      h('b', { class: 'pre' }, m.q), qExtra(m),
       m.answerText ? h('div', { class: 'small' }, 'Answer: ', h('b', {}, m.answerText), m.given != null && m.given !== '' ? h('span', { class: 'warn-text' }, ` · you chose: ${m.options && Number.isInteger(m.given) ? m.options[m.given] : m.given}`) : null) : null,
       m.explain ? h('div', { class: 'small muted' }, m.explain) : null, aiExplain(m, m.given),
       why,
@@ -42,7 +42,7 @@ export function render([tab]) {
     let picked = null;
     body.replaceChildren(h('div', { class: 'k' }, `${queue.length + 1} left in this round`), h('section', { class: 'card' },
       h('div', { class: 'small' }, chip(SOURCES[m.source] || m.source, 'info'), ' ', m.topicId && IDX.nodes[m.topicId] ? IDX.nodes[m.topicId].title : ''),
-      h('h3', {}, m.q),
+      h('h3', { class: 'pre' }, m.q), qExtra(m),
       m.options && m.answer != null ? h('div', { class: 'opt-list' }, m.options.map((o, k) => h('button', { class: 'opt', onclick: e => { if (picked != null) return; picked = k; const ok = k === m.answer; e.currentTarget.classList.add(ok ? 'right' : 'wrong'); [...e.currentTarget.parentNode.children][m.answer].classList.add('right'); body.querySelector('.after').replaceChildren(h('p', { class: ok ? 'good-text' : 'warn-text' }, (ok ? 'Right. ' : 'Not yet. ') + (m.explain || noWhy)), aiExplain(m, k), h('button', { class: 'btn', onclick: () => mark(ok) }, 'Next')); } }, o)))
         : h('div', {}, shown ? h('p', {}, 'Answer: ', h('b', {}, m.answerText || '(see the source)'), m.explain ? h('div', { class: 'small muted' }, m.explain) : null, aiExplain(m)) : h('button', { class: 'btn2', onclick: () => { shown = true; retry(); } }, 'Show the answer'),
           shown ? h('div', { class: 'row gap' }, h('button', { class: 'btn', onclick: () => mark(true) }, 'I had it right'), h('button', { class: 'btn2', onclick: () => mark(false) }, 'Not yet')) : null),

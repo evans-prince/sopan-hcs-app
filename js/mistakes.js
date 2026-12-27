@@ -7,10 +7,10 @@ export function addMistake(m) {
   if (!m?.q) return;
   change(d => {
     const list = d.mistakes ||= [];
-    const key = (m.source || '') + '|' + String(m.q).slice(0, 200);
+    const key = (m.source || '') + '|' + String(m.q).slice(0, 200) + (m.q.length > 200 ? '|' + String(m.q).slice(-120) : ''); // the end too: questions on one shared text start alike
     const old = list.find(x => x.key === key);
     if (old) { old.times = (old.times || 1) + 1; old.right = 0; old.fixed = false; old.at = Date.now(); if (m.given != null) old.given = m.given; return; }
-    list.unshift({ id: uid(), key, source: m.source || 'quiz', topicId: m.topicId || null, q: String(m.q), options: m.options || null, answer: m.answer ?? null, answerText: m.answerText ?? (m.options && m.answer != null ? m.options[m.answer] : ''), given: m.given ?? null, explain: m.explain || '', src: m.src || null, level: m.level || null, at: Date.now(), times: 1, right: 0, fixed: false, why: '' });
+    list.unshift({ id: uid(), key, source: m.source || 'quiz', topicId: m.topicId || null, q: String(m.q), options: m.options || null, answer: m.answer ?? null, answerText: m.answerText ?? (m.options && m.answer != null ? m.options[m.answer] : ''), given: m.given ?? null, explain: m.explain || '', src: m.src || null, fig: m.fig || null, pass: m.pass || null, level: m.level || null, at: Date.now(), times: 1, right: 0, fixed: false, why: '' });
     if (list.length > 2000) list.length = 2000;
   });
 }

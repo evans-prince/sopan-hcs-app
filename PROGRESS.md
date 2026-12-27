@@ -262,7 +262,7 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - sw.js -> sopan-v35. Test: tools/m28.mjs; all others pass. Seen in Chromium at iPad and phone size, not on a real iPad.
 - NEXT: HCS Mains June 2026, six papers, the first in the new pattern (includes the first HCS ethics paper). HPSC had not listed them on 27 Dec 2026; copies are on Prepp. Prince runs `bash tools/get_papers3.sh`, then OCR, proofread, add to MAINS_Q (at the end), mocks and weightage. After that HCS CSAT 2024 (scan), then item 6 (NDA, CDS 2026).
 
-## Update 29 (27 Dec 2026) - The real HCS Mains papers of June 2026 (NOT committed yet)
+## Update 29 (27 Dec 2026) - The real HCS Mains papers of June 2026 (pushed, 4a3c2c2)
 - js/data/hcsmains26.js: 97 questions from all six papers, typed by Claude from the page images (copies on Prepp, downloaded with tools/get_papers3.sh; HPSC had not listed them on 27 Dec 2026). Each paper adds up to 100 marks. Added at the end of MAINS_Q, so old numbers stay the same. Topics by Claude.
 - Not copied: the English and Hindi passages, the translation text and the prose and verse of Hindi Q5. Those questions link to the page and have no AI marking (the AI cannot see the passage).
 - Real layout: GS I to III = 10 x 4 marks (150 words) + 10 x 6 marks (250 words). GS IV = 10 x 4, 5 x 6, 3 case studies x 10. The update 28 mock had GS IV wrong; fixed. English = precis 20, comprehension 20, essay 30 (600 words), six grammar and vocabulary questions of 5. Hindi = five of 10, four of 5, essay 30.
@@ -270,6 +270,18 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Haryana questions in 2026: 10 marks in each of GS I, II and III (Q7 and Q16; Q10 and Q20; Q10 and Q16), none in GS IV by name.
 - sw.js -> sopan-v36. Test: tools/m29.mjs; all others pass. Seen in Chromium at iPad and phone size, not on a real iPad.
 - NEXT: HCS CSAT 2024 (scan, papers-src/mains/csat-2024.pdf), then item 6 (NDA (I) 2026 and CDS 2026). Swap the Prepp links for HPSC's when HPSC lists the papers.
+
+## Update 30 (27 Dec 2026): real HCS CSAT 2024 paper
+
+- **Why:** CSAT below 33% means the GS paper does not count. The app had only one CSAT paper (2026, counts only) and no real CSAT questions, only generated drills.
+- **Added:** all 100 questions of HCS CSAT (Paper II), 11 Feb 2024, typed from HPSC's scan, in `js/data/csat24.js`. Answers match HPSC's final key of 27 Feb 2024 (Paper 2, set 0) for all 100.
+- **Where:** a 100-question, 2-hour mock on the mock page (+1/-0.25, says if you clear 33%); the CSAT topic quizzes; a "Real CSAT questions" button in the CSAT drills; the CSAT weightage table (now 2 papers).
+- **Weightage 2024 / 2026:** mental ability 45/31, numeracy 26/43, logical 21/10, comprehension 8/12, data interpretation 0/4, decision making 0/0, interpersonal 0/0. Topics sorted by Claude, not HPSC.
+- **Doubts, marked by HPSC's key with a note:** Q62 (P's gender never given), Q65 (working gives C, key says A).
+- **Figures:** 8 questions show the figure cut from the booklet (`img/csat24`). **Passage:** Q41-45 link to page 13 of HPSC's PDF, not copied, so they need internet. No AI explanation on these 13, because the AI cannot see the figure or passage.
+- **Mistake notebook:** questions that share one long text are now kept as separate mistakes; figures and passage links are kept too.
+- `sw.js` is v37. Test: `tools/k30.mjs`; `tools/c27.mjs` updated for 2 papers. Seen in Chromium at iPad size; phone width checked for overflow only. Not tested on a real iPad.
+- **Next idea:** the real HCS CSAT 2026 questions (counts only so far), then NDA(I) 2026 and CDS 2026 (scans, need OCR).
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
