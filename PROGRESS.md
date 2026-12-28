@@ -303,6 +303,8 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 
 ## Update 32 (27 Dec 2026): fact cards for all India map features
 
+**Pushed, ecc9920.**
+
 - **Added 27 cards:** 18 land regions (Himalayas, Karakoram, Satpura, Eastern Ghats, Khasi, Naga, Deccan, Chota Nagpur, Thar, Ganga Plain, Sundarbans, Malabar, Coromandel, Kathiawar, Kashmir Valley, Andaman, Nicobar, Lakshadweep) and 9 seas, gulfs and straits. Every feature in the India and Haryana map sets now has facts and a source.
 - **Sources:** NCERT Class 11 "India: Physical Environment" chapter 2 first, Wikipedia for what NCERT leaves out; each card shows the link and copy date. Read through a page summary, not line by line in the PDF.
 - **Doubts said on the cards:** Eastern Ghats highest peak (books disagree, so not asked in the quiz); NCERT's 453 sq km for Minicoy cannot be right (whole territory is 32 sq km, Census 2011).
@@ -310,6 +312,24 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - **Fixed:** ranges said "Flows through (India)" for their states; now "States".
 - **Still without cards (world):** w-rivers 18, w-relief 17, w-straits 12, w-capitals 43.
 - `sw.js` v39. Data script: `tools/india_cards32.py`, then `build_mapinfo.py`. Test: `tools/k32.mjs`. Seen in Chromium at iPad landscape size, not on a real iPad.
+
+## Purpose, as told by Prince on 27 Dec 2026
+
+- He is **not** preparing for HCS himself. The app is for **other people** to use.
+- **Money is not a goal** (his later message, same day): the app stays free; an optional UPI donation is all. No ads, no paid features, no pop-ups asking for money.
+- So: choose work by what a new user needs, not by his own scores or study plan.
+
+## Update 33 (27 Dec 2026): ready for other people
+
+- **About and help page** (`#/about`, in the menu): not an official app, it can be wrong, privacy, sources, optional donation.
+- **Report a mistake** button on topic quizzes, mock questions and results, and map cards. Opens the user's own email app with the question id filled in; the app sends nothing itself.
+- **Optional donation box** on the About page only: QR code made in the app (vendor/qrcode.mjs, qrcode-generator 2.0.4, MIT), UPI ID, "Open my UPI app", "Copy UPI ID".
+- **`js/config.js` holds the email, UPI ID and name. Filled in on 28 Dec 2026 with the details Prince gave.** The UPI ID is his public one for all his projects (made in Paytm); do not swap in a personal one. If a value is emptied, the report and donation parts stay hidden. A UPI ID with a phone number fails the k33 test on purpose.
+- **First steps card** on Today for a new user.
+- **Personal wording removed** ("your file", "as you decided", "your checked list") because strangers now read it. Code comments may still mention him.
+- Rules checked: GitHub Pages may not host an online business; donation buttons were allowed in GitHub's product terms (2021 copy read; the current text was not confirmed). OpenStreetMap tiles are not meant for commercial or heavy use. HPSC's rule on reusing its papers was not found.
+- `sw.js` v40. Test: `tools/k33.mjs`. Seen in Chromium at iPad and phone sizes with a test UPI ID; not on a real iPad, and no real payment or email tried.
+- **Next:** 5 to 10 real aspirants try it; then the HCS CSAT 2026 questions.
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).

@@ -10,14 +10,14 @@ import './pastpapers.js'; // registers the real papers for the plan, weightage a
 const NAV = [
   ['STUDY', [['today', 'Today', 'home'], ['syllabus', 'Syllabus', 'tree'], ['explore', 'Explore syllabus', 'folder'], ['graph', 'Dependency map', 'graph'], ['timer', 'Timer', 'timer'], ['attendance', 'Attendance', 'cal'], ['revision', 'Revision', 'repeat'], ['mistakes', 'Mistake notebook', 'mistake'], ['quiz', 'Quiz and practice', 'quiz'], ['notes', 'Notes and cards', 'note'], ['examples', 'Examples & quotes', 'quote'], ['books', 'Books', 'book'], ['progress', 'Progress', 'chart']]],
   ['EXPLORE', [['timeline', 'Timelines', 'clock'], ['earth', 'Earth lab', 'globe'], ['maps', 'Maps', 'map'], ['news', 'News', 'news'], ['official', 'Official notices', 'note'], ['wiki', 'Wikipedia', 'wiki'], ['dictionary', 'Dictionary', 'dict'], ['calc', 'Calculator', 'calc'], ['tools', 'Tool library', 'tools']]],
-  ['SETUP', [['theme', 'Theme', 'theme'], ['settings', 'Settings', 'gear']]],
+  ['SETUP', [['theme', 'Theme', 'theme'], ['settings', 'Settings', 'gear'], ['about', 'About and help', 'note']]],
 ];
 const VIEWS = {
   today: () => import('./views/today.js'), syllabus: () => import('./views/syllabus.js'), explore: () => import('./views/explore.js'), graph: () => import('./views/graph.js'),
   topic: () => import('./views/topic.js'), timer: () => import('./views/timer.js'), attendance: () => import('./views/attendance.js'), theme: () => import('./views/theme.js'), calc: () => import('./views/calc.js'), wiki: () => import('./views/wiki.js'), dictionary: () => import('./views/dictionary.js'), revision: () => import('./views/revision.js'),
   quiz: () => import('./views/quiz.js'), notes: () => import('./views/notes.js'), books: () => import('./views/books.js'),
   progress: () => import('./views/progress.js'), timeline: () => import('./views/timeline.js'), earth: () => import('./views/earth.js'),
-  maps: () => import('./views/maps.js'), drill: () => import('./views/drill.js'), examples: () => import('./views/examples.js'), mistakes: () => import('./views/mistakes.js'), news: () => import('./views/news.js'), official: () => import('./views/official.js'), tools: () => import('./views/tools.js'), settings: () => import('./views/settings.js'),
+  maps: () => import('./views/maps.js'), drill: () => import('./views/drill.js'), examples: () => import('./views/examples.js'), mistakes: () => import('./views/mistakes.js'), news: () => import('./views/news.js'), official: () => import('./views/official.js'), tools: () => import('./views/tools.js'), settings: () => import('./views/settings.js'), about: () => import('./views/about.js'),
 };
 
 let current = { name: null, cleanup: null, topic: null };
@@ -149,7 +149,7 @@ async function route(soft = false) {
     console.error(e);
     const net = /import|fetch|load failed|module/i.test(String(e?.message)); // the file did not arrive (offline, or an update was half loaded)
     main.replaceChildren(h('div', { class: 'card' }, h('h2', {}, net ? 'This screen did not load' : 'Something went wrong on this screen'),
-      h('p', {}, net ? 'The connection dropped or the app was updating. Your data is safe on this device.' : 'Your data is safe on this device. Reload to try again; if it comes back, send me the details below.'),
+      h('p', {}, net ? 'The connection dropped or the app was updating. Your data is safe on this device.' : 'Your data is safe on this device. Reload to try again; if it comes back, note the details below and report them from the About page.'),
       h('button', { class: 'btn', onclick: () => location.reload() }, 'Reload the app'), h('details', {}, h('summary', {}, 'Details'), h('pre', { class: 'small' }, String(e.stack || e)))));
   }
   promptBar();

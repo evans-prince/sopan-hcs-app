@@ -117,7 +117,7 @@ const BOARD = [
     ['Economic Survey of Haryana', 'https://esaharyana.gov.in/document-category/economic-survey-of-haryana-english', 'Yearly, official', 'listed'],
     ['PRS: Haryana Budget Analysis 2026-27', 'https://prsindia.org/budgets/states/haryana-budget-analysis-2026-27', 'This year\'s state budget explained', 'listed']]],
 ];
-const CHECK = { named: 'main site, added at your request; not opened from the build machine', listed: 'in your checked tool list', found: 'address found by search on 26 Dec 2026', opened: 'opened on 26 Dec 2026' };
+const CHECK = { named: 'main site; not opened when this list was checked', listed: 'in the checked tool list', found: 'address found by search on 26 Dec 2026', opened: 'opened on 26 Dec 2026' };
 function board() {
   let tab = sessionStorage.caTab || 'Daily';
   const box = h('section', { class: 'card' });

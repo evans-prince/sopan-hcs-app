@@ -45,7 +45,7 @@ export function render([id]) {
         h('select', { 'aria-label': 'Paper', onchange: e => { paper = e.target.value; draw(); } }, h('option', { value: 'all' }, 'All papers'), papers().map(p => h('option', { value: p.id, selected: paper === p.id }, p.title))),
         h('input', { type: 'search', placeholder: 'Search notes', value: q, 'aria-label': 'Search notes', oninput: e => { q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; draw(); const i = el.querySelector('input[type=search]'); i.focus(); i.setSelectionRange(pos, pos); } })),
       h('section', { class: 'card' }, body),
-      h('p', { class: 'small muted' }, 'Stored only on this device. To move notes between your iPad and Mac, use Settings > Backup (export a file, import it on the other device).'));
+      h('p', { class: 'small muted' }, 'Stored only on this device. To move notes between your devices, use Settings > Backup (export a file, import it on the other device).'));
   };
   draw();
   return { el, title: 'Notes', crumb: 'Notes and cards', ctx: 'notes' };

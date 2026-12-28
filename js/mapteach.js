@@ -2,6 +2,7 @@
 // and questions built from the checked facts in js/data/mapinfo.js.
 import { INFO, ALIAS } from './data/mapinfo.js';
 import { h, icon } from './ui.js';
+import { reportBtn } from './about.js';
 
 export function infoFor(p) {
   if (p.info) return p.info;
@@ -48,7 +49,8 @@ export function card(p, info, { onBack, onPrev, onNext, topicLink } = {}) {
     topicLink || null,
     info.link ? h('p', { class: 'small muted' }, 'Source: ', h('a', { href: info.link[1], target: '_blank', rel: 'noopener' }, info.link[0]), `, checked ${info.checked}. Position approximate.`) :
     info.src ? h('p', { class: 'small muted' }, 'Source: ', ...[info.src, info.src2].filter(Boolean).flatMap((s, i) => [i ? '; ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label), `, copy dated ${s.checked}`]), '. ' + (info.check || 'Check key figures against the Census of India tables before quoting them.'))
-    : h('p', { class: 'small muted' }, 'Source: ', h('a', { href: wikiUrl(info.wiki), target: '_blank', rel: 'noopener' }, 'Wikipedia, ' + info.wiki.replace(/_/g, ' ')), `, copy dated ${info.checked}. Lists show the main items only. Check against NCERT Class 11 "India: Physical Environment".`));
+    : h('p', { class: 'small muted' }, 'Source: ', h('a', { href: wikiUrl(info.wiki), target: '_blank', rel: 'noopener' }, 'Wikipedia, ' + info.wiki.replace(/_/g, ' ')), `, copy dated ${info.checked}. Lists show the main items only. Check against NCERT Class 11 "India: Physical Environment".`),
+    reportBtn('Map card: ' + p.name, [p.set?.title]));
 }
 
 const shuffle = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);

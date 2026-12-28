@@ -521,3 +521,5 @@ a.chip, button.chip { max-width: 100%; white-space: normal; }
 @media (max-width: 1023px) { .map-wrap { grid-template-columns: minmax(0, 1fr) minmax(260px, 42%); } }
 @media (max-width: 699px) { .map-wrap { grid-template-columns: 1fr; grid-template-rows: 42% minmax(0, 1fr); gap: 8px; height: calc(100dvh - 190px); scroll-margin-top: 110px; } }
 .map.no-names .state-name { display: none; }
+/* About, donation, first steps (update 33) */
+.upi-qr img { background: #fff; border: 1px solid var(--line); border-radius: 10px; display: block; image-rendering: pixelated; max-width: 100%; } .first-steps { margin: 6px 0; padding-left: 22px; } .first-steps li { margin: 6px 0; }

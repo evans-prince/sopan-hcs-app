@@ -5,6 +5,7 @@
 // practised as timed answer writing.
 import { S, IDX, change, save, uid, today, st, questionsFor, quizPool, sectionOf, papers, topicsUnder, fmt, fmtClock } from '../state.js';
 import { addMistake } from '../mistakes.js';
+import { reportQ } from '../about.js';
 import { MAINS_Q, MAINS_SECTIONS } from '../data/mains.js';
 import { h, icon, chip, toast, md, bars, srcLink, confirmBox, pc, qExtra } from '../ui.js';
 import { setContext } from '../timer.js';
@@ -97,7 +98,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) 
           levelOf(q) ? h('div', { class: 'small' }, levelChip(levelOf(q))) : null,
           h('h2', { class: 'q' + (q.q.length > 500 ? ' long' : '') }, q.q), qExtra(q),
           h('div', { class: 'opts' }, q.options.map((o, k) => h('button', { class: 'opt' + (ans[i] === k ? ' picked' : '') + (feedback === 'instant' && ans[i] != null && key(q) != null ? (k === key(q) ? ' right' : k === ans[i] ? ' wrong' : '') : ''), disabled: feedback === 'instant' && ans[i] != null, onclick: () => { ans[i] = ans[i] === k && feedback !== 'instant' ? null : k; draw(); } }, h('span', { class: 'opt-k' }, 'ABCD'[k]), o))),
-          feedback === 'instant' && ans[i] != null ? h('div', { class: 'explain' }, h('b', {}, q.drop ? 'This question was dropped by the commission, so it is not marked.' : key(q) == null ? 'No answer key for this one.' : ans[i] === key(q) ? 'Correct. ' : `Not quite. The answer is ${'ABCD'[key(q)]}) ${q.options[key(q)]}. `), q.explain || h('span', { class: 'small muted' }, noWhy), keyLine(q), h('div', { class: 'small' }, 'Source: ', srcLink(q.src || {})), q.origin === 'pyq-file' && key(q) == null && !q.drop ? aiBtn([q], draw) : null, explainBtn(q, ans[i])) : null,
+          feedback === 'instant' && ans[i] != null ? h('div', { class: 'explain' }, h('b', {}, q.drop ? 'This question was dropped by the commission, so it is not marked.' : key(q) == null ? 'No answer key for this one.' : ans[i] === key(q) ? 'Correct. ' : `Not quite. The answer is ${'ABCD'[key(q)]}) ${q.options[key(q)]}. `), q.explain || h('span', { class: 'small muted' }, noWhy), keyLine(q), h('div', { class: 'small' }, 'Source: ', srcLink(q.src || {})), q.origin === 'pyq-file' && key(q) == null && !q.drop ? aiBtn([q], draw) : null, explainBtn(q, ans[i]), reportQ(q)) : null,
           h('div', { class: 'row gap wrap' }, h('button', { class: 'btn2', disabled: i === 0, onclick: () => go(i - 1) }, 'Previous'), h('button', { class: 'btn2', onclick: () => { marked.has(i) ? marked.delete(i) : marked.add(i); draw(); } }, marked.has(i) ? 'Unmark review' : 'Mark for review'),
             i < qs.length - 1 ? h('button', { class: 'btn', onclick: () => go(i + 1) }, 'Next') : h('button', { class: 'btn', onclick: () => submit() }, 'Finish'))),
         h('aside', { class: 'card palette' }, h('div', { class: 'k' }, 'Questions'), h('div', { class: 'pal' }, qs.map((_, k) => h('button', { class: 'pal-b' + (k === i ? ' cur' : '') + (ans[k] != null ? ' ans' : '') + (marked.has(k) ? ' mk' : ''), onclick: () => go(k) }, k + 1))),
@@ -129,7 +130,7 @@ function runner(el, { title, qs, seconds, feedback = 'end', kind, sid, marks }) 
           h('div', { class: 'row gap wrap small' }, h('span', {}, 'Your answer: ' + (ans[k] != null ? 'ABCD'[ans[k]] + ') ' + q.options[ans[k]].slice(0, 60) : 'none')),
             q.drop ? chip('Dropped, not marked', 'mute') : key(q) != null ? [chip(right[k] ? 'Correct' : ans[k] == null ? 'Blank' : 'Wrong', right[k] ? 'ok' : 'warn'), right[k] ? null : h('b', {}, `Answer: ${'ABCD'[key(q)]}) ${q.options[key(q)]}`)] :
               [h('span', { class: 'muted' }, 'No answer key:'), h('button', { class: 'btn2 sm' + (self[k] === true ? ' on' : ''), onclick: () => { self[k] = true; right[k] = true; drawResult(); } }, 'I got it right'), h('button', { class: 'btn2 sm' + (self[k] === false ? ' on' : ''), onclick: () => { self[k] = false; right[k] = false; drawResult(); } }, 'I got it wrong')],
-            h('span', { class: 'muted' }, Math.round(timeSpent[k] / 1000) + ' s'), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null), q.origin === 'pyq-file' ? keyLine(q) : null, q.explain ? h('div', { class: 'small muted' }, q.explain) : null, explainBtn(q, ans[k]))))),
+            h('span', { class: 'muted' }, Math.round(timeSpent[k] / 1000) + ' s'), q.src?.label ? h('span', { class: 'muted' }, q.src.label) : null), q.origin === 'pyq-file' ? keyLine(q) : null, q.explain ? h('div', { class: 'small muted' }, q.explain) : null, explainBtn(q, ans[k]), reportQ(q))))),
         h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: () => { record(true); } }, 'Save result and add mistakes to revision'), h('button', { class: 'btn2', onclick: () => { record(false); } }, 'Save result (mistakes still go to the notebook)')));
     };
     let recorded = false;
@@ -287,7 +288,7 @@ function writeAnswer(i) {
   const startT = () => { started = true; iv = setInterval(() => { left--; cd.textContent = fmtClock(Math.max(0, left)); cd.classList.toggle('low', left < 60); if (left === 0) toast('Time is up. Finish your sentence and save.', 4000); }, 1000); };
   const saveNote = () => {
     if (!ta.value.trim()) { toast('Write something first.'); return; }
-    change(d => { d.pyqDone = { ...(d.pyqDone || {}), [i]: Date.now() }; d.notes.unshift({ id: uid(), title: 'Answer: ' + (q.q || 'Hindi question').slice(0, 70), body: (q.q ? q.q + '\n\n' : '') + 'My answer (' + wc.textContent + ', ' + fmt(timeUsed()) + '):\n\n' + ta.value.trim() + (fb.dataset.text ? '\n\nAI feedback (' + G.usedLabel() + '):\n' + fb.dataset.text : ''), topicIds: [q.topic], src: { type: 'pyq', label: q.tag + (q.url ? ', Q' + q.no : ' (your syllabus file, p. ' + q.page + ')'), url: q.url || '' }, created: Date.now() }); });
+    change(d => { d.pyqDone = { ...(d.pyqDone || {}), [i]: Date.now() }; d.notes.unshift({ id: uid(), title: 'Answer: ' + (q.q || 'Hindi question').slice(0, 70), body: (q.q ? q.q + '\n\n' : '') + 'My answer (' + wc.textContent + ', ' + fmt(timeUsed()) + '):\n\n' + ta.value.trim() + (fb.dataset.text ? '\n\nAI feedback (' + G.usedLabel() + '):\n' + fb.dataset.text : ''), topicIds: [q.topic], src: { type: 'pyq', label: q.tag + (q.url ? ', Q' + q.no : ' (compiled question list, p. ' + q.page + ')'), url: q.url || '' }, created: Date.now() }); });
     toast('Answer saved to Notes on this topic.');
   };
   let startAt = Date.now(); const timeUsed = () => (Date.now() - startAt) / 1000;
@@ -302,7 +303,7 @@ function writeAnswer(i) {
     } catch (e) { fb.replaceChildren(h('p', { class: 'warn-text' }, e.message)); }
   };
   el.append(h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Answer writing · ' + q.tag), h('h1', { class: 'q pre' + (q.q.length > 400 ? ' long' : '') }, q.hindi ? `Hindi question (see page ${q.page} of your PDF)` : q.q),
-      h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topic }, IDX.nodes[q.topic]?.title || ''), h('span', { class: 'muted' }, q.url ? h('a', { href: q.url + '#page=' + q.page, target: '_blank', rel: 'noopener' }, `${q.host || 'HPSC paper'}, Q${q.no}`) : 'From your syllabus file, page ' + q.page)))),
+      h('div', { class: 'row gap wrap small' }, h('a', { href: '#/topic/' + q.topic }, IDX.nodes[q.topic]?.title || ''), h('span', { class: 'muted' }, q.url ? h('a', { href: q.url + '#page=' + q.page, target: '_blank', rel: 'noopener' }, `${q.host || 'HPSC paper'}, Q${q.no}`) : 'From a compiled HCS Mains question list, page ' + q.page)))),
     h('section', { class: 'card' }, h('div', { class: 'row gap wrap' }, h('label', { class: 'inline small' }, 'Time ', h('select', { onchange: e => { left = +e.target.value * 60; cd.textContent = fmtClock(left); } }, [[7, '7 min (10 marks)'], [11, '11 min (15 marks)'], [15, '15 min'], [30, '30 min (essay part)']].map(([v, l]) => h('option', { value: v }, l)))), cd, wc,
         h('span', { class: 'small muted' }, 'The countdown starts when you begin typing.')),
       ta, h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: saveNote }, 'Save answer to notes'), h('button', { class: 'btn2', onclick: () => insertPicker(txt => { const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a; ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b); ta.dispatchEvent(new Event('input')); ta.focus(); }, q.topic) }, icon('quote', 16), ' Insert example or quote'), h('button', { class: 'btn2', onclick: feedback }, icon('spark', 16), ' Feedback from AI'), h('a', { class: 'btn2', href: '#/quiz/pyq' }, 'Back to questions')), fb,

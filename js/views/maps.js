@@ -201,7 +201,7 @@ export function render() {
     pickers,
     h('div', { class: 'map-wrap' }, mapEl, panel),
     h('p', { class: 'small muted' }, 'Rivers, lakes, oceans, peaks, seas, ports, airports and capitals: Natural Earth (public domain), simplified. India\'s boundary: Natural Earth\'s India version. Hill ranges: drawn for this app along known towns and peaks, so they are approximate. Haryana cities: approximate town centres. Learning map: © OpenStreetMap contributors. Practice map: NASA Blue Marble via NASA EOSDIS GIBS (no place names).'),
-    h('section', { class: 'card' }, h('h2', {}, 'Map collections and portals'), h('p', { class: 'small muted' }, 'From your checked list; they open on their own sites.'),
+    h('section', { class: 'card' }, h('h2', {}, 'Map collections and portals'), h('p', { class: 'small muted' }, 'From a checked list; they open on their own sites.'),
       h('div', { class: 'tool-chips' }, MAP_TOOLS.map(n => TOOLS.find(t => t.n === n)).filter(Boolean).map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener' }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, (t.status !== 'Works' ? t.status + ' · ' : '') + t.cost), icon('ext', 14))))));
   let ro;
   setTimeout(async () => {

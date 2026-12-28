@@ -40,7 +40,7 @@ export function pastPrelims() {
   if (all) return all;
   const old = MAINS_Q.map((q, i) => ({ q, i })).filter(x => /Prelims/.test(x.q.exam) && x.q.q).map(({ q, i }) => {
     const exam = `${q.exam} ${q.year}`, k = KEYS[exam]?.[i];
-    return { id: 'pyq' + i, pyq: i, exam, topicId: q.topic, sub: q.sub, alsoIn: q.alsoIn, ...splitOptions(q.q), no: k?.[0] ?? null, answer: k && k[1] >= 0 ? k[1] : null, drop: !!k && k[1] < 0, key: INFO[exam] || null, level: 'exam', origin: 'pyq-file', src: { label: q.tag + (k ? ', Q' + k[0] : '') + ' (your syllabus file, p. ' + q.page + ')' } };
+    return { id: 'pyq' + i, pyq: i, exam, topicId: q.topic, sub: q.sub, alsoIn: q.alsoIn, ...splitOptions(q.q), no: k?.[0] ?? null, answer: k && k[1] >= 0 ? k[1] : null, drop: !!k && k[1] < 0, key: INFO[exam] || null, level: 'exam', origin: 'pyq-file', src: { label: q.tag + (k ? ', Q' + k[0] : '') + ' (compiled question list, p. ' + q.page + ')' } };
   });
   const fresh = Object.entries({ ...PAPERS, ...UPSC }).flatMap(([exam, qs]) => qs.map(q => {
     const key = INFO[exam];

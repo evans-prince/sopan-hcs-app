@@ -105,7 +105,7 @@ function weightCard(stage) {
         [tbl.years.map((y, i) => h('td', {}, tbl.rows.reduce((a, r) => a + r.vals[i], 0))), h('td', {}, tbl.total), h('td', {}, ''), h('td', {}, '100%')],
         r => [h('td', {}, h('b', {}, r.agg)), h('td', {}, (r.agg / tbl.years.length).toFixed(1)), share(r.agg, tbl.total)]),
       most(tbl.rows),
-      h('p', { class: 'small muted' }, `Topic tags come from your file "${MAINS_SRC.title}" and, for HCS Mains 2017, 2021, 2023 and 2026, from Claude. Years with few questions usually mean fewer papers were available, not fewer questions asked.`)];
+      h('p', { class: 'small muted' }, `Topic tags come from a compiled list, "${MAINS_SRC.title}", and, for HCS Mains 2017, 2021, 2023 and 2026, from Claude. Years with few questions usually mean fewer papers were available, not fewer questions asked.`)];
   };
   const pick = k => { sel = sessionStorage['wtPaper-' + stage] = k; open = new Set(); draw(); };
   const draw = () => {

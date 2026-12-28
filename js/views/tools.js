@@ -21,7 +21,7 @@ export function render() {
     const list = TOOLS.filter(t => (grp === 'all' || t.group === grp) && (!q || (t.name + ' ' + t.note).toLowerCase().includes(q)));
     el.replaceChildren(
       h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'k' }, 'Tool library'), h('h1', {}, 'Every tool, and how the app uses it'),
-        h('p', { class: 'muted' }, 'Built into the app: drawn by the app itself. Outside tools come from your checked list (26 Dec 2026) with the same numbers; each shows its link status and cost from that check. Left out: #44 (unsafe), paid #4 #7 #72 #73, #76 (no price shown), #20 (Apple-only, in-app purchases) and the paid AI mind-map apps #80-#85.'))),
+        h('p', { class: 'muted' }, 'Built into the app: drawn by the app itself. Outside tools were checked on 26 Dec 2026; each shows its link status and cost from that check. Paid and unsafe ones are left out.'))),
       h('section', { class: 'card' }, h('h2', {}, 'Built into the app'), h('div', { class: 'tool-chips' }, BUILTIN.map(b => h('a', { class: 'tool-chip', href: b.href }, h('b', {}, b.name), h('span', { class: 'small muted' }, b.what))))),
       h('div', { class: 'row gap wrap' }, h('select', { 'aria-label': 'Group', onchange: e => { grp = e.target.value; draw(); } }, h('option', { value: 'all' }, 'All groups'), groups.map(g => h('option', { value: g, selected: g === grp }, g))),
         h('input', { type: 'search', placeholder: 'Search tools', value: q, 'aria-label': 'Search tools', oninput: e => { q = e.target.value.toLowerCase(); draw(); el.querySelector('input[type=search]').focus(); } })),

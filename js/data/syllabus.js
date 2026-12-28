@@ -16,7 +16,7 @@ export const SOURCES = {
   lotus: { name: 'LotusArise: HPSC HCS exam pattern for the 2026 cycle', url: 'https://lotusarise.com/hpsc-hcs-exam/' },
   iashub: { name: 'The IAS Hub: HPSC HCS exam guide (Mains papers)', url: 'https://theiashub.com/upsc/hpsc-hcs-exam-guide/' },
   app: { name: 'App study breakdown (not official wording)', url: '' },
-  pyqfile: { name: 'Your file "HCS Mains: Complete Syllabus with Past Year Questions" (follows HPSC notification of 7 Jan 2026)', url: '' },
+  pyqfile: { name: 'Compiled list "HCS Mains: Complete Syllabus with Past Year Questions" (follows HPSC notification of 7 Jan 2026)', url: '' },
 };
 
 // t(id, title, prereq, extra)
@@ -114,6 +114,6 @@ export const SYLLABUS = [
       ]},
     ]},
   { id: 'mains', title: 'Mains (written, 6 papers)', kind: 'paper', official: true, src: ['pyqfile'],
-    note: 'Official topics and wording from your syllabus file, which follows HPSC notification No. 42/1/2018-5SII of 7 January 2026. Sub-topics on each topic page are a study aid. 100 marks and 3 hours per paper are from the HCS (Ex. Br.) Amendment Rules, 2025 (Haryana Gazette, 29 December 2025).',
+    note: 'Official topics and wording follow HPSC notification No. 42/1/2018-5SII of 7 January 2026. Sub-topics on each topic page are a study aid. 100 marks and 3 hours per paper are from the HCS (Ex. Br.) Amendment Rules, 2025 (Haryana Gazette, 29 December 2025).',
     children: MAINS_SECTIONS.map(sec => ({ id: sec.id, title: sec.title, kind: 'section', official: true, src: ['pyqfile'], children: sec.topics.map(t => T(t.id, t.title, t.prereq, { official: true, mains: true, officialText: t.officialText, page: t.page, est: 180 })) })) },
 ];

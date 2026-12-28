@@ -210,7 +210,7 @@ function build(id) {
     h('div', { class: 'k' }, 'Syllabus source'),
     h('ul', { class: 'src-list' }, sourcesFor(id).map(s => h('li', {}, srcLink({ label: s.name, url: s.url }))), h('li', {}, srcLink({ label: 'Official text: HPSC notification (hpsc.gov.in)', url: 'https://hpsc.gov.in' }))),
     books.length ? [h('div', { class: 'k' }, 'Your books on this topic'), h('ul', { class: 'src-list' }, books.map(b => h('li', {}, h('a', { href: '#/books/' + b.id }, b.title), b.chapters?.[id] ? ' · ' + b.chapters[id] : '')))] : h('p', { class: 'small muted' }, 'No books linked yet. Link one from Books.'),
-    tools.length ? [h('div', { class: 'k' }, 'Tools for this topic (from your checked list)'), h('div', { class: 'tool-chips' }, tools.map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(t.url, { title: '#' + t.n + ' ' + t.name, topicId: id }); } }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, t.cost + (t.status !== 'Works' ? ' · ' + t.status : '')), icon('ext', 14))))] : null);
+    tools.length ? [h('div', { class: 'k' }, 'Tools for this topic (checked list)'), h('div', { class: 'tool-chips' }, tools.map(t => h('a', { class: 'tool-chip', href: t.url, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openReader(t.url, { title: '#' + t.n + ' ' + t.name, topicId: id }); } }, h('b', {}, '#' + t.n + ' ' + t.name), h('span', { class: 'small muted' }, t.cost + (t.status !== 'Works' ? ' · ' + t.status : '')), icon('ext', 14))))] : null);
 
   // ---- Study materials: checked reading, videos, own books, all in one place ----
   const own = MATERIALS[id] || [];
@@ -290,8 +290,8 @@ function mainsBlock(id, mt) {
   const done = S.data.subDone || {};
   const tickN = mt.subs.filter(s => done[s.id]).length;
   const official = h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', {}, 'Official syllabus'), h('span', { class: 'chip ok' }, 'HPSC notification, 7 Jan 2026')),
-    h('blockquote', { class: 'official' }, mt.officialText || '(see your file)'),
-    h('div', { class: 'small muted' }, `Source: your file "${MAINS_SRC.title}", page ${mt.page}. ${MAINS_SRC.notification}.`),
+    h('blockquote', { class: 'official' }, mt.officialText || '(not available)'),
+    h('div', { class: 'small muted' }, `Source: compiled list "${MAINS_SRC.title}", page ${mt.page}. ${MAINS_SRC.notification}.`),
     h('div', { class: 'k' }, `Sub-topics (study aid, not official wording) · ${tickN} of ${mt.subs.length} done`),
     h('div', { class: 'subs' }, mt.subs.map(s => h('label', { class: 'sub-row' }, h('input', { type: 'checkbox', checked: !!done[s.id], onchange: e => { change(d => { d.subDone = { ...(d.subDone || {}) }; if (e.target.checked) d.subDone[s.id] = Date.now(); else delete d.subDone[s.id]; }); if (e.target.checked && mt.subs.every(x => S.data.subDone[x.id]) && st(id) !== 'done') toast('Every sub-topic is ticked. Mark the topic done when you are ready.', 3500); } }),
       h('span', {}, h('b', {}, s.title), s.desc ? h('span', { class: 'muted' }, ' · ' + s.desc) : null), h('span', { class: 'chip ' + (s.q.length >= 5 ? 'warn' : s.q.length ? '' : 'mute') }, s.q.length ? s.q.length + ' PYQ' : 'none found')))));
@@ -305,16 +305,16 @@ function mainsBlock(id, mt) {
     const shown = qids.map(i => [i, MAINS_Q[i]]).filter(([, q]) => (filt === 'all' || q.exam === filt) && (sub === 'all' || q.sub === sub || q.alsoIn.includes(sub))).sort((a, b) => b[1].year - a[1].year);
     const attempted = S.data.pyqDone || {};
     list.replaceChildren(h('div', { class: 'small muted' }, `${shown.length} question${shown.length === 1 ? '' : 's'}, newest first`), ...shown.slice(0, 60).map(([i, q]) => h('div', { class: 'pyq' + (attempted[i] ? ' done' : '') },
-      q.hindi ? h('div', { class: 'muted' }, `Hindi question: the text could not be read cleanly from your file. See page ${q.page} of your PDF.`) : h('div', { class: 'pyq-q pre' }, q.q),
+      q.hindi ? h('div', { class: 'muted' }, `Hindi question: the text could not be read cleanly from the compiled list (page ${q.page}).`) : h('div', { class: 'pyq-q pre' }, q.q),
       h('div', { class: 'row gap wrap small' }, h('span', { class: 'chip ' + (q.exam.startsWith('HCS') ? 'ok' : 'info') }, q.tag), q.url ? h('a', { href: q.url + '#page=' + q.page, target: '_blank', rel: 'noopener' }, `${q.host || 'HPSC paper'}, Q${q.no}`) : h('span', { class: 'muted' }, 'page ' + q.page), q.also.length ? h('span', { class: 'muted' }, 'also under ' + q.also.join(', ')) : null,
-        h('button', { class: 'link-btn', onclick: () => { change(d => { d.pyqDone = { ...(d.pyqDone || {}), [i]: Date.now() }; }); addNote(id, { title: 'Answer: ' + (q.q || 'Hindi question').slice(0, 70), body: (q.q ? q.q + '\n\n' : '') + 'My answer:\n', src: { type: 'pyq', label: q.tag + (q.url ? ', Q' + q.no : ' (from your syllabus file, p. ' + q.page + ')'), url: q.url } }); } }, attempted[i] ? 'Write again' : 'Write an answer'),
+        h('button', { class: 'link-btn', onclick: () => { change(d => { d.pyqDone = { ...(d.pyqDone || {}), [i]: Date.now() }; }); addNote(id, { title: 'Answer: ' + (q.q || 'Hindi question').slice(0, 70), body: (q.q ? q.q + '\n\n' : '') + 'My answer:\n', src: { type: 'pyq', label: q.tag + (q.url ? ', Q' + q.no : ' (compiled question list, p. ' + q.page + ')'), url: q.url } }); } }, attempted[i] ? 'Write again' : 'Write an answer'),
         attempted[i] ? h('span', { class: 'chip ok' }, 'attempted') : null))), shown.length > 60 ? h('p', { class: 'small muted' }, 'Showing 60. Filter by sub-topic to see the rest.') : null);
   };
   draw();
   const pyq = h('section', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', {}, `Past year questions (${qids.length})`), h('span', { class: 'small muted' }, `${qids.filter(i => (S.data.pyqDone || {})[i]).length} attempted`)),
     h('div', { class: 'row gap wrap' }, h('select', { 'aria-label': 'Exam', onchange: e => { filt = e.target.value; draw(); } }, h('option', { value: 'all' }, 'All exams'), exams.map(x => h('option', { value: x, selected: filt === x }, x))),
       h('select', { 'aria-label': 'Sub-topic', onchange: e => { sub = e.target.value; draw(); } }, h('option', { value: 'all' }, 'All sub-topics'), mt.subs.filter(s => s.q.length).map(s => h('option', { value: s.id }, s.title + ' (' + s.q.length + ')')))),
-    h('p', { class: 'small muted' }, 'Tags are as your file gives them; most are UPSC questions reproduced by InsightsIAS, StudyIQ and others, not official copies. The HCS Mains 2017, 2021 and 2023 GS questions come from the papers on hpsc.gov.in and were sorted into topics by Claude. No answers are given because the official keys could not be checked.'),
+    h('p', { class: 'small muted' }, 'Tags are as the compiled list gives them; most are UPSC questions reproduced by InsightsIAS, StudyIQ and others, not official copies. The HCS Mains 2017, 2021 and 2023 GS questions come from the papers on hpsc.gov.in and were sorted into topics by Claude. No answers are given because the official keys could not be checked.'),
     list);
   return [official, pyq];
 }
