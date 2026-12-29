@@ -321,6 +321,8 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 
 ## Update 33 (27 Dec 2026): ready for other people
 
+**Pushed, 5ffede1 (28 Dec 2026).** Still to do by Prince: the Rs 1 donation test and one test mistake report.
+
 - **About and help page** (`#/about`, in the menu): not an official app, it can be wrong, privacy, sources, optional donation.
 - **Report a mistake** button on topic quizzes, mock questions and results, and map cards. Opens the user's own email app with the question id filled in; the app sends nothing itself.
 - **Optional donation box** on the About page only: QR code made in the app (vendor/qrcode.mjs, qrcode-generator 2.0.4, MIT), UPI ID, "Open my UPI app", "Copy UPI ID".
@@ -330,6 +332,20 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - Rules checked: GitHub Pages may not host an online business; donation buttons were allowed in GitHub's product terms (2021 copy read; the current text was not confirmed). OpenStreetMap tiles are not meant for commercial or heavy use. HPSC's rule on reusing its papers was not found.
 - `sw.js` v40. Test: `tools/k33.mjs`. Seen in Chromium at iPad and phone sizes with a test UPI ID; not on a real iPad, and no real payment or email tried.
 - **Next:** 5 to 10 real aspirants try it; then the HCS CSAT 2026 questions.
+
+## Decision, 28 Dec 2026: HCS only
+
+- Prince decided **not** to add a UPSC mode or other states. Do not propose it again unless he raises it.
+- The UPSC past questions already in the app stay, as extra practice for the topics HCS shares.
+- First HCS tester: his younger brother, who is preparing for HCS. His friends are doing UPSC, so they are not the target users.
+
+## Update 34 (29 Dec 2026): reset fixed, project report
+
+- **Bug:** "Reset done" was shown before the change was saved (0.4 s delay), so closing or reloading at once brought the old data back. Reset and undo now save first.
+- **Misleading choice:** "everything" cleared only the ticked rows. It is now called "All time", and the window says only ticked rows are cleared. If nothing in the chosen time would change, it says so.
+- **New: "Start over completely"** (Settings > Reset study data): clears all progress plus name, exam dates and daily time, then opens the first-launch window. Notes, flashcards, books, saved news, theme and AI keys stay. Can be undone until the next reset. Today's study time starts counting again at once, because the timer is running.
+- **`docs/sopan-project-report.pdf`:** public project report. The matching private file is kept out of the repo.
+- `sw.js` v41. Test: `tools/k34.mjs`. `tools/k30.mjs` now looks for the exact "Save result" button. Checked in Chromium with real storage: reset, reload, undo, start over. Not on a real iPad.
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
