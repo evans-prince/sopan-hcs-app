@@ -36,6 +36,7 @@ async function call(method, path, body) {
 }
 export async function signIn() {
   const v = b64u(crypto.getRandomValues(new Uint8Array(32))); localStorage.syncV = v; await save(true);
+  if (/SopanDesktop/.test(navigator.userAgent)) toast('Finish signing in in your browser. It brings you back here.', 7000);
   location.href = SYNC.url + '/login?challenge=' + await sha(v);
 }
 const WHY = { expired: 'That sign-in ran out of time. Try again.', cancelled: 'Sign-in was cancelled.', failed: 'Google sign-in did not work. Try again.', full: 'Sign-in is full for now, because this is a small free service. The app still works fully without it.' };

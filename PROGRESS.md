@@ -351,6 +351,8 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 
 ## Update 35 (30 Dec 2026): release on every device, optional sign-in, map bug
 
+**Pushed, fbc788e.**
+
 - **He asked:** release for Mac, iPad, Android, iPhone and Windows with free tools only, and free sign-in on Cloudflare. This changes the earlier "no server, no sync" decision: sign-in is optional and the app still works fully without it.
 - **Serious bug fixed:** the start-up script in index.html made a global `L` (the saved look), which hid the map library's `L`. Maps failed from a user's second visit on. The script now keeps its variables to itself, and maps.js checks for the real library, forgets a failed load and tries once more.
 - **Release:** "Get the app" page (#/install) with steps per device and an install button in Chrome and Edge. Manifest has id, description, screenshots, shortcuts and a safe-area icon. `docs/release-guide.md` covers the free Microsoft Store route. Not done because they cost money: Apple App Store, Google Play. No APK: Google is rolling out developer checks for APKs in 2027.
@@ -358,6 +360,19 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - `privacy.html` added (Google and Microsoft ask for one).
 - **Tested:** server in Cloudflare's own runtime with a fake Google (`server/test.mjs`, 21 checks); two simulated devices end to end in Chromium (16 checks); `tools/k35.mjs`. **Not tested:** real Google, a real Cloudflare deployment, sign-in inside the installed iPhone or iPad app.
 - `sw.js` v42.
+
+## Update 36 (30 Dec 2026): downloadable Windows and Mac apps
+
+- **He asked:** people should download and install it from GitHub like a proper app, and sign in with Google so progress is saved. AI keys stay on the device.
+- **Desktop app** (`desktop/`, Electron 45.8.3): a locked-down window around the live site, so a normal push also updates the app. No access to the computer from the page. Google sign-in opens the normal browser (Google does not allow it inside app windows) and returns through `sopan://`.
+- **Files:** Windows installer (no admin rights needed), Mac Apple chip zip, Mac Intel zip, in `papers-src/release/` (git-ignored). Publish steps: `docs/release-guide.md`; notes and checksums: `docs/release-notes-1.0.0.md`.
+- **Not paid for a certificate**, so Windows and macOS warn the first time. The install page explains what to click.
+- **"Get the app"** now has download buttons (`DOWNLOADS` in js/config.js). They fail until release v1.0.0 is published.
+- **Android APK:** not built here (Google's build tools are blocked in the workspace). Steps with PWABuilder are in the release guide; then set `android: true`.
+- **iPhone, iPad:** no free download is possible; Home Screen only.
+- **Server:** sign-in can now return to the desktop app. Still not deployed; `SYNC.url` is empty.
+- **Tested:** desktop app on Linux (loads, keeps outside pages out, sign-in link arrives, maps work); server 22 checks. **Not tested:** the installers on a real Windows PC or Mac.
+- `sw.js` v43.
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).

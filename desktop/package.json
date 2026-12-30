@@ -1,0 +1,9 @@
+{
+  "name": "sopan",
+  "productName": "Sopan",
+  "version": "1.0.0",
+  "description": "Free study app for the Haryana Civil Services exam",
+  "author": "Prince Evans <princeevans.apps@gmail.com>",
+  "private": true,
+  "main": "main.js"
+}

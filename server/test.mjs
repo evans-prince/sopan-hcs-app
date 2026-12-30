@@ -10,6 +10,7 @@ const sha=x=>createHash('sha256').update(x).digest('base64url');
 async function signin(code='good'){const v=randomBytes(32).toString('base64url');let r=await f('/login?challenge='+sha(v));const st=new URL(r.headers.get('Location')).searchParams.get('state');r=await f(`/callback?state=${st}&code=${code}`);return {v,st,back:r.headers.get('Location')}}
 const A=await signin(), one=A.back.split('/').pop(); ok('comes back to the app',A.back.startsWith('https://princeevans.dev/sopan-hcs-app/#/account/'));
 ok('state works once',(await f(`/callback?state=${A.st}&code=good`)).headers.get('Location').endsWith('/expired'));
+{const v=randomBytes(32).toString('base64url');let r=await f('/login?to=app&challenge='+sha(v));const st=new URL(r.headers.get('Location')).searchParams.get('state');r=await f(`/callback?state=${st}&code=good`);const t=await r.text(),c=/sopan:\/\/account\/([\w-]{43})/.exec(t)?.[1];const s=await f('/session',{method:'POST',body:JSON.stringify({code:c,verifier:v})});ok('desktop app gets its code back',r.status===200&&s.status===200)}
 const post=(o)=>f('/session',{method:'POST',body:JSON.stringify(o)});
 {const X=await signin(); ok('stolen code without the app secret fails',(await post({code:X.back.split('/').pop(),verifier:randomBytes(32).toString('base64url')})).status===401)}
 const [s,sess]=await J(await post({code:one,verifier:A.v})); ok('session',s===200&&sess.token.length===43&&sess.email==='g1@example.com'); ok('code works once',(await post({code:one,verifier:A.v})).status===401);

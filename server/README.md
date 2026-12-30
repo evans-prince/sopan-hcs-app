@@ -36,7 +36,7 @@ Set PEPPER once and never change it, or everyone loses the link to their saved c
 In `js/config.js`, set `SYNC = { url: 'https://sopan-sync.NAME.workers.dev' }`. Commit and push.
 
 ## 5. Test
-Sign in on your Mac and your iPad with the same Google account. Add a note on one, close the app, open it on the other.
+Try the website, the downloaded Mac app, and the app on your iPad's Home Screen. Sign in on your Mac and your iPad with the same Google account. Add a note on one, close the app, open it on the other.
 
 ## Limits
 - `MAX_USERS` in `wrangler.toml` is 500, so the free database (500 MB) should not fill up. After that, new people see "Sign-in is full" and can still use the app.
