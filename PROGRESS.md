@@ -378,6 +378,14 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 - **Tested:** desktop app on Linux (loads, keeps outside pages out, sign-in link arrives, maps work); server 22 checks. **Not tested:** the installers on a real Windows PC or Mac.
 - `sw.js` v43.
 
+## Google sign-in switched on (30 Dec 2026)
+
+- **Pushed, 8214e57.** Prince ran `server/setup.sh`: database and server are live at `https://sopan-sync.princeevans.workers.dev`, secrets are only in Cloudflare, the Google app is "In production", and `SYNC.url` is set. The sign-in button shows on the live site.
+- **Not tested yet:** a real Google sign-in, and the same progress appearing on a second device. Prince will try later.
+- **Domain:** `princeevans.dev` is on a free student plan. Prince will move Sopan to a new address when it runs out. **Move before it expires**, or the site, the desktop apps and sign-in stop. To change: `APP_ORIGIN` and `APP_URL` in `server/wrangler.toml` (then deploy), the address in `desktop/` (then rebuild the installers and make a new release), and the Google Branding page. Progress kept only on a device does not follow to a new address; signed-in progress does.
+
+- **`docs/sopan-project-report.pdf` updated** to cover updates 1 to 36, sign-in and the desktop apps. The matching private file stays out of the repo.
+
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).
 2. Ask Prince where to host. Then check on iPad/Mac/phone and fix layout issues.
