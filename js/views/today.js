@@ -45,7 +45,7 @@ export function render() {
         h('li', {}, h('b', {}, 'Tell the app what you know. '), h('a', { href: '#/syllabus' }, 'Open the syllabus'), ' and mark finished topics, so the plan starts from the right place.'),
         h('li', {}, h('b', {}, 'Try a few real questions. '), h('a', { href: '#/quiz' }, 'Quiz and practice'), ' has past papers with the commission’s answers.'),
         h('li', {}, h('b', {}, 'Come back to this page each day. '), 'It picks what to study next. Set your daily time in ', h('a', { href: '#/settings' }, 'Settings'), '.')),
-      h('p', { class: 'small muted' }, 'Free, no account. Your progress stays on this device only, so make a backup in Settings now and then. This is not an official app. ', h('a', { href: '#/about' }, 'About and help'))) : null,
+      h('p', { class: 'small muted' }, 'Free, no account needed. Your progress stays on this device, so make a backup in Settings now and then. This is not an official app. ', h('a', { href: '#/install' }, 'Install it on your device'), ' · ', h('a', { href: '#/about' }, 'About and help'))) : null,
     h('div', { class: 'grid-today' },
       h('section', { class: 'card' },
         h('div', { class: 'row between' }, h('h2', {}, `Study plan · ${fmt((plan.used + plan.breaks) * 60)}`),

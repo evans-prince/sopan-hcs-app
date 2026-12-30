@@ -7,6 +7,7 @@ import * as G from '../gemini.js';
 import { knownPicker } from '../known.js';
 import * as YTD from '../youtube.js';
 import { resetCard } from '../reset.js';
+import { canSync } from '../sync.js';
 
 export function render() {
   const el = h('div', { class: 'page' });
@@ -58,7 +59,7 @@ export function render() {
           h('p', { class: 'small' }, s.lastExport ? `Last backup: ${new Date(s.lastExport).toLocaleDateString()}. A reminder appears when it is a week old.` : 'No backup yet. A reminder appears once a week until you make one.'),
           h('p', { class: 'small' }, `Storage used: ${mb(info.usage)} of about ${mb(info.quota)}. ${info.persisted ? 'Marked persistent.' : 'Not marked persistent yet.'}`),
           !info.persisted ? h('button', { class: 'btn2 sm', onclick: async () => { const ok = await askPersist(); toast(ok ? 'Storage marked persistent.' : 'The browser did not allow it. On iPad, add the app to the Home Screen.'); draw(); } }, 'Ask the browser to keep my data') : null,
-          h('p', { class: 'small muted' }, 'If you later want automatic sync between iPad and Mac, that needs an online account and storage service. Tell me if you want it.'))),
+          h('p', { class: 'small muted' }, canSync() ? 'To use the same progress on several devices, sign in on the Account page.' : 'To move your work to another device, save a backup here and open it there.'))),
       h('div', { class: 'grid-2' },
         h('section', { class: 'card' }, h('h2', {}, 'Syllabus'),
           h('p', { class: 'small' }, 'Paper and subject headings follow published summaries of the HCS syllabus; topic breakdown and prerequisites are the app\'s suggestion. Check the headings against the HPSC notification and rename anything here.'),
@@ -66,10 +67,8 @@ export function render() {
             h('button', { class: 'btn2 sm', onclick: async () => { if (await confirmBox('Reset the order?', 'All prerequisite links go back to the app\'s defaults. Your progress stays.', 'Reset')) { S.data.syllabusEdits.prereq = {}; rebuildIndex(); save(); emit(); toast('Order reset.'); } } }, 'Reset order to default')),
           h('p', { class: 'small muted' }, `${IDX.topics.length} topics, ${S.data.syllabusEdits.added.length} added by you or approved from AI suggestions.`)),
         h('section', { class: 'card' }, h('h2', {}, 'Install on your devices'),
-          h('p', { class: 'small' }, h('b', {}, 'iPad: '), 'open the app in Safari, tap Share, then Add to Home Screen. It then opens full screen, works offline, can send notifications, and Safari keeps its storage.'),
-          h('p', { class: 'small' }, h('b', {}, 'Mac: '), 'in Safari choose File > Add to Dock; in Chrome use the install icon in the address bar.'),
-          h('p', { class: 'small' }, h('b', {}, 'Android phone: '), 'in Chrome, menu > Add to Home screen.'),
-          h('p', { class: 'small muted' }, 'Each device keeps its own data. Use Backup to move it.'),
+          h('a', { class: 'btn2 sm', href: '#/install' }, 'Steps for your device'),
+          h('p', { class: 'small muted' }, canSync() ? 'Each device keeps its own data unless you sign in.' : 'Each device keeps its own data. Use Backup to move it.'),
           h('div', { class: 'k' }, 'Erase'),
           h('button', { class: 'btn2 sm danger', onclick: async () => { if (await confirmBox('Erase everything on this device?', 'Progress, notes, cards, books and your AI keys are deleted from this device. Export a backup first if you might want them.', 'Erase everything')) { indexedDB.deleteDatabase('sopan-hcs'); location.reload(); } } }, 'Erase all data on this device'))),
       h('section', { class: 'card' }, h('h2', {}, 'About'), h('p', { class: 'small' }, 'Sopan is a working name. Open-source parts: PDF.js (Mozilla, Apache-2.0), Leaflet (BSD-2), map tiles © OpenStreetMap contributors. Starter questions and timeline dates are widely documented facts written by the app builder, each with the page it was checked against.')));

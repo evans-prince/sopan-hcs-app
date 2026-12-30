@@ -8,8 +8,90 @@
   "background_color": "#F6F6F3",
   "theme_color": "#16181D",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/sopan-hcs-app/",
+  "lang": "en",
+  "dir": "ltr",
+  "description": "Free study app for the Haryana Civil Services (HCS) exam: real past papers with answers, a daily plan, Haryana notes, maps and mock tests. Works offline. Not an official app.",
+  "categories": [
+    "education"
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's plan",
+      "url": "./#/today",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Quiz and practice",
+      "url": "./#/quiz",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Maps",
+      "url": "./#/maps",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/shots/wide-today.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Daily plan"
+    },
+    {
+      "src": "img/shots/wide-maps.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Maps with facts beside them"
+    },
+    {
+      "src": "img/shots/phone-quiz.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Real past questions"
+    },
+    {
+      "src": "img/shots/phone-today.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Daily plan"
+    }
   ]
 }

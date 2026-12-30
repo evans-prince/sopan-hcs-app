@@ -341,11 +341,23 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 
 ## Update 34 (29 Dec 2026): reset fixed, project report
 
+**Pushed, ff94f24.**
+
 - **Bug:** "Reset done" was shown before the change was saved (0.4 s delay), so closing or reloading at once brought the old data back. Reset and undo now save first.
 - **Misleading choice:** "everything" cleared only the ticked rows. It is now called "All time", and the window says only ticked rows are cleared. If nothing in the chosen time would change, it says so.
 - **New: "Start over completely"** (Settings > Reset study data): clears all progress plus name, exam dates and daily time, then opens the first-launch window. Notes, flashcards, books, saved news, theme and AI keys stay. Can be undone until the next reset. Today's study time starts counting again at once, because the timer is running.
 - **`docs/sopan-project-report.pdf`:** public project report. The matching private file is kept out of the repo.
 - `sw.js` v41. Test: `tools/k34.mjs`. `tools/k30.mjs` now looks for the exact "Save result" button. Checked in Chromium with real storage: reset, reload, undo, start over. Not on a real iPad.
+
+## Update 35 (30 Dec 2026): release on every device, optional sign-in, map bug
+
+- **He asked:** release for Mac, iPad, Android, iPhone and Windows with free tools only, and free sign-in on Cloudflare. This changes the earlier "no server, no sync" decision: sign-in is optional and the app still works fully without it.
+- **Serious bug fixed:** the start-up script in index.html made a global `L` (the saved look), which hid the map library's `L`. Maps failed from a user's second visit on. The script now keeps its variables to itself, and maps.js checks for the real library, forgets a failed load and tries once more.
+- **Release:** "Get the app" page (#/install) with steps per device and an install button in Chrome and Edge. Manifest has id, description, screenshots, shortcuts and a safe-area icon. `docs/release-guide.md` covers the free Microsoft Store route. Not done because they cost money: Apple App Store, Google Play. No APK: Google is rolling out developer checks for APKs in 2027.
+- **Sign-in and sync, OFF until `SYNC.url` in js/config.js is filled:** Google sign-in, Cloudflare Worker + D1 in `server/`, setup steps in `server/README.md`. One saved copy per user. AI keys and files never leave the device. If two devices both changed, the user chooses, and the other copy is kept. Delete-account button. Limit of 500 users so the free database does not fill.
+- `privacy.html` added (Google and Microsoft ask for one).
+- **Tested:** server in Cloudflare's own runtime with a fake Google (`server/test.mjs`, 21 checks); two simulated devices end to end in Chromium (16 checks); `tools/k35.mjs`. **Not tested:** real Google, a real Cloudflare deployment, sign-in inside the installed iPhone or iPad app.
+- `sw.js` v42.
 
 ## Next steps, in order
 1. Review CSS by eye once it can be opened in a browser (needs hosting or Prince opening it).

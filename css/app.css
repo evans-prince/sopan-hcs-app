@@ -523,3 +523,5 @@ a.chip, button.chip { max-width: 100%; white-space: normal; }
 .map.no-names .state-name { display: none; }
 /* About, donation, first steps (update 33) */
 .upi-qr img { background: #fff; border: 1px solid var(--line); border-radius: 10px; display: block; image-rendering: pixelated; max-width: 100%; } .first-steps { margin: 6px 0; padding-left: 22px; } .first-steps li { margin: 6px 0; }
+/* Install page (update 35) */
+.how { border-top: 1px solid var(--line); padding: 10px 0; } .how summary { cursor: pointer; font-weight: 600; min-height: 28px; }

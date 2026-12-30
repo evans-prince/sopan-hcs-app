@@ -1,0 +1,14 @@
+# Nothing here is secret. Google's client ID and secret, and PEPPER, are stored with `npx wrangler secret put`.
+name = "sopan-sync"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+APP_ORIGIN = "https://princeevans.dev"
+APP_URL = "https://princeevans.dev/sopan-hcs-app/"
+MAX_USERS = "500"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sopan-sync"
+database_id = "PASTE_THE_ID_HERE"

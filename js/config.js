@@ -4,3 +4,7 @@ export const MAKER = {
   upiId: 'princeevans@ptyes',   // optional donations, for example 'yourname@okbank'. It must not contain a phone number.
   upiName: 'Prince', // the name shown in the payer's UPI app, for example 'Prince'
 };
+
+// Sign-in and sync (update 35). Paste the address that Cloudflare gives you, for example 'https://sopan-sync.yourname.workers.dev' (no slash at the end).
+// While it is empty, sign-in stays hidden and the app keeps everything on the device. Setup steps: server/README.md
+export const SYNC = { url: '' };

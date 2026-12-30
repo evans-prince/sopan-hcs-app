@@ -18,10 +18,10 @@ async function humanSets() { if (!HUM_SETS) { const { HUMAN } = await import('..
 // map with no names: "tap where it is" (scored by distance) or "name this marker". Misses can go to flashcards.
 let leafletP;
 function leaflet() {
-  if (window.L) return Promise.resolve(window.L);
+  if (window.L?.map) return Promise.resolve(window.L);
   return leafletP ||= new Promise((res, rej) => {
     const css = h('link', { rel: 'stylesheet', href: 'vendor/leaflet/leaflet.css' }); document.head.append(css);
-    const s = h('script', { src: 'vendor/leaflet/leaflet.js' }); s.onload = () => res(window.L); s.onerror = rej; document.head.append(s);
+    const s = h('script', { src: 'vendor/leaflet/leaflet.js' }); s.onload = () => res(window.L); s.onerror = () => { leafletP = null; s.remove(); rej(new Error('map file')); }; document.head.append(s); // a failed load is forgotten, so the next try can work
   });
 }
 const dist = (a, b) => { const R = 6371, r = Math.PI / 180; const dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r; const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLon / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -43,7 +43,7 @@ const HAR_CITIES = { id: 'har-cities', scope: 'haryana', title: 'Haryana: cities
 const ALL_SETS = [HAR_CITIES, ...SETS, ...WORLD.filter(s => s.theme !== 'human')].map(s => ({ ...s, count: s.places.length }));
 
 // Middle of the largest part of a shape: state and country shapes come without a point of their own.
-const midOf = p => { if (p.ll || !p.rings) return p.ll; const span = r => { const a = r.map(x => x[0]), b = r.map(x => x[1]); return [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)]; }; const s = p.rings.map(span).sort((x, y) => (y[1] - y[0]) * (y[3] - y[2]) - (x[1] - x[0]) * (x[3] - x[2]))[0]; return [(s[0] + s[1]) / 2, (s[2] + s[3]) / 2]; };
+const midOf = p => { if (p.ll || !p.rings) return p.ll; if (p.name === 'Puducherry') return [11.93, 79.8]; /* four far-apart parts: use the main town */ const span = r => { const a = r.map(x => x[0]), b = r.map(x => x[1]); return [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)]; }; const s = p.rings.map(span).sort((x, y) => (y[1] - y[0]) * (y[3] - y[2]) - (x[1] - x[0]) * (x[3] - x[2]))[0]; return [(s[0] + s[1]) / 2, (s[2] + s[3]) / 2]; };
 // A short explanation from the place's own fact card.
 const factLine = p => { const i = infoFor(p); return i ? [...(i.facts || []).slice(0, 2), ...(i.facts?.length ? [] : (i.rows || []).slice(0, 3).map(r => r[0] + ': ' + r[1] + '.'))].join(' ') : ''; };
 export function render() {
@@ -206,7 +206,7 @@ export function render() {
   let ro;
   setTimeout(async () => {
     try {
-      const L = await leaflet();
+      const L = await leaflet().catch(() => new Promise(r => setTimeout(r, 800)).then(leaflet)); if (!mapEl.isConnected) return;
       const sc = SCOPES[scope];
       map = L.map(mapEl, { zoomControl: true, worldCopyJump: true, zoomSnap: 0.5 }).setView(sc.center, sc.zoom);
       labelled = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(map);
@@ -224,7 +224,7 @@ export function render() {
       view(); learn(); map.on('zoomend', names);
       map.on('click', e => { if (mode === 'quiz' && quiz === 'tap' && cur) tapAnswer([e.latlng.lat, e.latlng.lng]); });
       ro = new ResizeObserver(() => map.invalidateSize()); ro.observe(mapEl);
-    } catch (e) { mapEl.replaceChildren(h('p', { class: 'pad' }, 'The map could not load. It needs an internet connection.')); drawPanel(); }
+    } catch (e) { mapEl.replaceChildren(h('div', { class: 'pad' }, h('p', {}, 'The map did not load. Check your internet connection.'), h('button', { class: 'btn2 sm', onclick: () => location.reload() }, 'Try again'))); drawPanel(); }
   }, 30);
   return { el, title: 'Maps', crumb: 'Maps', ctx: 'tool:geo-ind1:maps', cleanup: () => { ro?.disconnect(); map?.remove(); } };
 }
