@@ -3,6 +3,13 @@
 Free plans only. **Do not add a payment card anywhere.** If a page insists on one, stop.
 Never put the client secret or PEPPER in a file, a chat or GitHub.
 
+## The easy way
+```
+bash /Users/prince/projects/sopan-hcs-app/server/setup.sh
+```
+It does everything below and asks only for Google's Client ID and Client secret. Safe to run again.
+
+# By hand
 ## 1. Cloudflare (Terminal)
 ```
 cd /Users/prince/projects/sopan-hcs-app/server

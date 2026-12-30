@@ -11,4 +11,4 @@ MAX_USERS = "500"
 [[d1_databases]]
 binding = "DB"
 database_name = "sopan-sync"
-database_id = "PASTE_THE_ID_HERE"
+database_id = "ffbfdb6d-19be-46f4-83c2-cc00217fa45a"

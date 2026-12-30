@@ -363,6 +363,10 @@ Last updated: 2026-12-26 16:40 UTC. All code lives in /mnt/project-files/hcs-app
 
 ## Update 36 (30 Dec 2026): downloadable Windows and Mac apps
 
+**Pushed, 075dce0. Release v1.0.0 is published; Prince opened the Mac app and it works.** Windows not tried on a real PC. Android APK dropped by Prince: Android users install from Chrome.
+
+**Sign-in setup:** `bash server/setup.sh` (added after the push) does the Cloudflare steps, asks for Google's Client ID and secret, and fills in `SYNC.url`. Rehearsed with stand-ins only.
+
 - **He asked:** people should download and install it from GitHub like a proper app, and sign in with Google so progress is saved. AI keys stay on the device.
 - **Desktop app** (`desktop/`, Electron 45.8.3): a locked-down window around the live site, so a normal push also updates the app. No access to the computer from the page. Google sign-in opens the normal browser (Google does not allow it inside app windows) and returns through `sopan://`.
 - **Files:** Windows installer (no admin rights needed), Mac Apple chip zip, Mac Intel zip, in `papers-src/release/` (git-ignored). Publish steps: `docs/release-guide.md`; notes and checksums: `docs/release-notes-1.0.0.md`.
